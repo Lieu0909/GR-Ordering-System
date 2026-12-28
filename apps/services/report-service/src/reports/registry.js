@@ -1,5 +1,5 @@
-import { REPORT_ID } from "../constants/index.js";
-import * as getAllOrderReport from "./queries/getAllOrderReport.js";
+import { REPORT_ID } from "../../../utils-services/src/constants.js";
+import * as getAllOrderReport from "./getAllOrderReport.js";
 
 const registry = Object.freeze({
   [REPORT_ID.GET_ALL_ORDER_REPORT]: getAllOrderReport,

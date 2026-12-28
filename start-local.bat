@@ -55,7 +55,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo App is ready at http://localhost:3000
+echo App is ready at http://localhost:2000
 echo.
-start "" http://localhost:3000
+start "" http://localhost:2000
 pause

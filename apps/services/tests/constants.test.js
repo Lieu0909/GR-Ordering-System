@@ -8,7 +8,7 @@ import {
   RECEIPT_PREFIX,
   RECEIPT_SEQUENCE_START,
   SHOP_NAME,
-} from "../src/constants/index.js";
+} from "../utils-services/src/constants.js";
 
 test("pagination and shop constants match the MVP spec", () => {
   assert.equal(DEFAULT_PAGE_SIZE, 20);

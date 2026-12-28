@@ -70,7 +70,7 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a
 | Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
 | Data | PostgreSQL |
 | Workspace | npm workspaces + Turbo |
-| Runtime | Docker Compose (frontend `:3000` public; API and Postgres internal) |
+| Runtime | Docker Compose (frontend `:2000` public; API and Postgres internal) |
 | Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
@@ -92,9 +92,9 @@ Docker Compose starts all three services together so a new developer can clone t
 | --- | --- | --- | --- |
 | `postgres` | PostgreSQL database | internal `:5432` | Persistent named volume |
 | `api` | Express 4 ESM API | internal `:8002` | Reachable from `web` on the Compose network |
-| `web` | Next.js / React PWA + BFF proxy | `http://localhost:3000` | Only service published to the host |
+| `web` | Next.js / React PWA + BFF proxy | `http://localhost:2000` | Only service published to the host |
 
-The browser talks to `web` on port `3000`. The Next.js BFF proxy forwards `/v1/*` to `api:8002`. PostgreSQL stays on the internal Compose network.
+The browser talks to `web` on port `2000`. The Next.js BFF proxy forwards `/v1/*` to `api:8002`. PostgreSQL stays on the internal Compose network.
 
 ### Prerequisites
 
@@ -119,7 +119,7 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `POSTGRES_DB` | `gr_ordering` | PostgreSQL database name |
 | `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
-| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | API CORS allow-list |
+| `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000` | API CORS allow-list |
 | `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://api:8002` in Compose) |
 
 ### Onboarding
@@ -149,7 +149,7 @@ The API applies versioned SQL migrations on startup. Load the starter menu for �
 docker compose exec api npm run seed
 ```
 
-4. Open the app at [http://localhost:3000](http://localhost:3000).
+4. Open the app at [http://localhost:2000](http://localhost:2000).
 
 To run in the background:
 
@@ -161,7 +161,7 @@ docker compose up --build -d
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, seeds the starter menu, opens [http://localhost:3000](http://localhost:3000), and pauses so you can read the status. The seed step is safe to run again: a second start skips existing menu data and does not create duplicate items.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, seeds the starter menu, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The seed step is safe to run again: a second start skips existing menu data and does not create duplicate items.
 - **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
@@ -221,7 +221,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 - [x] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
 - [x] Add Dockerfiles for `apps/dashboards` and `apps/services`
-- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:3000`) together
+- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:2000`) together
 - [x] Add `.env.example` and document required variables
 - [x] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
 

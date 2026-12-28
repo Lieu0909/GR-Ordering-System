@@ -1,5 +1,5 @@
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, REPORT_ID } from "../../constants/index.js";
-import { applyQueryTokens, readQuery } from "../../shared/db/readQuery.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, REPORT_ID } from "../../../utils-services/src/constants.js";
+import { applyQueryTokens, readQuery } from "../../../utils-services/src/db/readQuery.js";
 
 export const reportId = REPORT_ID.GET_ALL_ORDER_REPORT;
 

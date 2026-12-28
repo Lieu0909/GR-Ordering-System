@@ -1,8 +1,7 @@
 import { Router } from "express";
-import { SHOP_NAME } from "../../../../constants/index.js";
-import { checkDatabase } from "../../../db/pool.js";
-import { asyncHandler } from "../../middleware/index.js";
-
+import { SHOP_NAME } from "../../../../../utils-services/src/constants.js";
+import { checkDatabase } from "../../../../../utils-services/src/db/pool.js";
+import { asyncHandler } from "../../../../../utils-services/src/express/middleware.js";
 const router = Router();
 
 router.get(

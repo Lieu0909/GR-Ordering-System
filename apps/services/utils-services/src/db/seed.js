@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import { SHOP_NAME } from "../../constants/index.js";
+import { SHOP_NAME } from "../constants.js";
 import { migrate } from "./migrate.js";
 import { createPool } from "./pool.js";
 import { readQuery } from "./readQuery.js";

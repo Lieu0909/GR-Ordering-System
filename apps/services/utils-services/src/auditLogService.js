@@ -1,4 +1,4 @@
-import { readQuery } from "../../shared/db/readQuery.js";
+import { readQuery } from "./db/readQuery.js";
 
 export function createAuditLogService(db) {
   return {

@@ -1,9 +1,9 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { SHOP_NAME } from "../../constants/index.js";
-import { checkDatabase } from "../db/pool.js";
-import { asyncHandler, ExpressErrorHandler } from "./middleware/index.js";
+import { SHOP_NAME } from "../../../utils-services/src/constants.js";
+import { checkDatabase } from "../../../utils-services/src/db/pool.js";
+import { asyncHandler, ExpressErrorHandler } from "../../../utils-services/src/express/middleware.js";
 import v1 from "./routes/v1/index.js";
 
 export function createApp({ db, auditLogService, settings, reportRegistry }) {

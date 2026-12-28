@@ -2,10 +2,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { getSettings } from "./src/config.js";
-import { createAuditLogService } from "./src/internal/service/auditLogService.js";
-import { registry as reportRegistry } from "./src/reports/registry.js";
-import { migrate } from "./src/shared/db/migrate.js";
-import { createPool, waitForDatabase } from "./src/shared/db/pool.js";
+import { createAuditLogService } from "./utils-services/src/auditLogService.js";
+import { registry as reportRegistry } from "./report-service/src/reports/registry.js";
+import { migrate } from "./utils-services/src/db/migrate.js";
+import { createPool, waitForDatabase } from "./utils-services/src/db/pool.js";
 import { createApp } from "./src/shared/express/app.js";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));

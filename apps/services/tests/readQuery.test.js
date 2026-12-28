@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyQueryTokens, readQuery } from "../src/shared/db/readQuery.js";
+import { applyQueryTokens, readQuery } from "../utils-services/src/db/readQuery.js";
 
 test("readQuery loads insert_audit_log.sql", async () => {
   const sql = await readQuery("insert_audit_log.sql");

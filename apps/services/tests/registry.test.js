@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveSort } from "../src/reports/queries/getAllOrderReport.js";
-import { listReportIds, resolveReport } from "../src/reports/registry.js";
+import { resolveSort } from "../report-service/src/reports/getAllOrderReport.js";
+import { listReportIds, resolveReport } from "../report-service/src/reports/registry.js";
 
 test("report registry only resolves whitelisted report ids", () => {
   assert.deepEqual(listReportIds(), ["GET_ALL_ORDER_REPORT"]);

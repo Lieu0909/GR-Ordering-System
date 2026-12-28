@@ -10,7 +10,7 @@ test("upstreamPath rejects traversal segments", () => {
 });
 
 test("forwardToApi returns 400 for invalid paths", async () => {
-  const response = await forwardToApi(new Request("http://localhost:3000/v1/.."), [".."]);
+  const response = await forwardToApi(new Request("http://localhost:2000/v1/.."), [".."]);
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { detail: "Invalid path" });
 });
@@ -22,7 +22,7 @@ test("forwardToApi returns 502 when upstream is down", async () => {
   };
 
   try {
-    const response = await forwardToApi(new Request("http://localhost:3000/v1/health"), ["health"]);
+    const response = await forwardToApi(new Request("http://localhost:2000/v1/health"), ["health"]);
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), { detail: "API service is unavailable" });
   } finally {

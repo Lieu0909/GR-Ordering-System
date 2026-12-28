@@ -84,7 +84,7 @@
 
 Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
 - **Workspace:** `npm workspaces` (`apps/*`) + **Turbo** (`turbo.json`)
-- **Docker Compose:** Exposes only the frontend (`:3000`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind the Next.js BFF proxy (`/v1/[[...path]]`).
+- **Docker Compose:** Exposes only the frontend (`:2000`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind the Next.js BFF proxy (`/v1/[[...path]]`).
 
 ```text
 grsphere-ordering/
@@ -137,7 +137,7 @@ grsphere-ordering/
 │       │       ├── registry.js             # Maps reportId -> query module (e.g. GET_ALL_ORDER_REPORT: getAllOrderReport)
 │       │       └── queries/
 │       │           └── getAllOrderReport.js
-├── docker-compose.yml                      # web (:3000), api (internal :8002), postgres (internal :5432)
+├── docker-compose.yml                      # web (:2000), api (internal :8002), postgres (internal :5432)
 ├── turbo.json
 └── package.json
 ```
