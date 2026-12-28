@@ -1,6 +1,6 @@
 import type { AppSettings, MenuCategory, MenuItem, MenuOption, OrderItem, PreOrder } from "@/types";
 import { DEFAULT_SETTINGS } from "@/constants";
-import { todayIso } from "@/utils/date";
+import { localDateAndTimeToUtcIso, todayIso } from "@/utils/date";
 import { lineTotal, sumItems } from "@/utils/money";
 import { formatReceiptId } from "@/utils/receipt";
 
@@ -78,8 +78,7 @@ function makeOrder(
   return {
     id: `ord_${index}`,
     receipt_id: formatReceiptId(100000 + index - 1, pickupDate),
-    pickup_date: pickupDate,
-    pickup_time: time,
+    pickup_at: localDateAndTimeToUtcIso(pickupDate, time),
     sum_total: sum,
     user_pay: userPay,
     change_amount: userPay === null ? null : Math.round((userPay - sum) * 100) / 100,

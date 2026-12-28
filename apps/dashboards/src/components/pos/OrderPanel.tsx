@@ -5,7 +5,9 @@ import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { CartItem } from "@/components/pos/CartItem";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderDraft } from "@/types";
+import { localDateFromDateTimeInput } from "@/utils/date";
 import { formatMoney } from "@/utils/money";
+import { formatReceiptId } from "@/utils/receipt";
 
 type Props = {
   draft: OrderDraft;
@@ -51,16 +53,25 @@ export function OrderPanel({
           onChange={(event) => onDraft({ receipt_id: event.target.value })}
         />
       </label>
-      <div className="split-fields">
-        <label>
-          {translate("pos.pickupDate")}
-          <input type="date" value={draft.pickup_date} onChange={(event) => onDraft({ pickup_date: event.target.value })} />
-        </label>
-        <label>
-          {translate("pos.pickupTime")}
-          <input type="time" value={draft.pickup_time} onChange={(event) => onDraft({ pickup_time: event.target.value })} />
-        </label>
-      </div>
+      <label>
+        {translate("pos.pickupDateTime")}
+        <input
+          className="datetime-picker"
+          type="datetime-local"
+          value={draft.pickup_datetime}
+          onChange={(event) => {
+            const pickup_datetime = event.target.value;
+            const patch: Partial<OrderDraft> = { pickup_datetime };
+            if (autoReceipt && !draft.id && pickup_datetime) {
+              const sequence = draft.receipt_id.match(/^O(\d+)-/i)?.[1];
+              if (sequence) {
+                patch.receipt_id = formatReceiptId(Number(sequence), localDateFromDateTimeInput(pickup_datetime));
+              }
+            }
+            onDraft(patch);
+          }}
+        />
+      </label>
       <div className="cart-list">
         {draft.items.length === 0 ? <p className="muted">{translate("pos.emptyCart")}</p> : null}
         {draft.items.map((item) => (

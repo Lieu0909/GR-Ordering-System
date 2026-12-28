@@ -1,7 +1,6 @@
 SELECT
   o.receipt_id,
-  o.pickup_date,
-  o.pickup_time,
+  o.pickup_at,
   o.sum_total,
   o.payment_status,
   o.status

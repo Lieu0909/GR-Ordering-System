@@ -43,6 +43,7 @@
     "receiptId": "Receipt ID",
     "pickupDate": "Pick Up Date",
     "pickupTime": "Pick Up Time",
+    "pickupDateTime": "Pick Up Date & Time",
     "order": "Order",
     "addNotes": "Add Notes",
     "modifiers": "Optional requests",

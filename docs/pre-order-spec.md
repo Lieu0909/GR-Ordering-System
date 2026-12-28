@@ -33,8 +33,12 @@
   - Controlled by `Setting > Pre-Order` mode:
     - **Auto Generate:** System auto-generates starting from `100000` in format `O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, etc. Mobile field is not required in auto-generate mode.
     - **Manual Input:** User manually enters Receipt ID.
-- **Pick Up Date:** `DateInputPicker`
-- **Pick Up Time:** `TimeInputPicker`
+- **Pick Up Date & Time (`取餐日期与时间`):** a single `DateTimePicker` (`datetime-local`)
+  - The picker shows the staff member's local date and time.
+  - On save, the local value is converted to UTC and stored as `pickup_at` (`TIMESTAMPTZ` / ISO-8601 ending in `Z`, for example `"2026-12-28T03:30:00.000Z"`).
+  - On edit, stored UTC `pickup_at` is converted back to the local timezone for the DateTimePicker.
+  - Auto Receipt ID date (`O100000-<YYYYMMDD>`) uses the local pickup calendar date.
+  - Existing browser orders that still have legacy `pickup_date` + `pickup_time` are migrated to `pickup_at` on load.
 - **Order Items (Multiple Items & Quantity):**
   - Support adding multiple line items per order (e.g., `Order 1: Chicken`, quantity, unit price)
   - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from menu setup (e.g., `Less soy sauce`, `No Onion`)
@@ -60,14 +64,15 @@
   `Receipt Id` | `Pick Up Date` | `Pick Up Time` | `Order` | `Sum` | `Paid/Unpaid` | `Status`
 - **Sorting:**
   - Receipt ID (`asc`, `desc`)
-  - Pick Up Date & Time (`asc`, `desc`)
+  - Pick Up Date & Time (`asc`, `desc`) — sorted by UTC `pickup_at`, displayed in local time
   - Sum (`asc`, `desc`)
 - **Filtering:**
   - Food Category (dynamic from user's configured menu, e.g., `Chicken`, `Wanton Mee`)
-  - Date Range (`fromDate` – `toDate`)
+  - Date Range (`fromDate` – `toDate`) — compared against the local pickup date derived from UTC `pickup_at`
 - **Export:**
   - Export to **Excel (`.xlsx`)**
   - Export to **PDF (`.pdf`)**
+  - `Pick Up Date` (`取餐日期`) and `Pick Up Time` (`取餐时间`) are formatted in the local timezone from `pickup_at`
 - **Pagination:** Default **20** per page, max **50** per page
 
 ### 2.5 Setting (`/setting`)
