@@ -4,8 +4,6 @@ Pre-Order MVP for **老香港油鸡**. A responsive web app and installable **PW
 
 Shop name is hardcoded for this MVP. Full technical specification: [docs/pre-order-spec.md](docs/pre-order-spec.md).
 
-This repository currently holds project documentation. Application code, Dockerfiles, and `docker-compose.yml` land in the upcoming scaffold step.
-
 ## What the app does
 
 Staff use the app to record customer pre-orders, manage the shop menu, confirm payment, and export reports. Navigation is organized as:
@@ -77,8 +75,6 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
 
-Planned layout:
-
 ```text
 grsphere-ordering/
 ├── apps/web/          # Next.js / React + PWA, BFF proxy, i18n
@@ -90,7 +86,7 @@ grsphere-ordering/
 
 ## Docker Setup (Local Development)
 
-Docker Compose will start all three services together so a new developer can clone the repo and run the full stack with one command.
+Docker Compose starts all three services together so a new developer can clone the repo and run the full stack with one command.
 
 | Service | Role | Port | Notes |
 | --- | --- | --- | --- |
@@ -99,8 +95,6 @@ Docker Compose will start all three services together so a new developer can clo
 | `web` | Next.js / React PWA + BFF proxy | `http://localhost:3000` | Only service published to the host |
 
 The browser talks to `web` on port `3000`. The Next.js BFF proxy forwards `/v1/*` to `api:8002`. PostgreSQL stays on the internal Compose network.
-
-> **Scaffold status:** Dockerfiles, `docker-compose.yml`, and `.env.example` are planned in the upcoming scaffold step. They are not in this docs-only PR yet. The commands below are the intended local workflow once those files exist.
 
 ### Prerequisites
 
@@ -113,6 +107,20 @@ Confirm both tools are available:
 docker --version
 docker compose version
 ```
+
+### Environment variables
+
+Copy `.env.example` to `.env`. Compose reads these values:
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `POSTGRES_USER` | `gr_ordering` | PostgreSQL user |
+| `POSTGRES_PASSWORD` | `gr_ordering` | PostgreSQL password (URL-safe) |
+| `POSTGRES_DB` | `gr_ordering` | PostgreSQL database name |
+| `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
+| `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | API CORS allow-list |
+| `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://api:8002` in Compose) |
 
 ### Onboarding
 
@@ -133,6 +141,12 @@ cp .env.example .env
 
 ```sh
 docker compose up --build
+```
+
+The API applies versioned SQL migrations on startup. Load the starter menu for 老香港油鸡 after the stack is healthy:
+
+```sh
+docker compose exec api npm run seed
 ```
 
 4. Open the app at [http://localhost:3000](http://localhost:3000).
@@ -166,6 +180,24 @@ Stop containers **and delete the database volume** (full local reset):
 docker compose down -v
 ```
 
+### Local npm workflow
+
+```sh
+npm install
+npm run build
+npm test
+npm run lint
+```
+
+Run the API and web app separately when PostgreSQL is already available:
+
+```sh
+npm run migrate --workspace=@gr/api
+npm run seed --workspace=@gr/api
+npm run dev --workspace=@gr/api
+npm run dev --workspace=@gr/web
+```
+
 ## Development To-Do List
 
 Use this checklist to continue the MVP after the docs land. Mark items done as the scaffold and features ship.
@@ -178,11 +210,11 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 ### Phase 1 — Docker & monorepo setup
 
-- [ ] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
-- [ ] Add Dockerfiles for `apps/web` and `apps/api`
-- [ ] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:3000`) together
-- [ ] Add `.env.example` and document required variables
-- [ ] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
+- [x] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
+- [x] Add Dockerfiles for `apps/web` and `apps/api`
+- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:3000`) together
+- [x] Add `.env.example` and document required variables
+- [x] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
 
 ### Phase 2 — Backend API (`apps/api`)
 

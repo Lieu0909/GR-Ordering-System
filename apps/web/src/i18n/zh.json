@@ -1,0 +1,22 @@
+{
+  "shopName": "老香港油鸡",
+  "appTitle": "GR 订餐系统",
+  "tagline": "店铺预订单柜台",
+  "nav": {
+    "preOrder": "预订单",
+    "report": "预订单报表",
+    "menu": "预订单菜单",
+    "setting": "设置"
+  },
+  "home": {
+    "heading": "今日柜台",
+    "intro": "记录取餐订单、确认付款，并在同一处管理菜单。",
+    "health": "后端状态",
+    "healthOk": "接口与数据库在线",
+    "healthDown": "接口暂时不可用",
+    "checking": "正在检查后端…"
+  },
+  "placeholder": {
+    "comingSoon": "此页面将在后续阶段完成。"
+  }
+}
