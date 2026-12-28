@@ -2,10 +2,10 @@
   "name": "老香港油鸡",
   "short_name": "老香港油鸡",
   "description": "Pre-Order MVP for 老香港油鸡",
-  "start_url": "/",
+  "start_url": "/pre-order/new",
   "display": "standalone",
-  "background_color": "#f6f1e8",
-  "theme_color": "#b42318",
+  "background_color": "#F7F7F7",
+  "theme_color": "#F37021",
   "lang": "zh",
   "icons": [
     {

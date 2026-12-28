@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { PreOrderSettingsPage } from "@/components/setting/PreOrderSettingsPage";
 
 export default function SettingPreOrderPage() {
-  return <PlaceholderPage titleKey="nav.setting" />;
+  return <PreOrderSettingsPage />;
 }

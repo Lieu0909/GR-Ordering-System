@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { AppProvider } from "@/context/AppContext";
+import { AppShell } from "@/components/layout/AppShell";
 import { SHOP_NAME } from "@/constants";
 import "@/styles/global.css";
 
@@ -14,15 +16,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#b42318",
+  themeColor: "#F37021",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh" data-theme="light">
+    <html lang="zh" data-theme="light" suppressHydrationWarning>
       <body>
         <ServiceWorkerRegister />
-        {children}
+        <AppProvider>
+          <AppShell>{children}</AppShell>
+        </AppProvider>
       </body>
     </html>
   );

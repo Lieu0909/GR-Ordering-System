@@ -1,0 +1,50 @@
+"use client";
+
+import { DishVisual } from "@/components/pos/DishVisual";
+import { useApp } from "@/context/AppContext";
+import type { MenuItem } from "@/types";
+import { localizedName } from "@/utils/i18n";
+import { formatMoney } from "@/utils/money";
+
+type Props = {
+  item: MenuItem;
+  quantity: number;
+  onAdd: (item: MenuItem) => void;
+  onQty: (item: MenuItem, quantity: number) => void;
+};
+
+export function DishCard({ item, quantity, onAdd, onQty }: Props) {
+  const { locale, translate } = useApp();
+  const name = localizedName(locale, item);
+  const description = locale === "zh" ? item.description_zh || item.description : item.description;
+
+  return (
+    <article className="dish-card">
+      <div className="dish-image">
+        <DishVisual image={item.image} label={name} />
+      </div>
+      <div className="dish-meta">
+        <h3>{name}</h3>
+        <p>{description}</p>
+        <div className="dish-price-row">
+          <strong>{formatMoney(item.price)}</strong>
+          {quantity > 0 ? (
+            <div className="qty-ctrl dish-stepper">
+              <button type="button" onClick={() => onQty(item, quantity - 1)} aria-label={`Decrease ${name}`}>
+                −
+              </button>
+              <span>{quantity}</span>
+              <button type="button" onClick={() => onQty(item, quantity + 1)} aria-label={`Increase ${name}`}>
+                +
+              </button>
+            </div>
+          ) : (
+            <button className="add-btn" type="button" onClick={() => onAdd(item)} aria-label={`Add ${name}`}>
+              + {translate("pos.add")}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
