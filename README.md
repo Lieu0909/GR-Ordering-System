@@ -157,6 +157,15 @@ To run in the background:
 docker compose up --build -d
 ```
 
+### Windows one-click scripts
+
+On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
+
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, seeds the starter menu, opens [http://localhost:3000](http://localhost:3000), and pauses so you can read the status. The seed step is safe to run again: a second start skips existing menu data and does not create duplicate items.
+- **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
+
+Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
+
 ### Logs, stop, and reset
 
 View logs for every service, or for one service:
