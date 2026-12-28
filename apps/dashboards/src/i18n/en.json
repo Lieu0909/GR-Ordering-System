@@ -24,7 +24,8 @@
     "openMenu": "Open navigation",
     "collapseMenu": "Collapse navigation",
     "expandMenu": "Expand navigation",
-    "openCart": "Open cart"
+    "openCart": "Open cart",
+    "closeCart": "Close cart"
   },
   "home": {
     "heading": "Today at the counter",
