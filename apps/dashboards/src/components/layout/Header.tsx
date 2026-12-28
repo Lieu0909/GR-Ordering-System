@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useHealth } from "@/hooks/useHealth";
 import { useApp } from "@/context/AppContext";
 import { SearchField } from "@/components/common/SearchField";
@@ -14,7 +15,18 @@ type Props = {
 export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
   const { translate, theme, locale, saveSettings } = useApp();
   const health = useHealth();
-  const menuLabel = sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 980px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  const menuLabel =
+    !isMobile && sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
 
   return (
     <header className="app-header">

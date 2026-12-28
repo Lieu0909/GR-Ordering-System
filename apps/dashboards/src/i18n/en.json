@@ -46,7 +46,7 @@
     "receiptId": "Receipt ID",
     "pickupDate": "Pick Up Date",
     "pickupTime": "Pick Up Time",
-    "order": "Order",
+    "order": "Order Summary",
     "addNotes": "Add Notes",
     "removeItem": "Remove item",
     "modifiers": "Optional requests",

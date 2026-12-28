@@ -250,7 +250,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .pos-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 448px;
+  grid-template-columns: minmax(0, 1fr) minmax(520px, 46%);
   grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
@@ -289,8 +289,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .dish-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
 }
 
 .dish-card {
@@ -301,7 +301,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .dish-image {
   width: 100%;
-  height: 148px;
+  height: 168px;
   overflow: hidden;
   background: var(--surface-muted);
 }
@@ -356,7 +356,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   gap: 0.9rem;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .order-panel-top,
@@ -417,7 +418,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   gap: 0.75rem;
   overflow: auto;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 7.5rem;
   align-content: start;
   padding-right: 0.15rem;
 }
@@ -656,6 +657,9 @@ th button {
 .desktop-only { display: block; }
 
 @media (min-width: 981px) {
+  .app-shell.is-sidebar-collapsed .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(580px, 50%);
+  }
   .app-shell.is-sidebar-collapsed {
     grid-template-columns: 0 minmax(0, 1fr);
   }
@@ -663,6 +667,7 @@ th button {
     transform: translateX(-100%);
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
     padding-left: 0;
     padding-right: 0;
     border-right-color: transparent;
@@ -724,6 +729,9 @@ th button {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr);
   }
+  .dish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .pos-cart {
     position: fixed;
     inset: auto 0 0 0;
@@ -758,6 +766,21 @@ th button {
   .menu-toolbar { flex-direction: column; align-items: stretch; }
   .menu-toolbar select { min-width: 0; }
   .category-edit-row { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 981px) and (max-width: 1180px) {
+  .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(440px, 44%);
+  }
+  .app-shell.is-sidebar-collapsed .pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(480px, 46%);
+  }
+}
+
+@media (max-width: 640px) {
+  .dish-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
