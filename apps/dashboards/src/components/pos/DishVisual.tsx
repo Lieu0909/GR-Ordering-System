@@ -15,7 +15,23 @@ const SCENES: Record<string, { bg: string; mid: string; dark: string; kind: "chi
   "iced-tea": { bg: "#0c4a6e", mid: "#7dd3fc", dark: "#082f49", kind: "drink" },
 };
 
-export function DishVisual({ image, label }: { image: string; label: string }) {
+export function DishVisual({
+  image,
+  imageUrl,
+  label,
+}: {
+  image: string;
+  imageUrl?: string;
+  label: string;
+}) {
+  const uploaded = imageUrl || (image.startsWith("data:image/") || image.startsWith("blob:") || /^https?:\/\//.test(image) ? image : "");
+  if (uploaded) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className="dish-visual" src={uploaded} alt={label} />
+    );
+  }
+
   const scene = SCENES[image] ?? SCENES["soy-chicken"];
 
   return (

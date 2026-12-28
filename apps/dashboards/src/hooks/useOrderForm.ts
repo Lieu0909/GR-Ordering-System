@@ -74,7 +74,7 @@ export function useOrderForm(orderId?: string) {
       const line: OrderItem = {
         id: createId("line"),
         menu_item_id: item.id,
-        item_name: item.name,
+        item_name: item.name_en || item.name,
         quantity: 1,
         unit_price: item.price,
         line_total: item.price,

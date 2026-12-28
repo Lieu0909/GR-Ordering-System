@@ -1,6 +1,7 @@
 import en from "@/i18n/en.json";
 import zh from "@/i18n/zh.json";
 import type { Locale } from "@/types";
+import { localizedMenuName } from "@/utils/menu";
 
 export type { Locale };
 
@@ -28,7 +29,7 @@ export function t(locale: Locale, path: string, vars?: Record<string, string | n
 
 export function localizedName(
   locale: Locale,
-  item: { name: string; name_zh?: string },
+  item: { name: string; name_en?: string; name_zh?: string },
 ): string {
-  return locale === "zh" && item.name_zh ? item.name_zh : item.name;
+  return localizedMenuName(locale, item);
 }

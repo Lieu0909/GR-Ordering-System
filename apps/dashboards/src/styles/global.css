@@ -356,6 +356,100 @@ th button {
 .inline-form, .menu-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; align-items: center; }
 .settings-panel { display: grid; gap: 1rem; max-width: 560px; }
 
+.menu-listing-panel, .menu-options-panel { margin-bottom: 1rem; }
+.menu-listing-heading { align-items: center; }
+.btn-small { padding: 0.45rem 0.8rem; font-size: 0.88rem; }
+.add-icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.add-icon-btn:hover { background: var(--accent-hover); }
+.menu-toolbar {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+.menu-toolbar .search-field { flex: 1; }
+.menu-toolbar select {
+  min-width: 180px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.7rem;
+}
+.food-listing-table th, .food-listing-table td { vertical-align: middle; }
+.food-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.food-thumb .dish-visual, .upload-preview .dish-visual, .upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.menu-item-modal, .categories-modal { width: min(560px, 100%); }
+.menu-item-modal label, .categories-modal label, .menu-item-modal .split-fields label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  margin: 0.7rem 0;
+}
+.menu-item-modal input, .menu-item-modal select, .category-edit-row input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.7rem;
+}
+.upload-dropzone {
+  display: grid;
+  gap: 0.55rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.9rem;
+  padding: 0.8rem;
+  background: var(--surface-muted);
+  cursor: pointer;
+}
+.upload-dropzone.is-dragover { border-color: var(--accent); background: var(--accent-soft); }
+.upload-dropzone input[type="file"] { width: 100%; }
+.upload-preview {
+  width: 100%;
+  height: 180px;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+.form-error { color: var(--danger); margin: 0.4rem 0 0; }
+.categories-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+.categories-modal-head h2 { margin: 0; }
+.category-edit-list { display: grid; gap: 0.55rem; max-height: min(52vh, 420px); overflow: auto; }
+.category-edit-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+.category-edit-row.is-new { padding-top: 0.2rem; }
+.icon-btn.save-icon { color: var(--accent); font-weight: 700; }
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -466,4 +560,7 @@ th button {
   .desktop-only { display: none; }
   .mobile-only, .stack-cards { display: grid; gap: 0.75rem; }
   .stack-card { padding: 0.9rem; }
+  .menu-toolbar { flex-direction: column; align-items: stretch; }
+  .menu-toolbar select { min-width: 0; }
+  .category-edit-row { grid-template-columns: 1fr; }
 }
