@@ -26,12 +26,14 @@ export type MenuItem = {
   price: number;
   image: string;
   image_url?: string;
+  option_ids?: string[];
   is_active: boolean;
 };
 
 export type MenuOption = {
   id: string;
   name: string;
+  name_en?: string;
   name_zh: string;
   is_active: boolean;
 };

@@ -28,7 +28,7 @@ const ITEMS = [
   { category: "Drinks", name: "Hot Chinese Tea", price: "1.50" },
 ];
 
-const OPTIONS = ["Less soy sauce", "No Onion", "Extra chili", "No spring onion"];
+const OPTIONS = ["Need Onion", "No Onion", "Less soy sauce", "Extra chili", "No spring onion"];
 
 export async function seed(pool) {
   await migrate(pool);

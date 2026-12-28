@@ -89,5 +89,11 @@ export async function deleteOption(id: string) {
   const live = await tryLive(() => deleteJson<{ ok: boolean }>(`/menu/options/${id}`));
   if (live) return live;
   saveOptions(loadOptions().filter((option) => option.id !== id));
+  saveItems(
+    loadItems().map((item) => ({
+      ...item,
+      option_ids: (item.option_ids ?? []).filter((optionId) => optionId !== id),
+    })),
+  );
   return { ok: true };
 }

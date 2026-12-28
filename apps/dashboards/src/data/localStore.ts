@@ -9,7 +9,7 @@ import {
 } from "@/data/sampleData";
 import type { AppSettings, MenuCategory, MenuItem, MenuOption, PreOrder } from "@/types";
 import { migrateStoredOrder, type PickupFields } from "@/utils/date";
-import { hydrateMenuCategory, hydrateMenuItem } from "@/utils/menu";
+import { hydrateMenuCategory, hydrateMenuItem, hydrateMenuOption } from "@/utils/menu";
 
 function canUseStorage() {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -56,16 +56,23 @@ export function saveCategories(categories: MenuCategory[]) {
 
 export function loadItems(): MenuItem[] {
   const stored = readJson<MenuItem[] | null>(STORAGE_KEYS.items, null);
+  const fallbackOptionIds = loadOptions()
+    .filter((option) => option.is_active)
+    .map((option) => option.id);
   if (stored?.length) {
     const hydrated = stored.map((item) => {
       const sample = SAMPLE_ITEMS.find((entry) => entry.id === item.id);
-      return hydrateMenuItem({
-        ...item,
-        description: item.description || sample?.description || item.name,
-        description_zh: item.description_zh || sample?.description_zh || item.name_zh,
-        image: item.image || sample?.image || "soy-chicken",
-        image_url: item.image_url || sample?.image_url || "",
-      });
+      return hydrateMenuItem(
+        {
+          ...item,
+          description: item.description || sample?.description || item.name,
+          description_zh: item.description_zh || sample?.description_zh || item.name_zh,
+          image: item.image || sample?.image || "soy-chicken",
+          image_url: item.image_url || sample?.image_url || "",
+          option_ids: item.option_ids ?? sample?.option_ids,
+        },
+        fallbackOptionIds,
+      );
     });
     writeJson(STORAGE_KEYS.items, hydrated);
     return hydrated;
@@ -80,9 +87,21 @@ export function saveItems(items: MenuItem[]) {
 
 export function loadOptions(): MenuOption[] {
   const stored = readJson<MenuOption[] | null>(STORAGE_KEYS.options, null);
-  if (stored?.length) return stored;
+  if (stored?.length) {
+    const hydrated = stored.map(hydrateMenuOption);
+    const missing = SAMPLE_OPTIONS.filter(
+      (sample) => !hydrated.some((option) => option.id === sample.id || englishOptionName(option) === sample.name),
+    );
+    const next = [...hydrated, ...missing];
+    writeJson(STORAGE_KEYS.options, next);
+    return next;
+  }
   writeJson(STORAGE_KEYS.options, SAMPLE_OPTIONS);
   return SAMPLE_OPTIONS;
+}
+
+function englishOptionName(option: MenuOption): string {
+  return option.name_en?.trim() || option.name.trim();
 }
 
 export function saveOptions(options: MenuOption[]) {

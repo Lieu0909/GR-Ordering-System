@@ -46,6 +46,7 @@
     "receiptId": "Receipt ID",
     "pickupDate": "Pick Up Date",
     "pickupTime": "Pick Up Time",
+    "pickupDateTime": "Pick Up Date & Time",
     "order": "Order Summary",
     "addNotes": "Add Notes",
     "removeItem": "Remove item",
@@ -84,8 +85,14 @@
     "categories": "Food Categories",
     "categoriesButton": "Categories",
     "categoriesManage": "Categories",
+    "categoriesHint": "Edit names, then press Enter to save.",
     "items": "Menu Items",
     "options": "Optional Requests",
+    "optionalRequests": "Optional Request",
+    "optionalRequestsManage": "Optional Request",
+    "optionalRequestsHint": "Create, edit, or remove remarks such as Need Onion or No Onion.",
+    "optionalRequestsPlaceholder": "Select optional requests",
+    "optionalRequestsEmpty": "No optional requests yet.",
     "name": "Name",
     "nameZh": "Chinese name",
     "englishName": "English Name",
@@ -173,7 +180,8 @@
     "paymentPrompt": "Has the buyer paid?",
     "duplicateTitle": "Duplicate Receipt ID",
     "duplicateBody": "Receipt ID {receipt} is already used. Choose another ID before saving.",
-    "ok": "OK"
+    "ok": "OK",
+    "close": "Close"
   },
   "toast": {
     "saved": "Order saved",

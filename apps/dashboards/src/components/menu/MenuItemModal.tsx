@@ -3,9 +3,11 @@
 import { useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
+import { BaseModal } from "@/components/modals/BaseModal";
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
-import type { MenuCategory, MenuItem } from "@/types";
+import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { localizedName } from "@/utils/i18n";
 import { fileToCompressedDataUrl } from "@/utils/image";
 import { englishName, menuItemImageSrc } from "@/utils/menu";
@@ -18,17 +20,19 @@ export type MenuItemDraft = {
   category_id: string;
   image: string;
   image_url: string;
+  option_ids: string[];
 };
 
 type Props = {
   open: boolean;
   item: MenuItem | null;
   categories: MenuCategory[];
+  options: MenuOption[];
   onClose: () => void;
   onSave: (draft: MenuItemDraft) => Promise<void>;
 };
 
-function emptyDraft(categoryId: string): MenuItemDraft {
+function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
   return {
     name_en: "",
     name_zh: "",
@@ -36,10 +40,11 @@ function emptyDraft(categoryId: string): MenuItemDraft {
     category_id: categoryId,
     image: "soy-chicken",
     image_url: "",
+    option_ids: optionIds,
   };
 }
 
-function draftFromItem(item: MenuItem): MenuItemDraft {
+function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDraft {
   return {
     name_en: englishName(item),
     name_zh: item.name_zh,
@@ -47,12 +52,14 @@ function draftFromItem(item: MenuItem): MenuItemDraft {
     category_id: item.category_id,
     image: item.image,
     image_url: item.image_url ?? "",
+    option_ids: item.option_ids ?? fallbackOptionIds,
   };
 }
 
-export function MenuItemModal({ open, item, categories, onClose, onSave }: Props) {
+export function MenuItemModal({ open, item, categories, options, onClose, onSave }: Props) {
   const { locale, translate } = useApp();
-  const [draft, setDraft] = useState<MenuItemDraft>(emptyDraft(categories[0]?.id ?? ""));
+  const defaultOptionIds = options.filter((option) => option.is_active).map((option) => option.id);
+  const [draft, setDraft] = useState<MenuItemDraft>(emptyDraft(categories[0]?.id ?? "", defaultOptionIds));
   const [saving, setSaving] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
@@ -61,19 +68,9 @@ export function MenuItemModal({ open, item, categories, onClose, onSave }: Props
     if (!open) return;
     setError("");
     setSaving(false);
-    setDraft(item ? draftFromItem(item) : emptyDraft(categories[0]?.id ?? ""));
-  }, [open, item, categories]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+    const fallback = options.filter((option) => option.is_active).map((option) => option.id);
+    setDraft(item ? draftFromItem(item, fallback) : emptyDraft(categories[0]?.id ?? "", fallback));
+  }, [open, item, categories, options]);
 
   async function applyFile(file: File | undefined) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -115,98 +112,108 @@ export function MenuItemModal({ open, item, categories, onClose, onSave }: Props
 
   const previewSrc = menuItemImageSrc(draft);
   const previewLabel = draft.name_en || draft.name_zh || translate("menu.uploadPicture");
+  const fieldClass =
+    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] dark:border-neutral-700 dark:bg-black dark:text-white";
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <form
-        className="modal-card menu-item-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="menu-item-modal-title"
-        onClick={(event) => event.stopPropagation()}
-        onSubmit={handleSubmit}
-      >
-        <h2 id="menu-item-modal-title">{item ? translate("menu.editItem") : translate("menu.createItem")}</h2>
-        <div className="split-fields">
-          <label>
-            {translate("menu.chineseName")}
-            <input
-              value={draft.name_zh}
-              onChange={(event) => setDraft((current) => ({ ...current, name_zh: event.target.value }))}
-              placeholder={translate("menu.chineseName")}
-              autoFocus
-            />
-          </label>
-          <label>
-            {translate("menu.englishName")}
-            <input
-              value={draft.name_en}
-              onChange={(event) => setDraft((current) => ({ ...current, name_en: event.target.value }))}
-              placeholder={translate("menu.englishName")}
-            />
-          </label>
-        </div>
-        <label
-          className={`upload-dropzone ${dragOver ? "is-dragover" : ""}`}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={onDrop}
-        >
-          <span>{translate("menu.uploadPicture")}</span>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              void applyFile(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-          <div className="upload-preview">
-            <DishVisual image={draft.image} imageUrl={previewSrc || draft.image_url} label={previewLabel} />
-          </div>
-          <small className="muted">{translate("menu.uploadHint")}</small>
-        </label>
-        <div className="split-fields">
-          <label>
-            {translate("menu.price")}
-            <input
-              inputMode="decimal"
-              value={draft.price}
-              onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))}
-              onBlur={() => {
-                const parsed = parseMoney(draft.price);
-                if (parsed !== null) setDraft((current) => ({ ...current, price: parsed.toFixed(2) }));
-              }}
-              placeholder={formatMoney(0)}
-            />
-          </label>
-          <label>
-            {translate("menu.category")}
-            <select
-              value={draft.category_id}
-              onChange={(event) => setDraft((current) => ({ ...current, category_id: event.target.value }))}
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {localizedName(locale, category)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {error ? <p className="form-error">{error}</p> : null}
-        <div className="modal-actions">
+    <BaseModal
+      open={open}
+      title={item ? translate("menu.editItem") : translate("menu.createItem")}
+      size="lg"
+      onClose={onClose}
+      asForm
+      onSubmit={handleSubmit}
+      footer={
+        <>
           <ButtonSecondary type="button" onClick={onClose}>
             {translate("modal.cancel")}
           </ButtonSecondary>
-          <ButtonPrimary type="submit" disabled={saving}>
+          <ButtonPrimary type="submit" loading={saving}>
             {translate("menu.save")}
           </ButtonPrimary>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+          {translate("menu.chineseName")}
+          <input
+            className={fieldClass}
+            value={draft.name_zh}
+            onChange={(event) => setDraft((current) => ({ ...current, name_zh: event.target.value }))}
+            placeholder={translate("menu.chineseName")}
+            autoFocus
+          />
+        </label>
+        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+          {translate("menu.englishName")}
+          <input
+            className={fieldClass}
+            value={draft.name_en}
+            onChange={(event) => setDraft((current) => ({ ...current, name_en: event.target.value }))}
+            placeholder={translate("menu.englishName")}
+          />
+        </label>
+      </div>
+      <label
+        className={`upload-dropzone ${dragOver ? "is-dragover" : ""}`}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={onDrop}
+      >
+        <span>{translate("menu.uploadPicture")}</span>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(event) => {
+            void applyFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <div className="upload-preview">
+          <DishVisual image={draft.image} imageUrl={previewSrc || draft.image_url} label={previewLabel} />
         </div>
-      </form>
-    </div>
+        <small className="muted">{translate("menu.uploadHint")}</small>
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+          {translate("menu.price")}
+          <input
+            className={fieldClass}
+            inputMode="decimal"
+            value={draft.price}
+            onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))}
+            onBlur={() => {
+              const parsed = parseMoney(draft.price);
+              if (parsed !== null) setDraft((current) => ({ ...current, price: parsed.toFixed(2) }));
+            }}
+            placeholder={formatMoney(0)}
+          />
+        </label>
+        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+          {translate("menu.category")}
+          <select
+            className={fieldClass}
+            value={draft.category_id}
+            onChange={(event) => setDraft((current) => ({ ...current, category_id: event.target.value }))}
+          >
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {localizedName(locale, category)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <OptionalRequestsSelect
+        options={options}
+        value={draft.option_ids}
+        onChange={(option_ids) => setDraft((current) => ({ ...current, option_ids }))}
+      />
+      {error ? <p className="form-error">{error}</p> : null}
+    </BaseModal>
   );
 }

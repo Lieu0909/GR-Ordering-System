@@ -1,13 +1,27 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ButtonSpinner } from "@/components/buttons/ButtonSpinner";
+import { BUTTON_PRIMARY } from "@/components/buttons/buttonStyles";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
-  tone?: "accent" | "ok" | "danger" | "dark";
+  loading?: boolean;
 };
 
-export function ButtonPrimary({ children, tone = "accent", className = "", ...props }: Props) {
+export function ButtonPrimary({
+  children,
+  loading = false,
+  className = "",
+  disabled,
+  ...props
+}: Props) {
   return (
-    <button className={`btn btn-primary btn-${tone} ${className}`.trim()} {...props}>
+    <button
+      className={`${BUTTON_PRIMARY} ${className}`.trim()}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading ? <ButtonSpinner /> : null}
       {children}
     </button>
   );
