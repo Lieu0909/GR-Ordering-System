@@ -64,6 +64,15 @@ export function MenuItemModal({ open, item, categories, onClose, onSave }: Props
     setDraft(item ? draftFromItem(item) : emptyDraft(categories[0]?.id ?? ""));
   }, [open, item, categories]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   async function applyFile(file: File | undefined) {

@@ -324,8 +324,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-muted);
+  color: var(--text);
 }
 .icon-btn.danger { color: var(--danger); }
+.food-listing-table .icon-btn { color: var(--accent); }
+.food-listing-table .icon-btn.danger { color: var(--danger); }
 .text-btn { border: 0; background: transparent; color: var(--accent); }
 .cart-notes { margin-top: 0.6rem; display: grid; gap: 0.45rem; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -453,11 +456,14 @@ th button {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(17, 17, 17, 0.45);
   display: grid;
   place-items: center;
   z-index: 40;
   padding: 1rem;
+}
+[data-theme="dark"] .modal-backdrop {
+  background: rgba(0, 0, 0, 0.72);
 }
 .modal-card { width: min(460px, 100%); padding: 1.1rem; }
 .toast {
