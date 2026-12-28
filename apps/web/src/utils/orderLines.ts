@@ -5,18 +5,33 @@ export type ReportOrderLine = {
   remarks: string;
 };
 
+export const REPORT_PREVIEW_LINES = 4;
+
+export type FlatOrderLine = {
+  text: string;
+  kind: "item" | "detail";
+};
+
 export function formatOrderLine(name: string, quantity: number): string {
   return `- ${name} * ${quantity}`;
 }
 
+export function flattenOrderLines(lines: ReportOrderLine[]): FlatOrderLine[] {
+  return lines.flatMap((line) => {
+    const rows: FlatOrderLine[] = [{ text: formatOrderLine(line.name, line.quantity), kind: "item" }];
+    for (const option of line.options) rows.push({ text: `- ${option}`, kind: "detail" });
+    if (line.remarks.trim()) rows.push({ text: `- ${line.remarks.trim()}`, kind: "detail" });
+    return rows;
+  });
+}
+
+export function countOrderLines(lines: ReportOrderLine[]): number {
+  return flattenOrderLines(lines).length;
+}
+
 export function formatOrderExport(lines: ReportOrderLine[]): string {
-  return lines
-    .flatMap((line) => {
-      const rows = [formatOrderLine(line.name, line.quantity)];
-      for (const option of line.options) rows.push(`  ${option}`);
-      if (line.remarks.trim()) rows.push(`  ${line.remarks.trim()}`);
-      return rows;
-    })
+  return flattenOrderLines(lines)
+    .map((line) => (line.kind === "detail" ? `  ${line.text}` : line.text))
     .join("\n");
 }
 

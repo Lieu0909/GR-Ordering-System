@@ -111,7 +111,9 @@
     "empty": "当前筛选没有报表数据。",
     "expandAll": "全部展开",
     "collapseAll": "全部收起",
-    "itemCount": "{count} 项"
+    "itemCount": "{count} 项",
+    "moreLines": "+{count} 更多",
+    "showLess": "收起"
   },
   "settings": {
     "generalTitle": "设置 · 常规",

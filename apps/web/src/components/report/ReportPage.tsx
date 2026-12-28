@@ -15,7 +15,7 @@ import type { ReportSortBy, SortDir } from "@/types";
 import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
 import { localizedName } from "@/utils/i18n";
 import { formatMoney } from "@/utils/money";
-import { formatOrderExport } from "@/utils/orderLines";
+import { countOrderLines, formatOrderExport } from "@/utils/orderLines";
 import { paginate } from "@/utils/pagination";
 
 export function ReportPage() {
@@ -67,7 +67,8 @@ export function ReportPage() {
 
   const paged = paginate(rows, page, pageSize);
   const totals = summarize(rows);
-  const allExpanded = rows.length > 0 && rows.every((row) => expandedIds.includes(row.id));
+  const expandableIds = rows.filter((row) => countOrderLines(row.items) > 4).map((row) => row.id);
+  const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.includes(id));
 
   useEffect(() => {
     setPage(1);
@@ -86,7 +87,7 @@ export function ReportPage() {
   }
 
   function toggleAll() {
-    setExpandedIds(allExpanded ? [] : rows.map((row) => row.id));
+    setExpandedIds(allExpanded ? [] : expandableIds);
   }
 
   return (
@@ -138,11 +139,13 @@ export function ReportPage() {
             {translate("report.unpaidCount")}: {totals.unpaid}
           </span>
         </div>
-        <div className="report-toolbar">
-          <ButtonSecondary type="button" onClick={toggleAll}>
-            {allExpanded ? translate("report.collapseAll") : translate("report.expandAll")}
-          </ButtonSecondary>
-        </div>
+        {expandableIds.length > 0 ? (
+          <div className="report-toolbar">
+            <ButtonSecondary type="button" onClick={toggleAll}>
+              {allExpanded ? translate("report.collapseAll") : translate("report.expandAll")}
+            </ButtonSecondary>
+          </div>
+        ) : null}
         <div className="table-wrap desktop-only">
           <table>
             <thead>

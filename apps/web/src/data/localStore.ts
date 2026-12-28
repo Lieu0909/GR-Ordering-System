@@ -83,8 +83,14 @@ export function saveOptions(options: MenuOption[]) {
 
 export function loadOrders(): PreOrder[] {
   const stored = readJson<PreOrder[] | null>(STORAGE_KEYS.orders, null);
-  if (stored?.length) return stored;
   const seeded = createSampleOrders();
+  if (stored?.length) {
+    const missing = seeded.filter((order) => !stored.some((entry) => entry.id === order.id));
+    if (missing.length === 0) return stored;
+    const merged = [...missing, ...stored];
+    writeJson(STORAGE_KEYS.orders, merged);
+    return merged;
+  }
   writeJson(STORAGE_KEYS.orders, seeded);
   return seeded;
 }

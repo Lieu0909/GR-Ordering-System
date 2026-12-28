@@ -405,6 +405,7 @@ th button {
   padding: 0;
   text-align: left;
   font-weight: 600;
+  margin-top: 0.15rem;
 }
 .order-lines ul {
   list-style: none;
@@ -414,10 +415,9 @@ th button {
   gap: 0.25rem;
 }
 .order-lines li { display: grid; gap: 0.1rem; }
-.order-lines small {
-  color: var(--text);
-  font-size: 0.82rem;
+.order-lines li.is-detail span {
   padding-left: 1.1rem;
+  color: var(--muted);
 }
 
 .stack-cards, .mobile-only, .cart-fab, .menu-btn, .sidebar-backdrop { display: none; }

@@ -111,7 +111,9 @@
     "empty": "No report rows for these filters.",
     "expandAll": "Expand All",
     "collapseAll": "Collapse All",
-    "itemCount": "{count} items"
+    "itemCount": "{count} items",
+    "moreLines": "+{count} more",
+    "showLess": "Show less"
   },
   "settings": {
     "generalTitle": "Setting · General",

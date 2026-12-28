@@ -1,7 +1,8 @@
 "use client";
 
+import { useApp } from "@/context/AppContext";
 import type { ReportOrderLine } from "@/types";
-import { collapsedOrderSummary, formatOrderLine } from "@/utils/orderLines";
+import { REPORT_PREVIEW_LINES, flattenOrderLines } from "@/utils/orderLines";
 
 type Props = {
   lines: ReportOrderLine[];
@@ -10,23 +11,27 @@ type Props = {
 };
 
 export function OrderLinesCell({ lines, expanded, onToggle }: Props) {
+  const { translate } = useApp();
+  const flat = flattenOrderLines(lines);
+  const canExpand = flat.length > REPORT_PREVIEW_LINES;
+  const visible = canExpand && !expanded ? flat.slice(0, REPORT_PREVIEW_LINES) : flat;
+  const hiddenCount = flat.length - REPORT_PREVIEW_LINES;
+
   return (
     <div className="order-lines">
-      <button className="order-lines-toggle" type="button" onClick={onToggle} aria-expanded={expanded}>
-        {expanded ? "▴" : `${collapsedOrderSummary(lines)} ▾`}
-      </button>
-      {expanded ? (
-        <ul>
-          {lines.map((line, index) => (
-            <li key={`${line.name}-${index}`}>
-              <span>{formatOrderLine(line.name, line.quantity)}</span>
-              {line.options.map((option) => (
-                <small key={option}>- {option}</small>
-              ))}
-              {line.remarks.trim() ? <small>- {line.remarks}</small> : null}
-            </li>
-          ))}
-        </ul>
+      <ul>
+        {visible.map((line, index) => (
+          <li key={`${line.text}-${index}`} className={line.kind === "detail" ? "is-detail" : ""}>
+            <span>{line.text}</span>
+          </li>
+        ))}
+      </ul>
+      {canExpand ? (
+        <button className="order-lines-toggle" type="button" onClick={onToggle} aria-expanded={expanded}>
+          {expanded
+            ? `${translate("report.showLess")} ▴`
+            : `${translate("report.moreLines", { count: hiddenCount })} ▾`}
+        </button>
       ) : null}
     </div>
   );

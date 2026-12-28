@@ -116,7 +116,22 @@ export function createSampleOrders(): PreOrder[] {
     makeOrder(20, "PRE_ORDER", "PAID", 0, "20:00", [makeItem("item_soy_rice", 2), makeItem("item_lemon", 2)]),
     makeOrder(21, "PRE_ORDER", "UNPAID", 4, "11:00", [makeItem("item_feet", 1), makeItem("item_wanton_soup", 1)]),
     makeOrder(22, "TAKEN", "PAID", -1, "14:00", [makeItem("item_white", 2)]),
+    makeOrder(23, "PRE_ORDER", "PAID", 0, "10:15", [
+      makeItem("item_soy", 1, ["Less soy sauce"]),
+      makeItem("item_white", 1),
+      makeItem("item_roast", 1),
+      makeItem("item_dry", 2),
+      makeItem("item_lemon", 2),
+    ]),
+    makeOrder(24, "PRE_ORDER", "UNPAID", 0, "10:45", [
+      makeItem("item_soy", 2),
+      makeItem("item_wing", 1, ["No Onion"]),
+      makeItem("item_feet", 1),
+      makeItem("item_soup", 1),
+      makeItem("item_chicken_rice", 1),
+      makeItem("item_hot_tea", 2),
+    ]),
   ];
 }
 
-export const SAMPLE_RECEIPT_SEQ = 100022;
+export const SAMPLE_RECEIPT_SEQ = 100024;

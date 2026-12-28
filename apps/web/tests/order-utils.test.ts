@@ -6,7 +6,12 @@ import { changeDue, formatMoney, sumItems } from "../src/utils/money.ts";
 import { clampPageSize, paginate } from "../src/utils/pagination.ts";
 import { formatReceiptId, isDuplicateReceipt } from "../src/utils/receipt.ts";
 import { t } from "../src/utils/i18n.ts";
-import { collapsedOrderSummary, formatOrderExport, formatOrderLine } from "../src/utils/orderLines.ts";
+import {
+  collapsedOrderSummary,
+  countOrderLines,
+  formatOrderExport,
+  formatOrderLine,
+} from "../src/utils/orderLines.ts";
 
 test("receipt ids follow O100000-YYYYMMDD", () => {
   assert.equal(formatReceiptId(100000, "2026-12-28"), "O100000-20261228");
@@ -51,8 +56,15 @@ test("report order lines use the bullet quantity format", () => {
     { name: "油鸡", quantity: 2, options: ["少豉油"], remarks: "" },
     { name: "鸡蛋", quantity: 1, options: [], remarks: "" },
   ];
-  assert.equal(formatOrderExport(lines), "- 油鸡 * 2\n  少豉油\n- 鸡蛋 * 1");
+  assert.equal(formatOrderExport(lines), "- 油鸡 * 2\n  - 少豉油\n- 鸡蛋 * 1");
   assert.equal(collapsedOrderSummary(lines), "- 油鸡 * 2 +1");
+  assert.equal(countOrderLines(lines), 3);
+});
+
+test("sample orders include long report rows", () => {
+  const orders = createSampleOrders();
+  const longOrders = orders.filter((order) => order.items.length >= 5);
+  assert.ok(longOrders.length >= 2);
 });
 
 test("i18n switches between English and Chinese", () => {
