@@ -19,6 +19,8 @@ export type MenuItem = {
   category_id: string;
   name: string;
   name_zh: string;
+  description: string;
+  description_zh: string;
   price: number;
   image: string;
   is_active: boolean;

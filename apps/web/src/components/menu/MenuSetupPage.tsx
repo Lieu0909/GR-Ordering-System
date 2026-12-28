@@ -110,6 +110,8 @@ export function MenuSetupPage() {
                     name: itemName.trim(),
                     name_zh: itemZh.trim() || itemName.trim(),
                     category_id: itemCategory,
+                    description: itemName.trim(),
+                    description_zh: itemZh.trim() || itemName.trim(),
                     price: Number.parseFloat(itemPrice) || 0,
                     image: "soy-chicken",
                     is_active: true,

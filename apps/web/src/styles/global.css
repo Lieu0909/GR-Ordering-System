@@ -2,39 +2,43 @@
 
 :root,
 [data-theme="light"] {
-  --bg: #f3f4f6;
-  --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --sidebar: #ffffff;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --accent: #f97316;
-  --accent-text: #ffffff;
-  --accent-soft: #fff7ed;
-  --border: #e5e7eb;
+  --bg: #F7F7F7;
+  --surface: #FFFFFF;
+  --surface-muted: #F3F4F6;
+  --sidebar: #FFFFFF;
+  --text: #111111;
+  --muted: #555555;
+  --accent: #F37021;
+  --accent-hover: #D95F16;
+  --accent-active: #C25110;
+  --accent-text: #FFFFFF;
+  --accent-soft: #FFF4EC;
+  --border: #E5E7EB;
   --ok: #16a34a;
   --danger: #ef4444;
-  --cart-action: #111827;
-  --price: #f97316;
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --cart-action: #F37021;
+  --price: #111111;
+  --shadow: 0 10px 30px rgba(17, 17, 17, 0.06);
 }
 
 [data-theme="dark"] {
-  --bg: #161821;
-  --surface: #222533;
-  --surface-muted: #1c1f2b;
-  --sidebar: #12141c;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #ef5b4c;
-  --accent-text: #ffffff;
-  --accent-soft: #3a2424;
-  --border: #2f3344;
+  --bg: #000000;
+  --surface: #0D0D0D;
+  --surface-muted: #141414;
+  --sidebar: #0D0D0D;
+  --text: #FFFFFF;
+  --muted: #A3A3A3;
+  --accent: #F37021;
+  --accent-hover: #D95F16;
+  --accent-active: #C25110;
+  --accent-text: #FFFFFF;
+  --accent-soft: #2A1A10;
+  --border: #262626;
   --ok: #22c55e;
-  --danger: #ef5b4c;
-  --cart-action: #ef5b4c;
-  --price: #ef5b4c;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --danger: #ef4444;
+  --cart-action: #F37021;
+  --price: #FFFFFF;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -186,8 +190,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-.btn-primary { color: white; }
+.btn-primary { color: var(--accent-text); }
 .btn-accent { background: var(--accent); }
+.btn-accent:hover { background: var(--accent-hover); }
+.btn-accent:active { background: var(--accent-active); }
 .btn-ok { background: var(--ok); }
 .btn-danger { background: var(--danger); }
 .btn-dark { background: var(--cart-action); }
@@ -217,41 +223,61 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .dish-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 0.85rem;
 }
 
-.dish-card { overflow: hidden; }
-.dish-visual { width: 100%; height: 120px; display: block; }
-.dish-meta { padding: 0.75rem; }
-.dish-meta h3 { margin: 0 0 0.45rem; font-size: 0.95rem; }
-.dish-price-row { display: flex; justify-content: space-between; align-items: center; }
-.dish-price-row strong { color: var(--price); }
-
-[data-theme="dark"] .dish-card { background: transparent; border: 0; box-shadow: none; }
-[data-theme="dark"] .dish-meta {
-  background: var(--accent);
-  color: white;
-  border-radius: 0 0 1rem 1rem;
+.dish-card {
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
-[data-theme="dark"] .dish-price-row strong { color: white; }
-[data-theme="dark"] .dish-visual { border-radius: 1rem 1rem 0 0; }
-[data-theme="dark"] .add-btn {
-  background: white;
-  color: var(--accent);
+.dish-image {
+  width: 100%;
+  height: 148px;
+  overflow: hidden;
+  background: var(--surface-muted);
 }
+.dish-visual {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.dish-meta { padding: 0.85rem 0.9rem 0.95rem; display: grid; gap: 0.35rem; }
+.dish-meta h3 { margin: 0; font-size: 0.98rem; color: var(--text); }
+.dish-meta p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  min-height: 2.2em;
+}
+.dish-price-row { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-top: 0.25rem; }
+.dish-price-row strong { color: var(--price); font-size: 1rem; }
 
 .add-btn {
-  width: 36px;
-  height: 36px;
   border: 0;
   border-radius: 999px;
   background: var(--accent);
-  color: white;
+  color: var(--accent-text);
   cursor: pointer;
-  font-size: 1.25rem;
-  line-height: 1;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
+.add-btn:hover { background: var(--accent-hover); }
+.add-btn:active { background: var(--accent-active); }
+
+.qty-ctrl.dish-stepper button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.qty-ctrl.dish-stepper button:hover { background: var(--accent-hover); }
+.qty-ctrl.dish-stepper span { color: var(--text); font-weight: 700; min-width: 1.2rem; text-align: center; }
 
 .order-panel {
   border-radius: 0;

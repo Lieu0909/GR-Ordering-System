@@ -4,8 +4,8 @@
   "description": "Pre-Order MVP for 老香港油鸡",
   "start_url": "/pre-order/new",
   "display": "standalone",
-  "background_color": "#f3f4f6",
-  "theme_color": "#f97316",
+  "background_color": "#F7F7F7",
+  "theme_color": "#F37021",
   "lang": "zh",
   "icons": [
     {

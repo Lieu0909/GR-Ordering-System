@@ -1,6 +1,7 @@
 "use client";
 
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
+import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { CartItem } from "@/components/pos/CartItem";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderDraft } from "@/types";
@@ -98,10 +99,10 @@ export function OrderPanel({
         </div>
       </dl>
       <div className="order-actions">
-        <ButtonPrimary type="button" tone="danger" onClick={onCancel}>
+        <ButtonSecondary type="button" onClick={onCancel}>
           {translate("pos.cancel")}
-        </ButtonPrimary>
-        <ButtonPrimary type="button" tone="ok" onClick={onSave}>
+        </ButtonSecondary>
+        <ButtonPrimary type="button" onClick={onSave}>
           {translate("pos.save")}
         </ButtonPrimary>
       </div>

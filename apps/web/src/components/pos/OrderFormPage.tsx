@@ -35,6 +35,34 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
     });
   }, [items, categoryId, query]);
 
+  const quantityByItem = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const line of form.draft.items) {
+      counts.set(line.menu_item_id, (counts.get(line.menu_item_id) ?? 0) + line.quantity);
+    }
+    return counts;
+  }, [form.draft.items]);
+
+  function setDishQuantity(item: (typeof items)[number], quantity: number) {
+    form.setDraft((current) => {
+      const existing = current.items.find((line) => line.menu_item_id === item.id);
+      if (quantity < 1) {
+        return { ...current, items: current.items.filter((line) => line.menu_item_id !== item.id) };
+      }
+      if (!existing) {
+        return current;
+      }
+      return {
+        ...current,
+        items: current.items.map((line) =>
+          line.id === existing.id
+            ? { ...line, quantity, line_total: Math.round(line.unit_price * quantity * 100) / 100 }
+            : line,
+        ),
+      };
+    });
+  }
+
   function requestSave() {
     const error = form.validate();
     if (error === "DUPLICATE_RECEIPT") {
@@ -76,7 +104,13 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
           <CategoryPills categories={categories} activeId={categoryId} onChange={setCategoryId} />
           <div className="dish-grid">
             {visibleItems.map((item) => (
-              <DishCard key={item.id} item={item} onAdd={form.addDish} />
+              <DishCard
+                key={item.id}
+                item={item}
+                quantity={quantityByItem.get(item.id) ?? 0}
+                onAdd={form.addDish}
+                onQty={setDishQuantity}
+              />
             ))}
           </div>
           {visibleItems.length === 0 ? <p className="muted">{translate("pos.noDishes")}</p> : null}

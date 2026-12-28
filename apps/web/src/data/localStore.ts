@@ -50,7 +50,18 @@ export function saveCategories(categories: MenuCategory[]) {
 
 export function loadItems(): MenuItem[] {
   const stored = readJson<MenuItem[] | null>(STORAGE_KEYS.items, null);
-  if (stored?.length) return stored;
+  if (stored?.length) {
+    const hydrated = stored.map((item) => {
+      const sample = SAMPLE_ITEMS.find((entry) => entry.id === item.id);
+      return {
+        ...item,
+        description: item.description || sample?.description || item.name,
+        description_zh: item.description_zh || sample?.description_zh || item.name_zh,
+      };
+    });
+    writeJson(STORAGE_KEYS.items, hydrated);
+    return hydrated;
+  }
   writeJson(STORAGE_KEYS.items, SAMPLE_ITEMS);
   return SAMPLE_ITEMS;
 }
