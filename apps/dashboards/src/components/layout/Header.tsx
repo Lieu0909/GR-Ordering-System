@@ -6,17 +6,25 @@ import { SearchField } from "@/components/common/SearchField";
 
 type Props = {
   search: string;
+  sidebarCollapsed: boolean;
   onSearch: (value: string) => void;
   onMenu: () => void;
 };
 
-export function Header({ search, onSearch, onMenu }: Props) {
+export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
   const { translate, theme, locale, saveSettings } = useApp();
   const health = useHealth();
+  const menuLabel = sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
 
   return (
     <header className="app-header">
-      <button className="icon-btn menu-btn" type="button" onClick={onMenu} aria-label={translate("header.openMenu")}>
+      <button
+        className={`icon-btn menu-btn ${sidebarCollapsed ? "is-visible" : ""}`}
+        type="button"
+        onClick={onMenu}
+        aria-label={menuLabel}
+        title={menuLabel}
+      >
         ☰
       </button>
       <SearchField value={search} onChange={onSearch} placeholder={translate("header.search")} />

@@ -22,6 +22,8 @@
     "healthOk": "接口在线",
     "healthDown": "接口离线",
     "openMenu": "打开导航",
+    "collapseMenu": "收起导航",
+    "expandMenu": "展开导航",
     "openCart": "打开购物车"
   },
   "home": {
@@ -46,6 +48,7 @@
     "pickupDateTime": "取餐日期与时间",
     "order": "订单",
     "addNotes": "备注",
+    "removeItem": "移除菜品",
     "modifiers": "可选要求",
     "itemRemarks": "单品备注",
     "remarks": "整单备注",
