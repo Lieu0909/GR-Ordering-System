@@ -22,7 +22,10 @@
     "healthOk": "API online",
     "healthDown": "API offline",
     "openMenu": "Open navigation",
-    "openCart": "Open cart"
+    "collapseMenu": "Collapse navigation",
+    "expandMenu": "Expand navigation",
+    "openCart": "Open cart",
+    "closeCart": "Close cart"
   },
   "home": {
     "heading": "Today at the counter",
@@ -43,8 +46,10 @@
     "receiptId": "Receipt ID",
     "pickupDate": "Pick Up Date",
     "pickupTime": "Pick Up Time",
-    "order": "Order",
+    "pickupDateTime": "Pick Up Date & Time",
+    "order": "Order Summary",
     "addNotes": "Add Notes",
+    "removeItem": "Remove item",
     "modifiers": "Optional requests",
     "itemRemarks": "Item remarks",
     "remarks": "Remarks",

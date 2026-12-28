@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   options: "gr.menu.options",
   orders: "gr.orders",
   receiptSeq: "gr.receiptSeq",
+  sidebarCollapsed: "gr.sidebarCollapsed",
 } as const;
 
 export const ROUTES = {

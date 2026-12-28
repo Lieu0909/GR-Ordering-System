@@ -31,7 +31,7 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
             {formatMoney(item.unit_price)} × {item.quantity} = {formatMoney(item.line_total)}
           </p>
         </div>
-        <button className="icon-btn danger" type="button" onClick={onRemove} aria-label="Remove">
+        <button className="icon-btn danger" type="button" onClick={onRemove} aria-label={translate("pos.removeItem")}>
           ⌫
         </button>
       </div>

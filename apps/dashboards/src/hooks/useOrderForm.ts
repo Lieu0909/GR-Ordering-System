@@ -4,15 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import { addOrder, getOrder, peekNextReceiptId, updateOrder } from "@/api/order";
 import { useApp } from "@/context/AppContext";
 import type { MenuItem, OrderDraft, OrderItem, PaymentStatus } from "@/types";
-import { nowTime, todayIso } from "@/utils/date";
+import {
+  localDateFromDateTimeInput,
+  localDateTimeInputToUtcIso,
+  nowDateTimeLocal,
+  utcIsoToLocalDateTimeInput,
+} from "@/utils/date";
 import { createId } from "@/utils/id";
 import { changeDue, lineTotal, parseMoney, sumItems } from "@/utils/money";
 import { isDuplicateReceipt } from "@/utils/receipt";
 
 const emptyDraft = (): OrderDraft => ({
   receipt_id: "",
-  pickup_date: todayIso(),
-  pickup_time: nowTime(),
+  pickup_datetime: nowDateTimeLocal(),
   user_pay: "",
   remarks: "",
   items: [],
@@ -34,8 +38,7 @@ export function useOrderForm(orderId?: string) {
         setDraft({
           id: existing.id,
           receipt_id: existing.receipt_id,
-          pickup_date: existing.pickup_date,
-          pickup_time: existing.pickup_time.slice(0, 5),
+          pickup_datetime: utcIsoToLocalDateTimeInput(existing.pickup_at),
           user_pay: existing.user_pay === null ? "" : String(existing.user_pay),
           remarks: existing.remarks,
           items: existing.items,
@@ -45,9 +48,12 @@ export function useOrderForm(orderId?: string) {
         return;
       }
 
+      const pickupDatetime = nowDateTimeLocal();
       const receipt =
-        settings.receipt_id_mode === "AUTO" ? await peekNextReceiptId(todayIso()) : "";
-      if (!cancelled) setDraft({ ...emptyDraft(), receipt_id: receipt });
+        settings.receipt_id_mode === "AUTO"
+          ? await peekNextReceiptId(localDateFromDateTimeInput(pickupDatetime))
+          : "";
+      if (!cancelled) setDraft({ ...emptyDraft(), pickup_datetime: pickupDatetime, receipt_id: receipt });
     })();
     return () => {
       cancelled = true;
@@ -100,7 +106,7 @@ export function useOrderForm(orderId?: string) {
   function validate() {
     if (!draft.items.length) return translate("toast.needItems");
     if (!draft.receipt_id.trim()) return translate("toast.needReceipt");
-    if (!draft.pickup_date || !draft.pickup_time) return translate("toast.needPickup");
+    if (!draft.pickup_datetime) return translate("toast.needPickup");
     if (userPay !== null && userPay < sumTotal) return translate("toast.needPay");
     if (isDuplicateReceipt(draft.receipt_id, orders, draft.id)) return "DUPLICATE_RECEIPT";
     return null;
@@ -111,8 +117,7 @@ export function useOrderForm(orderId?: string) {
     try {
       const payload = {
         receipt_id: draft.receipt_id.trim(),
-        pickup_date: draft.pickup_date,
-        pickup_time: draft.pickup_time,
+        pickup_at: localDateTimeInputToUtcIso(draft.pickup_datetime),
         user_pay: userPay,
         remarks: draft.remarks,
         items: draft.items,

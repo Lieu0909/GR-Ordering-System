@@ -1,26 +1,69 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_GROUPS, ROUTES, SHOP_NAME } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { NavIcon } from "@/components/layout/NavIcon";
 
-export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Sidebar({
+  open,
+  collapsed,
+  onClose,
+  onCollapse,
+}: {
+  open: boolean;
+  collapsed: boolean;
+  onClose: () => void;
+  onCollapse: () => void;
+}) {
   const pathname = usePathname();
   const { translate } = useApp();
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 981px)");
+    const update = () => setDesktopCollapsed(collapsed && media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [collapsed]);
+
+  function handleCollapse() {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 980px)").matches) {
+      onClose();
+      return;
+    }
+    onCollapse();
+  }
 
   return (
     <>
       <div className={`sidebar-backdrop ${open ? "is-open" : ""}`} onClick={onClose} />
-      <aside className={`sidebar ${open ? "is-open" : ""}`}>
-        <Link href="/pre-order/new" className="sidebar-brand" onClick={onClose}>
-          <span className="brand-mark">鸡</span>
-          <span>
-            <strong>{SHOP_NAME}</strong>
-            <small>{translate("appTitle")}</small>
-          </span>
-        </Link>
+      <aside
+        className={`sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
+        inert={desktopCollapsed}
+        aria-hidden={desktopCollapsed}
+      >
+        <div className="sidebar-toolbar">
+          <Link href="/pre-order/new" className="sidebar-brand" onClick={onClose}>
+            <span className="brand-mark">鸡</span>
+            <span className="sidebar-brand-copy">
+              <strong>{SHOP_NAME}</strong>
+              <small>{translate("appTitle")}</small>
+            </span>
+          </Link>
+          <button
+            className="icon-btn sidebar-collapse-btn"
+            type="button"
+            onClick={handleCollapse}
+            aria-label={translate("header.collapseMenu")}
+            title={translate("header.collapseMenu")}
+          >
+            ‹
+          </button>
+        </div>
         {NAV_GROUPS.map((group) => (
           <div key={group.id} className="nav-group">
             <p>{translate(group.labelKey)}</p>

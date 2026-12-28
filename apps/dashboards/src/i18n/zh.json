@@ -22,7 +22,10 @@
     "healthOk": "接口在线",
     "healthDown": "接口离线",
     "openMenu": "打开导航",
-    "openCart": "打开购物车"
+    "collapseMenu": "收起导航",
+    "expandMenu": "展开导航",
+    "openCart": "打开购物车",
+    "closeCart": "关闭购物车"
   },
   "home": {
     "heading": "今日柜台",
@@ -43,8 +46,10 @@
     "receiptId": "单据编号",
     "pickupDate": "取餐日期",
     "pickupTime": "取餐时间",
-    "order": "订单",
+    "pickupDateTime": "取餐日期与时间",
+    "order": "订单摘要",
     "addNotes": "备注",
+    "removeItem": "移除菜品",
     "modifiers": "可选要求",
     "itemRemarks": "单品备注",
     "remarks": "整单备注",

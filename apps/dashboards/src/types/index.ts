@@ -52,8 +52,7 @@ export type OrderItem = {
 export type PreOrder = {
   id: string;
   receipt_id: string;
-  pickup_date: string;
-  pickup_time: string;
+  pickup_at: string;
   sum_total: number;
   user_pay: number | null;
   change_amount: number | null;
@@ -82,8 +81,7 @@ export type Paginated<T> = {
 export type OrderDraft = {
   id?: string;
   receipt_id: string;
-  pickup_date: string;
-  pickup_time: string;
+  pickup_datetime: string;
   user_pay: string;
   remarks: string;
   items: OrderItem[];
@@ -111,6 +109,7 @@ export type ReportOrderLine = {
 export type ReportRow = {
   id: string;
   receipt_id: string;
+  pickup_at: string;
   pickup_date: string;
   pickup_time: string;
   order: string;
