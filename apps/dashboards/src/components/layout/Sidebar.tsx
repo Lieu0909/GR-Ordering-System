@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_GROUPS, ROUTES, SHOP_NAME } from "@/constants";
@@ -19,6 +20,15 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { translate } = useApp();
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 981px)");
+    const update = () => setDesktopCollapsed(collapsed && media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [collapsed]);
 
   function handleCollapse() {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 980px)").matches) {
@@ -31,7 +41,11 @@ export function Sidebar({
   return (
     <>
       <div className={`sidebar-backdrop ${open ? "is-open" : ""}`} onClick={onClose} />
-      <aside className={`sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}>
+      <aside
+        className={`sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
+        inert={desktopCollapsed}
+        aria-hidden={desktopCollapsed}
+      >
         <div className="sidebar-toolbar">
           <Link href="/pre-order/new" className="sidebar-brand" onClick={onClose}>
             <span className="brand-mark">鸡</span>

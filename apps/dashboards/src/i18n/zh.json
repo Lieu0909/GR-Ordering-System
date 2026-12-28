@@ -47,7 +47,7 @@
     "pickupDate": "取餐日期",
     "pickupTime": "取餐时间",
     "pickupDateTime": "取餐日期与时间",
-    "order": "订单",
+    "order": "订单摘要",
     "addNotes": "备注",
     "removeItem": "移除菜品",
     "modifiers": "可选要求",
