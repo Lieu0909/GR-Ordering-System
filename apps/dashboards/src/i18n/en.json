@@ -22,6 +22,8 @@
     "healthOk": "API online",
     "healthDown": "API offline",
     "openMenu": "Open navigation",
+    "collapseMenu": "Collapse navigation",
+    "expandMenu": "Expand navigation",
     "openCart": "Open cart"
   },
   "home": {
@@ -45,6 +47,7 @@
     "pickupTime": "Pick Up Time",
     "order": "Order",
     "addNotes": "Add Notes",
+    "removeItem": "Remove item",
     "modifiers": "Optional requests",
     "itemRemarks": "Item remarks",
     "remarks": "Remarks",
