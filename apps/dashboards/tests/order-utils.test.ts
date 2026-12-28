@@ -5,6 +5,7 @@ import { createSampleOrders } from "../src/data/sampleData.ts";
 import { changeDue, formatMoney, sumItems } from "../src/utils/money.ts";
 import { clampPageSize, paginate } from "../src/utils/pagination.ts";
 import { formatReceiptId, isDuplicateReceipt } from "../src/utils/receipt.ts";
+import { parseSidebarCollapsed } from "../src/data/localStore.ts";
 import { t } from "../src/utils/i18n.ts";
 import {
   collapsedOrderSummary,
@@ -76,4 +77,13 @@ test("i18n switches between English and Chinese", () => {
   assert.equal(t("en", "nav.orderForm"), "Order Form");
   assert.equal(t("zh", "nav.orderForm"), "点单");
   assert.equal(t("en", "modal.duplicateBody", { receipt: "O1" }).includes("O1"), true);
+  assert.equal(t("en", "header.collapseMenu"), "Collapse navigation");
+  assert.equal(t("zh", "header.expandMenu"), "展开导航");
+});
+
+test("sidebar collapsed preference parses stored values", () => {
+  assert.equal(parseSidebarCollapsed(null), false);
+  assert.equal(parseSidebarCollapsed("0"), false);
+  assert.equal(parseSidebarCollapsed("1"), true);
+  assert.equal(parseSidebarCollapsed("true"), true);
 });
