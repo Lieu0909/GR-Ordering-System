@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { buildReportRows, summarize } from "@/api/report";
+import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
+import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { PaginationBar } from "@/components/common/PaginationBar";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { PageBody } from "@/components/layout/PageBody";
+import { DEFAULT_PAGE_SIZE } from "@/constants";
+import { useApp } from "@/context/AppContext";
+import type { ReportSortBy, SortDir } from "@/types";
+import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
+import { localizedName } from "@/utils/i18n";
+import { formatMoney } from "@/utils/money";
+import { paginate } from "@/utils/pagination";
+
+export function ReportPage() {
+  const searchParams = useSearchParams();
+  const { categories, items, orders, locale, translate } = useApp();
+
+  function localizeOrder(orderText: string, orderId: string) {
+    const order = orders.find((entry) => entry.id === orderId);
+    if (!order) return orderText;
+    return order.items
+      .map((line) => {
+        const menuItem = items.find((item) => item.id === line.menu_item_id);
+        const name = menuItem ? localizedName(locale, menuItem) : line.item_name;
+        return `${name} x${line.quantity}`;
+      })
+      .join(", ");
+  }
+  const [categoryId, setCategoryId] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [sortBy, setSortBy] = useState<ReportSortBy>("pickup");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const query = searchParams.get("q") ?? "";
+
+  const filters = useMemo(
+    () => ({
+      category_id: categoryId || undefined,
+      from_date: fromDate || undefined,
+      to_date: toDate || undefined,
+      sort_by: sortBy,
+      sort_dir: sortDir,
+      page,
+      page_size: pageSize,
+    }),
+    [categoryId, fromDate, toDate, sortBy, sortDir, page, pageSize],
+  );
+
+  const rows = useMemo(() => {
+    const built = buildReportRows(filters, orders);
+    if (!query) return built;
+    return built.filter((row) => `${row.receipt_id} ${row.order}`.toLowerCase().includes(query.toLowerCase()));
+  }, [filters, query, orders]);
+
+  const paged = paginate(rows, page, pageSize);
+  const totals = summarize(rows);
+
+  useEffect(() => {
+    setPage(1);
+  }, [categoryId, fromDate, toDate, sortBy, sortDir, pageSize, query]);
+
+  function toggleSort(next: ReportSortBy) {
+    if (sortBy === next) setSortDir((current) => (current === "asc" ? "desc" : "asc"));
+    else {
+      setSortBy(next);
+      setSortDir("asc");
+    }
+  }
+
+  return (
+    <PageBody>
+      <section className="panel">
+        <div className="page-heading">
+          <h1>{translate("report.title")}</h1>
+          <div className="heading-actions">
+            <ButtonSecondary type="button" onClick={() => downloadExcel(rows)}>
+              {translate("report.exportExcel")}
+            </ButtonSecondary>
+            <ButtonPrimary type="button" onClick={() => downloadPdf(rows)}>
+              {translate("report.exportPdf")}
+            </ButtonPrimary>
+          </div>
+        </div>
+        <div className="filter-row">
+          <label>
+            {translate("report.category")}
+            <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+              <option value="">{translate("report.allCategories")}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {localizedName(locale, category)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {translate("report.fromDate")}
+            <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
+          </label>
+          <label>
+            {translate("report.toDate")}
+            <input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
+          </label>
+        </div>
+        <div className="summary-bar">
+          <span>
+            {translate("report.totalOrders")}: {totals.orders}
+          </span>
+          <span>
+            {translate("report.totalSum")}: {formatMoney(totals.sum)}
+          </span>
+          <span>
+            {translate("report.paidCount")}: {totals.paid}
+          </span>
+          <span>
+            {translate("report.unpaidCount")}: {totals.unpaid}
+          </span>
+        </div>
+        <div className="table-wrap desktop-only">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" onClick={() => toggleSort("receipt_id")}>
+                    {translate("report.receiptId")}
+                  </button>
+                </th>
+                <th>
+                  <button type="button" onClick={() => toggleSort("pickup")}>
+                    {translate("report.pickupDate")}
+                  </button>
+                </th>
+                <th>{translate("report.pickupTime")}</th>
+                <th>{translate("report.order")}</th>
+                <th>
+                  <button type="button" onClick={() => toggleSort("sum")}>
+                    {translate("report.sum")}
+                  </button>
+                </th>
+                <th>{translate("report.payment")}</th>
+                <th>{translate("report.status")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.receipt_id}</td>
+                  <td>{row.pickup_date}</td>
+                  <td>{row.pickup_time}</td>
+                  <td>{localizeOrder(row.order, row.id)}</td>
+                  <td>{formatMoney(row.sum_total)}</td>
+                  <td>
+                    <StatusBadge value={row.payment_status} />
+                  </td>
+                  <td>
+                    <StatusBadge value={row.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="stack-cards mobile-only">
+          {paged.rows.map((row) => (
+            <article key={row.id} className="stack-card">
+              <strong>{row.receipt_id}</strong>
+              <p>
+                {row.pickup_date} {row.pickup_time}
+              </p>
+              <p>{localizeOrder(row.order, row.id)}</p>
+              <p>{formatMoney(row.sum_total)}</p>
+              <StatusBadge value={row.payment_status} />
+              <StatusBadge value={row.status} />
+            </article>
+          ))}
+        </div>
+        {paged.rows.length === 0 ? <p className="muted">{translate("report.empty")}</p> : null}
+        <PaginationBar
+          page={paged.page}
+          pageSize={paged.page_size}
+          total={paged.total}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </section>
+    </PageBody>
+  );
+}

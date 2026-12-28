@@ -228,15 +228,15 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 ### Phase 3 — Frontend (`apps/web`)
 
-- [ ] Scaffold Next.js / React PWA (`manifest.json`, service worker) and the `/v1` BFF proxy
-- [ ] Build the navigation bar (Pre-Order, Report, Menu, Setting)
-- [ ] Add Light / Dark theme and Chinese / English i18n
-- [ ] Add reusable `components/` (buttons, modals, layout) and the `api/` client layer
-- [ ] Build Setting pages (General and Pre-Order)
-- [ ] Build Pre-Order Menu CRUD
-- [ ] Build the 3-tab Order Listing with search, archive, edit, delete, and pagination
-- [ ] Build the Order Form, including Self Payment Confirm toggle, sum/change, modifiers, and remarks
-- [ ] Build the Pre-Order Report (sort, filter, export, pagination)
+- [x] Scaffold Next.js / React PWA (`manifest.json`, service worker) and the `/v1` BFF proxy
+- [x] Build the navigation bar (Pre-Order, Report, Menu, Setting)
+- [x] Add Light / Dark theme and Chinese / English i18n
+- [x] Add reusable `components/` (buttons, modals, layout) and the `api/` client layer
+- [x] Build Setting pages (General and Pre-Order)
+- [x] Build Pre-Order Menu CRUD
+- [x] Build the 3-tab Order Listing with search, archive, edit, delete, and pagination
+- [x] Build the Order Form, including Self Payment Confirm toggle, sum/change, modifiers, and remarks
+- [x] Build the Pre-Order Report (sort, filter, export, pagination)
 
 ### Phase 4 — Free hosting & launch
 

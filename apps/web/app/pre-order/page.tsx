@@ -1,5 +1,10 @@
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { Suspense } from "react";
+import { OrderListingPage } from "@/components/listing/OrderListingPage";
 
 export default function PreOrderPage() {
-  return <PlaceholderPage titleKey="nav.preOrder" />;
+  return (
+    <Suspense>
+      <OrderListingPage />
+    </Suspense>
+  );
 }

@@ -11,9 +11,11 @@
     "clean": "rm -rf .next out"
   },
   "dependencies": {
+    "jspdf": "^4.2.1",
     "next": "^15.5.9",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",

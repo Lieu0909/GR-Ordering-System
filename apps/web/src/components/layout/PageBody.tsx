@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
 
-export function PageBody({ children }: { children: ReactNode }) {
-  return <main className="page-body">{children}</main>;
+export function PageBody({ children, flush = false }: { children: ReactNode; flush?: boolean }) {
+  return <main className={flush ? "page-body page-body-flush" : "page-body"}>{children}</main>;
 }

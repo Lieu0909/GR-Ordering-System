@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { GeneralSettingsPage } from "@/components/setting/GeneralSettingsPage";
 
 export default function SettingGeneralPage() {
-  return <PlaceholderPage titleKey="nav.setting" />;
+  return <GeneralSettingsPage />;
 }

@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { MenuSetupPage } from "@/components/menu/MenuSetupPage";
 
 export default function MenuPage() {
-  return <PlaceholderPage titleKey="nav.menu" />;
+  return <MenuSetupPage />;
 }

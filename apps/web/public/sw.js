@@ -1,5 +1,5 @@
-const CACHE_NAME = "gr-ordering-v1";
-const PRECACHE = ["/", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "gr-ordering-v2";
+const PRECACHE = ["/", "/pre-order/new", "/pre-order", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));
@@ -28,6 +28,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("/pre-order/new"))),
   );
 });

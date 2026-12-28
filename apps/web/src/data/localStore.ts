@@ -1,0 +1,94 @@
+import { STORAGE_KEYS } from "@/constants";
+import {
+  SAMPLE_CATEGORIES,
+  SAMPLE_ITEMS,
+  SAMPLE_OPTIONS,
+  SAMPLE_RECEIPT_SEQ,
+  SAMPLE_SETTINGS,
+  createSampleOrders,
+} from "@/data/sampleData";
+import type { AppSettings, MenuCategory, MenuItem, MenuOption, PreOrder } from "@/types";
+
+function canUseStorage() {
+  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  if (!canUseStorage()) return fallback;
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key: string, value: unknown) {
+  if (!canUseStorage()) return;
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
+export function loadSettings(): AppSettings {
+  return { ...SAMPLE_SETTINGS, ...readJson<Partial<AppSettings>>(STORAGE_KEYS.settings, {}) };
+}
+
+export function saveSettings(settings: AppSettings) {
+  writeJson(STORAGE_KEYS.settings, settings);
+}
+
+export function loadCategories(): MenuCategory[] {
+  const stored = readJson<MenuCategory[] | null>(STORAGE_KEYS.categories, null);
+  if (stored?.length) return stored;
+  writeJson(STORAGE_KEYS.categories, SAMPLE_CATEGORIES);
+  return SAMPLE_CATEGORIES;
+}
+
+export function saveCategories(categories: MenuCategory[]) {
+  writeJson(STORAGE_KEYS.categories, categories);
+}
+
+export function loadItems(): MenuItem[] {
+  const stored = readJson<MenuItem[] | null>(STORAGE_KEYS.items, null);
+  if (stored?.length) return stored;
+  writeJson(STORAGE_KEYS.items, SAMPLE_ITEMS);
+  return SAMPLE_ITEMS;
+}
+
+export function saveItems(items: MenuItem[]) {
+  writeJson(STORAGE_KEYS.items, items);
+}
+
+export function loadOptions(): MenuOption[] {
+  const stored = readJson<MenuOption[] | null>(STORAGE_KEYS.options, null);
+  if (stored?.length) return stored;
+  writeJson(STORAGE_KEYS.options, SAMPLE_OPTIONS);
+  return SAMPLE_OPTIONS;
+}
+
+export function saveOptions(options: MenuOption[]) {
+  writeJson(STORAGE_KEYS.options, options);
+}
+
+export function loadOrders(): PreOrder[] {
+  const stored = readJson<PreOrder[] | null>(STORAGE_KEYS.orders, null);
+  if (stored?.length) return stored;
+  const seeded = createSampleOrders();
+  writeJson(STORAGE_KEYS.orders, seeded);
+  return seeded;
+}
+
+export function saveOrders(orders: PreOrder[]) {
+  writeJson(STORAGE_KEYS.orders, orders);
+}
+
+export function loadReceiptSeq(): number {
+  const stored = readJson<number | null>(STORAGE_KEYS.receiptSeq, null);
+  if (stored && stored >= SAMPLE_RECEIPT_SEQ) return stored;
+  writeJson(STORAGE_KEYS.receiptSeq, SAMPLE_RECEIPT_SEQ);
+  return SAMPLE_RECEIPT_SEQ;
+}
+
+export function saveReceiptSeq(value: number) {
+  writeJson(STORAGE_KEYS.receiptSeq, value);
+}

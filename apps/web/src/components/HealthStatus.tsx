@@ -1,23 +1,24 @@
 "use client";
 
 import { useHealth } from "@/hooks/useHealth";
-import { t, type Locale } from "@/utils/i18n";
+import { useApp } from "@/context/AppContext";
 
-export function HealthStatus({ locale = "zh" }: { locale?: Locale }) {
+export function HealthStatus() {
+  const { translate } = useApp();
   const { loading, data, error } = useHealth();
 
   return (
-    <section className="card">
-      <h2>{t(locale, "home.health")}</h2>
-      {loading ? <p className="muted">{t(locale, "home.checking")}</p> : null}
+    <section className="panel">
+      <h2>{translate("home.health")}</h2>
+      {loading ? <p className="muted">{translate("home.checking")}</p> : null}
       {!loading && data ? (
-        <p className="status-ok">
-          {t(locale, "home.healthOk")} · {data.shop_name}
+        <p className="health-pill is-ok">
+          {translate("home.healthOk")} · {data.shop_name}
         </p>
       ) : null}
       {!loading && error ? (
-        <p className="status-down">
-          {t(locale, "home.healthDown")}: {error}
+        <p className="health-pill is-down">
+          {translate("home.healthDown")}: {error}
         </p>
       ) : null}
     </section>
