@@ -68,6 +68,11 @@ test("sample orders include long report rows", () => {
   assert.ok(longOrders.length >= 2);
 });
 
+test("sample orders store pickup_at as UTC ISO strings", () => {
+  const orders = createSampleOrders();
+  assert.ok(orders.every((order) => order.pickup_at.endsWith("Z")));
+});
+
 test("i18n switches between English and Chinese", () => {
   assert.equal(t("en", "nav.orderForm"), "Order Form");
   assert.equal(t("zh", "nav.orderForm"), "点单");

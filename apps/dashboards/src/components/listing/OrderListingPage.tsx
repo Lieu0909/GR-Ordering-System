@@ -14,6 +14,7 @@ import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationM
 import { DEFAULT_PAGE_SIZE, LISTING_TABS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import type { OrderStatus } from "@/types";
+import { formatUtcToLocalDateTime } from "@/utils/date";
 import { localizedName } from "@/utils/i18n";
 import { formatMoney } from "@/utils/money";
 import { paginate } from "@/utils/pagination";
@@ -97,7 +98,7 @@ export function OrderListingPage() {
                 <tr key={order.id}>
                   <td>{order.receipt_id}</td>
                   <td>
-                    {order.pickup_date} {order.pickup_time}
+                    {formatUtcToLocalDateTime(order.pickup_at)}
                   </td>
                   <td>{orderLabel(order)}</td>
                   <td>{formatMoney(order.sum_total)}</td>
@@ -129,7 +130,7 @@ export function OrderListingPage() {
             <article key={order.id} className="stack-card">
               <strong>{order.receipt_id}</strong>
               <p>
-                {order.pickup_date} {order.pickup_time}
+                {formatUtcToLocalDateTime(order.pickup_at)}
               </p>
               <p>{orderLabel(order)}</p>
               <p>{formatMoney(order.sum_total)}</p>

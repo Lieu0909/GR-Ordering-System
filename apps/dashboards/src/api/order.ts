@@ -1,7 +1,15 @@
 import { deleteJson, getJson, sendJson, tryLive } from "@/api/http";
 import { loadOrders, loadReceiptSeq, saveOrders, saveReceiptSeq } from "@/data/localStore";
 import type { OrderStatus, Paginated, PaymentStatus, PreOrder } from "@/types";
-import { todayIso } from "@/utils/date";
+import {
+  comparePickupAt,
+  formatUtcToLocalDate,
+  formatUtcToLocalDateTime,
+  formatUtcToLocalTime,
+  migrateStoredOrder,
+  todayIso,
+  type PickupFields,
+} from "@/utils/date";
 import { createId } from "@/utils/id";
 import { changeDue, sumItems } from "@/utils/money";
 import { clampPage, clampPageSize, paginate } from "@/utils/pagination";
@@ -15,12 +23,18 @@ export type OrderListQuery = {
   page_size?: number;
 };
 
+function normalizeOrder(order: PreOrder | (PickupFields & Partial<PreOrder>)): PreOrder {
+  return migrateStoredOrder(order) as PreOrder;
+}
+
 function matchesSearch(order: PreOrder, search: string) {
   const haystack = [
     order.receipt_id,
     order.remarks,
-    order.pickup_date,
-    order.pickup_time,
+    order.pickup_at,
+    formatUtcToLocalDate(order.pickup_at),
+    formatUtcToLocalTime(order.pickup_at),
+    formatUtcToLocalDateTime(order.pickup_at),
     ...order.items.flatMap((item) => [item.item_name, item.remarks, ...item.selected_options]),
   ]
     .join(" ")
@@ -41,15 +55,13 @@ export function filterOrders(orders: PreOrder[], query: OrderListQuery): PreOrde
 }
 
 function localList(query: OrderListQuery): Paginated<PreOrder> {
-  const filtered = filterOrders(loadOrders(), query).sort((a, b) =>
-    `${b.pickup_date}T${b.pickup_time}`.localeCompare(`${a.pickup_date}T${a.pickup_time}`),
-  );
+  const filtered = filterOrders(loadOrders(), query).sort((a, b) => comparePickupAt(b.pickup_at, a.pickup_at));
   return paginate(filtered, clampPage(query.page), clampPageSize(query.page_size));
 }
 
 export async function listAllOrders() {
   const live = await tryLive(() => getJson<Paginated<PreOrder>>("/orders", { page: "1", page_size: "50" }));
-  if (live?.rows) return live.rows;
+  if (live?.rows) return live.rows.map((order) => normalizeOrder(order));
   return loadOrders();
 }
 
@@ -62,12 +74,14 @@ export async function listOrder(query: OrderListQuery = {}) {
       page_size: String(query.page_size ?? 20),
     }),
   );
-  return live ?? localList(query);
+  if (live) return { ...live, rows: live.rows.map((order) => normalizeOrder(order)) };
+  return localList(query);
 }
 
 export async function getOrder(id: string) {
   const live = await tryLive(() => getJson<PreOrder>(`/orders/${id}`));
-  return live ?? loadOrders().find((order) => order.id === id) ?? null;
+  if (live) return normalizeOrder(live);
+  return loadOrders().find((order) => order.id === id) ?? null;
 }
 
 export async function peekNextReceiptId(pickupDate = todayIso()) {
@@ -80,7 +94,7 @@ export async function addOrder(
   input: Omit<PreOrder, "id" | "created_at" | "updated_at" | "sum_total" | "change_amount">,
 ) {
   const live = await tryLive(() => sendJson<PreOrder>("/orders", "post", input));
-  if (live) return live;
+  if (live) return normalizeOrder(live);
 
   const orders = loadOrders();
   if (isDuplicateReceipt(input.receipt_id, orders)) {
@@ -90,7 +104,7 @@ export async function addOrder(
   const now = new Date().toISOString();
   const sum = sumItems(input.items);
   const order: PreOrder = {
-    ...input,
+    ...normalizeOrder(input as PreOrder),
     id: createId("ord"),
     sum_total: sum,
     change_amount: changeDue(input.user_pay, sum),
@@ -104,7 +118,7 @@ export async function addOrder(
 
 export async function updateOrder(id: string, input: Partial<PreOrder>) {
   const live = await tryLive(() => sendJson<PreOrder>(`/orders/${id}`, "put", input));
-  if (live) return live;
+  if (live) return normalizeOrder(live);
 
   const orders = loadOrders();
   const current = orders.find((order) => order.id === id);
@@ -117,8 +131,7 @@ export async function updateOrder(id: string, input: Partial<PreOrder>) {
   const sum = sumItems(items);
   const userPay = input.user_pay === undefined ? current.user_pay : input.user_pay;
   const next: PreOrder = {
-    ...current,
-    ...input,
+    ...normalizeOrder({ ...current, ...input }),
     items,
     sum_total: sum,
     user_pay: userPay,

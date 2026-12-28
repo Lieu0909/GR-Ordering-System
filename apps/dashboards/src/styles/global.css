@@ -180,6 +180,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .search-field input { border: 0; background: transparent; padding: 0; outline: none; }
 
+.order-panel input:focus,
+.order-panel textarea:focus,
+.filter-row input:focus,
+.filter-row select:focus {
+  outline: none;
+  border-color: #F37021;
+  box-shadow: 0 0 0 3px rgba(243, 112, 33, 0.28);
+}
+
+.order-panel input.datetime-picker {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: light;
+}
+
+[data-theme="dark"] .order-panel input.datetime-picker {
+  background: #000000;
+  color: #FFFFFF;
+  color-scheme: dark;
+}
+
 .header-actions, .heading-actions, .row-actions, .modal-actions, .order-actions, .tab-row, .filter-row, .summary-bar, .pager {
   display: flex;
   gap: 0.55rem;

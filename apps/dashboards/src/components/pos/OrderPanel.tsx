@@ -5,7 +5,9 @@ import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { CartItem } from "@/components/pos/CartItem";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderDraft } from "@/types";
+import { localDateFromDateTimeInput } from "@/utils/date";
 import { formatMoney } from "@/utils/money";
+import { formatReceiptId } from "@/utils/receipt";
 
 type Props = {
   draft: OrderDraft;

@@ -8,6 +8,7 @@ import {
   createSampleOrders,
 } from "@/data/sampleData";
 import type { AppSettings, MenuCategory, MenuItem, MenuOption, PreOrder } from "@/types";
+import { migrateStoredOrder, type PickupFields } from "@/utils/date";
 import { hydrateMenuCategory, hydrateMenuItem } from "@/utils/menu";
 
 function canUseStorage() {
@@ -88,14 +89,24 @@ export function saveOptions(options: MenuOption[]) {
   writeJson(STORAGE_KEYS.options, options);
 }
 
+function migrateOrders(orders: Array<PreOrder | (PickupFields & Partial<PreOrder>)>): PreOrder[] {
+  return orders.map((order) => migrateStoredOrder(order) as PreOrder);
+}
+
+function ordersNeedPickupMigration(orders: Array<PickupFields & Partial<PreOrder>>) {
+  return orders.some((order) => !order.pickup_at || "pickup_date" in order || "pickup_time" in order);
+}
+
 export function loadOrders(): PreOrder[] {
-  const stored = readJson<PreOrder[] | null>(STORAGE_KEYS.orders, null);
+  const stored = readJson<Array<PreOrder | (PickupFields & Partial<PreOrder>)> | null>(STORAGE_KEYS.orders, null);
   const seeded = createSampleOrders();
   if (stored?.length) {
-    const missing = seeded.filter((order) => !stored.some((entry) => entry.id === order.id));
-    if (missing.length === 0) return stored;
-    const merged = [...missing, ...stored];
-    writeJson(STORAGE_KEYS.orders, merged);
+    const migrated = migrateOrders(stored);
+    const missing = seeded.filter((order) => !migrated.some((entry) => entry.id === order.id));
+    const merged = missing.length ? [...missing, ...migrated] : migrated;
+    if (missing.length > 0 || ordersNeedPickupMigration(stored)) {
+      writeJson(STORAGE_KEYS.orders, merged);
+    }
     return merged;
   }
   writeJson(STORAGE_KEYS.orders, seeded);

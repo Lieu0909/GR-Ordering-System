@@ -5,7 +5,7 @@ export const reportId = REPORT_ID.GET_ALL_ORDER_REPORT;
 
 const SORT_COLUMNS = Object.freeze({
   receipt_id: "o.receipt_id",
-  pickup: "o.pickup_date, o.pickup_time",
+  pickup: "o.pickup_at",
   sum: "o.sum_total",
 });
 
