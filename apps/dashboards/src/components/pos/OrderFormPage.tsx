@@ -14,11 +14,13 @@ import { OrderPanel } from "@/components/pos/OrderPanel";
 import { ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useOrderForm } from "@/hooks/useOrderForm";
+import { sortByAlphabetOrPinyin } from "@/lib/sort";
+import { localizedName } from "@/utils/i18n";
 
 export function OrderFormPage({ orderId }: { orderId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { categories, items, options, settings, translate, setNotice } = useApp();
+  const { categories, items, options, settings, locale, translate, setNotice } = useApp();
   const form = useOrderForm(orderId);
   const [categoryId, setCategoryId] = useState("all");
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -27,13 +29,14 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   const [duplicateOpen, setDuplicateOpen] = useState(false);
 
   const visibleItems = useMemo(() => {
-    return items.filter((item) => {
+    const filtered = items.filter((item) => {
       if (!item.is_active) return false;
       if (categoryId !== "all" && item.category_id !== categoryId) return false;
-      const haystack = `${item.name} ${item.name_zh}`.toLowerCase();
+      const haystack = `${item.name_en || item.name} ${item.name_zh}`.toLowerCase();
       return haystack.includes(query.toLowerCase());
     });
-  }, [items, categoryId, query]);
+    return sortByAlphabetOrPinyin(filtered, (item) => localizedName(locale, item), { locale });
+  }, [items, categoryId, query, locale]);
 
   const quantityByItem = useMemo(() => {
     const counts = new Map<string, number>();

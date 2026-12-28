@@ -8,6 +8,7 @@ import {
   createSampleOrders,
 } from "@/data/sampleData";
 import type { AppSettings, MenuCategory, MenuItem, MenuOption, PreOrder } from "@/types";
+import { hydrateMenuCategory, hydrateMenuItem } from "@/utils/menu";
 
 function canUseStorage() {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -39,7 +40,11 @@ export function saveSettings(settings: AppSettings) {
 
 export function loadCategories(): MenuCategory[] {
   const stored = readJson<MenuCategory[] | null>(STORAGE_KEYS.categories, null);
-  if (stored?.length) return stored;
+  if (stored?.length) {
+    const hydrated = stored.map(hydrateMenuCategory);
+    writeJson(STORAGE_KEYS.categories, hydrated);
+    return hydrated;
+  }
   writeJson(STORAGE_KEYS.categories, SAMPLE_CATEGORIES);
   return SAMPLE_CATEGORIES;
 }
@@ -53,11 +58,13 @@ export function loadItems(): MenuItem[] {
   if (stored?.length) {
     const hydrated = stored.map((item) => {
       const sample = SAMPLE_ITEMS.find((entry) => entry.id === item.id);
-      return {
+      return hydrateMenuItem({
         ...item,
         description: item.description || sample?.description || item.name,
         description_zh: item.description_zh || sample?.description_zh || item.name_zh,
-      };
+        image: item.image || sample?.image || "soy-chicken",
+        image_url: item.image_url || sample?.image_url || "",
+      });
     });
     writeJson(STORAGE_KEYS.items, hydrated);
     return hydrated;

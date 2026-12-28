@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { listMenu } from "@/api/menu";
+import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import { listAllOrders } from "@/api/order";
 import { getSettings, updateSettings } from "@/api/setting";
 import { DEFAULT_SETTINGS } from "@/constants";
@@ -23,7 +24,7 @@ import type {
   PreOrder,
   Theme,
 } from "@/types";
-import { t } from "@/utils/i18n";
+import { localizedName, t } from "@/utils/i18n";
 
 type Notice = { tone: NotificationTone; message: string } | null;
 
@@ -90,13 +91,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSettings(next);
   }, []);
 
+  const sortedCategories = useMemo(
+    () => sortByAlphabetOrPinyin(categories, (category) => localizedName(settings.language, category), { locale: settings.language }),
+    [categories, settings.language],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       ready,
       settings,
       locale: settings.language,
       theme: settings.theme,
-      categories,
+      categories: sortedCategories,
       items,
       options,
       orders,
@@ -110,7 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       ready,
       settings,
-      categories,
+      sortedCategories,
       items,
       options,
       orders,

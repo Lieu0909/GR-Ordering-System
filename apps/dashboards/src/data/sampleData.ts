@@ -7,27 +7,27 @@ import { formatReceiptId } from "@/utils/receipt";
 export const SAMPLE_SETTINGS: AppSettings = { ...DEFAULT_SETTINGS };
 
 export const SAMPLE_CATEGORIES: MenuCategory[] = [
-  { id: "cat_chicken", name: "Chicken", name_zh: "油鸡", sort_order: 1, is_active: true },
-  { id: "cat_wanton", name: "Wanton Mee", name_zh: "云吞面", sort_order: 2, is_active: true },
-  { id: "cat_rice", name: "Rice", name_zh: "饭类", sort_order: 3, is_active: true },
-  { id: "cat_drinks", name: "Drinks", name_zh: "饮料", sort_order: 4, is_active: true },
+  { id: "cat_chicken", name: "Chicken", name_en: "Chicken", name_zh: "油鸡", sort_order: 1, is_active: true },
+  { id: "cat_wanton", name: "Wanton Mee", name_en: "Wanton Mee", name_zh: "云吞面", sort_order: 2, is_active: true },
+  { id: "cat_rice", name: "Rice", name_en: "Rice", name_zh: "饭类", sort_order: 3, is_active: true },
+  { id: "cat_drinks", name: "Drinks", name_en: "Drinks", name_zh: "饮料", sort_order: 4, is_active: true },
 ];
 
 export const SAMPLE_ITEMS: MenuItem[] = [
-  { id: "item_soy", category_id: "cat_chicken", name: "Soy Sauce Chicken", name_zh: "豉油鸡", description: "Signature soy-sauce chicken, sliced to order.", description_zh: "招牌豉油鸡，即切即卖。", price: 12, image: "soy-chicken", is_active: true },
-  { id: "item_white", category_id: "cat_chicken", name: "White Cut Chicken", name_zh: "白切鸡", description: "Tender white-cut chicken with ginger sauce.", description_zh: "嫩滑白切鸡，配姜蓉。", price: 12, image: "white-chicken", is_active: true },
-  { id: "item_roast", category_id: "cat_chicken", name: "Roasted Chicken Quarter", name_zh: "烧鸡腿", description: "Crisp roasted quarter with savoury glaze.", description_zh: "皮脆烧鸡腿，酱香入味。", price: 9.5, image: "roast-chicken", is_active: true },
-  { id: "item_wing", category_id: "cat_chicken", name: "Soy Sauce Chicken Wing", name_zh: "豉油鸡翅", description: "Wings braised in the house soy sauce.", description_zh: "自家豉油浸鸡翅。", price: 8, image: "chicken-wing", is_active: true },
-  { id: "item_feet", category_id: "cat_chicken", name: "Chicken Feet", name_zh: "凤爪", description: "Soft chicken feet in savoury sauce.", description_zh: "软滑凤爪，酱汁浓郁。", price: 6.5, image: "chicken-feet", is_active: true },
-  { id: "item_dry", category_id: "cat_wanton", name: "Wanton Mee (Dry)", name_zh: "干捞云吞面", description: "Springy dry noodles with wantons.", description_zh: "弹牙干捞面，配云吞。", price: 8.5, image: "wanton-dry", is_active: true },
-  { id: "item_soup", category_id: "cat_wanton", name: "Wanton Mee (Soup)", name_zh: "汤云吞面", description: "Wanton noodles in clear broth.", description_zh: "清汤云吞面。", price: 8.5, image: "wanton-soup", is_active: true },
-  { id: "item_wanton_soup", category_id: "cat_wanton", name: "Wanton Soup", name_zh: "云吞汤", description: "Handmade wantons in hot broth.", description_zh: "手工云吞配热汤。", price: 7, image: "wanton-bowl", is_active: true },
-  { id: "item_chicken_rice", category_id: "cat_rice", name: "Chicken Rice", name_zh: "鸡饭", description: "Fragrant chicken rice with sauce.", description_zh: "香鸡饭，配酱汁。", price: 7.5, image: "chicken-rice", is_active: true },
-  { id: "item_steam_rice", category_id: "cat_rice", name: "Steamed Rice", name_zh: "白饭", description: "Steamed white rice.", description_zh: "热腾腾白饭。", price: 2, image: "steamed-rice", is_active: true },
-  { id: "item_soy_rice", category_id: "cat_rice", name: "Soy Sauce Chicken Rice", name_zh: "豉油鸡饭", description: "Soy sauce chicken over rice.", description_zh: "豉油鸡配饭。", price: 9, image: "soy-rice", is_active: true },
-  { id: "item_lemon", category_id: "cat_drinks", name: "Iced Lemon Tea", name_zh: "冻柠茶", description: "Iced tea with fresh lemon.", description_zh: "冻柠茶，清爽解渴。", price: 3, image: "lemon-tea", is_active: true },
-  { id: "item_hot_tea", category_id: "cat_drinks", name: "Hot Chinese Tea", name_zh: "热中国茶", description: "Hot Chinese tea.", description_zh: "热中国茶。", price: 1.5, image: "hot-tea", is_active: true },
-  { id: "item_iced_tea", category_id: "cat_drinks", name: "Iced Chinese Tea", name_zh: "冻中国茶", description: "Chilled Chinese tea.", description_zh: "冻中国茶。", price: 2, image: "iced-tea", is_active: true },
+  { id: "item_soy", category_id: "cat_chicken", name: "Soy Sauce Chicken", name_en: "Soy Sauce Chicken", name_zh: "豉油鸡", description: "Signature soy-sauce chicken, sliced to order.", description_zh: "招牌豉油鸡，即切即卖。", price: 12, image: "soy-chicken", image_url: "", is_active: true },
+  { id: "item_white", category_id: "cat_chicken", name: "White Cut Chicken", name_en: "White Cut Chicken", name_zh: "白切鸡", description: "Tender white-cut chicken with ginger sauce.", description_zh: "嫩滑白切鸡，配姜蓉。", price: 12, image: "white-chicken", image_url: "", is_active: true },
+  { id: "item_roast", category_id: "cat_chicken", name: "Roasted Chicken Quarter", name_en: "Roasted Chicken Quarter", name_zh: "烧鸡腿", description: "Crisp roasted quarter with savoury glaze.", description_zh: "皮脆烧鸡腿，酱香入味。", price: 9.5, image: "roast-chicken", image_url: "", is_active: true },
+  { id: "item_wing", category_id: "cat_chicken", name: "Soy Sauce Chicken Wing", name_en: "Soy Sauce Chicken Wing", name_zh: "豉油鸡翅", description: "Wings braised in the house soy sauce.", description_zh: "自家豉油浸鸡翅。", price: 8, image: "chicken-wing", image_url: "", is_active: true },
+  { id: "item_feet", category_id: "cat_chicken", name: "Chicken Feet", name_en: "Chicken Feet", name_zh: "凤爪", description: "Soft chicken feet in savoury sauce.", description_zh: "软滑凤爪，酱汁浓郁。", price: 6.5, image: "chicken-feet", image_url: "", is_active: true },
+  { id: "item_dry", category_id: "cat_wanton", name: "Wanton Mee (Dry)", name_en: "Wanton Mee (Dry)", name_zh: "干捞云吞面", description: "Springy dry noodles with wantons.", description_zh: "弹牙干捞面，配云吞。", price: 8.5, image: "wanton-dry", image_url: "", is_active: true },
+  { id: "item_soup", category_id: "cat_wanton", name: "Wanton Mee (Soup)", name_en: "Wanton Mee (Soup)", name_zh: "汤云吞面", description: "Wanton noodles in clear broth.", description_zh: "清汤云吞面。", price: 8.5, image: "wanton-soup", image_url: "", is_active: true },
+  { id: "item_wanton_soup", category_id: "cat_wanton", name: "Wanton Soup", name_en: "Wanton Soup", name_zh: "云吞汤", description: "Handmade wantons in hot broth.", description_zh: "手工云吞配热汤。", price: 7, image: "wanton-bowl", image_url: "", is_active: true },
+  { id: "item_chicken_rice", category_id: "cat_rice", name: "Chicken Rice", name_en: "Chicken Rice", name_zh: "鸡饭", description: "Fragrant chicken rice with sauce.", description_zh: "香鸡饭，配酱汁。", price: 7.5, image: "chicken-rice", image_url: "", is_active: true },
+  { id: "item_steam_rice", category_id: "cat_rice", name: "Steamed Rice", name_en: "Steamed Rice", name_zh: "白饭", description: "Steamed white rice.", description_zh: "热腾腾白饭。", price: 2, image: "steamed-rice", image_url: "", is_active: true },
+  { id: "item_soy_rice", category_id: "cat_rice", name: "Soy Sauce Chicken Rice", name_en: "Soy Sauce Chicken Rice", name_zh: "豉油鸡饭", description: "Soy sauce chicken over rice.", description_zh: "豉油鸡配饭。", price: 9, image: "soy-rice", image_url: "", is_active: true },
+  { id: "item_lemon", category_id: "cat_drinks", name: "Iced Lemon Tea", name_en: "Iced Lemon Tea", name_zh: "冻柠茶", description: "Iced tea with fresh lemon.", description_zh: "冻柠茶，清爽解渴。", price: 3, image: "lemon-tea", image_url: "", is_active: true },
+  { id: "item_hot_tea", category_id: "cat_drinks", name: "Hot Chinese Tea", name_en: "Hot Chinese Tea", name_zh: "热中国茶", description: "Hot Chinese tea.", description_zh: "热中国茶。", price: 1.5, image: "hot-tea", image_url: "", is_active: true },
+  { id: "item_iced_tea", category_id: "cat_drinks", name: "Iced Chinese Tea", name_en: "Iced Chinese Tea", name_zh: "冻中国茶", description: "Chilled Chinese tea.", description_zh: "冻中国茶。", price: 2, image: "iced-tea", image_url: "", is_active: true },
 ];
 
 export const SAMPLE_OPTIONS: MenuOption[] = [

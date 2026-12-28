@@ -21,7 +21,7 @@ export function DishCard({ item, quantity, onAdd, onQty }: Props) {
   return (
     <article className="dish-card">
       <div className="dish-image">
-        <DishVisual image={item.image} label={name} />
+        <DishVisual image={item.image} imageUrl={item.image_url} label={name} />
       </div>
       <div className="dish-meta">
         <h3>{name}</h3>

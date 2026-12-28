@@ -9,6 +9,7 @@ export type ReportSortBy = "receipt_id" | "pickup" | "sum";
 export type MenuCategory = {
   id: string;
   name: string;
+  name_en?: string;
   name_zh: string;
   sort_order: number;
   is_active: boolean;
@@ -18,11 +19,13 @@ export type MenuItem = {
   id: string;
   category_id: string;
   name: string;
+  name_en?: string;
   name_zh: string;
   description: string;
   description_zh: string;
   price: number;
   image: string;
+  image_url?: string;
   is_active: boolean;
 };
 
