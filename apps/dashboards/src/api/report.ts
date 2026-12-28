@@ -1,7 +1,14 @@
 import { getJson, tryLive } from "@/api/http";
 import { loadCategories, loadItems, loadOrders } from "@/data/localStore";
-import type { Paginated, ReportFilters, ReportOrderLine, ReportRow } from "@/types";
-import { comparePickup } from "@/utils/date";
+import type { Paginated, PreOrder, ReportFilters, ReportOrderLine, ReportRow } from "@/types";
+import {
+  comparePickupAt,
+  formatUtcToLocalDate,
+  formatUtcToLocalTime,
+  migrateStoredOrder,
+  resolvePickupAt,
+  type PickupFields,
+} from "@/utils/date";
 import { formatOrderExport } from "@/utils/orderLines";
 import { paginate } from "@/utils/pagination";
 
@@ -16,15 +23,26 @@ function orderLines(order: {
   }));
 }
 
+export function toReportRow(order: PickupFields): Pick<ReportRow, "pickup_at" | "pickup_date" | "pickup_time"> {
+  const pickup_at = resolvePickupAt(order);
+  return {
+    pickup_at,
+    pickup_date: formatUtcToLocalDate(pickup_at),
+    pickup_time: formatUtcToLocalTime(pickup_at),
+  };
+}
+
 export function buildReportRows(filters: ReportFilters, orders = loadOrders()): ReportRow[] {
   const items = loadItems();
   const categories = loadCategories();
   const category = categories.find((entry) => entry.id === filters.category_id);
 
   const rows = orders
+    .map((order) => migrateStoredOrder(order) as PreOrder)
     .filter((order) => {
-      if (filters.from_date && order.pickup_date < filters.from_date) return false;
-      if (filters.to_date && order.pickup_date > filters.to_date) return false;
+      const localDate = formatUtcToLocalDate(order.pickup_at);
+      if (filters.from_date && localDate < filters.from_date) return false;
+      if (filters.to_date && localDate > filters.to_date) return false;
       if (filters.category_id) {
         const itemIds = new Set(
           items.filter((item) => item.category_id === filters.category_id).map((item) => item.id),
@@ -39,8 +57,7 @@ export function buildReportRows(filters: ReportFilters, orders = loadOrders()): 
     .map((order) => ({
       id: order.id,
       receipt_id: order.receipt_id,
-      pickup_date: order.pickup_date,
-      pickup_time: order.pickup_time,
+      ...toReportRow(order),
       items: orderLines(order),
       order: formatOrderExport(orderLines(order)),
       sum_total: order.sum_total,
@@ -51,7 +68,7 @@ export function buildReportRows(filters: ReportFilters, orders = loadOrders()): 
   rows.sort((a, b) => {
     let result = 0;
     if (filters.sort_by === "receipt_id") result = a.receipt_id.localeCompare(b.receipt_id);
-    if (filters.sort_by === "pickup") result = comparePickup(a.pickup_date, a.pickup_time, b.pickup_date, b.pickup_time);
+    if (filters.sort_by === "pickup") result = comparePickupAt(a.pickup_at, b.pickup_at);
     if (filters.sort_by === "sum") result = a.sum_total - b.sum_total;
     return filters.sort_dir === "desc" ? -result : result;
   });
@@ -59,9 +76,16 @@ export function buildReportRows(filters: ReportFilters, orders = loadOrders()): 
   return rows;
 }
 
+function normalizeLiveReportRow(row: ReportRow & PickupFields): ReportRow {
+  return {
+    ...row,
+    ...toReportRow(row),
+  };
+}
+
 export async function getReport(filters: ReportFilters): Promise<Paginated<ReportRow> & { totals: ReportTotals }> {
   const live = await tryLive(() =>
-    getJson<Paginated<ReportRow> & { totals?: ReportTotals }>("/reports", {
+    getJson<Paginated<ReportRow & PickupFields> & { totals?: ReportTotals }>("/reports", {
       report_id: "GET_ALL_ORDER_REPORT",
       sort_by: filters.sort_by,
       sort_dir: filters.sort_dir,
@@ -73,8 +97,8 @@ export async function getReport(filters: ReportFilters): Promise<Paginated<Repor
     }),
   );
 
-  const rows = live?.rows ?? buildReportRows(filters);
-  const page = live ?? paginate(rows, filters.page, filters.page_size);
+  const rows = live?.rows?.map(normalizeLiveReportRow) ?? buildReportRows(filters);
+  const page = live ? { ...live, rows } : paginate(rows, filters.page, filters.page_size);
   return {
     ...page,
     totals: live?.totals ?? summarize(rows),

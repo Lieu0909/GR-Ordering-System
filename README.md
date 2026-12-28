@@ -30,7 +30,7 @@ Primary navigation covers Pre-Order (listing, form, report, menu) and Setting (G
 - Receipt ID in format `O100000-<date>` (for example `O100000-20261227`)
   - **Auto Generate:** sequence starts at `100000` (`O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, …); mobile number is not required
   - **Manual Input:** staff enter the Receipt ID
-- Pick-up date and pick-up time
+- Pick Up Date & Time (`取餐日期与时间`) DateTimePicker; stored as UTC `pickup_at`
 - Multiple items with quantity and unit price
 - Optional modifiers from menu setup (for example Less soy sauce, No Onion)
 - Free-text remarks

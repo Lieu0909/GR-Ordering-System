@@ -42,8 +42,7 @@ VALUES ('pre_order', 100000);
 CREATE TABLE pre_orders (
   id BIGSERIAL PRIMARY KEY,
   receipt_id TEXT NOT NULL,
-  pickup_date DATE NOT NULL,
-  pickup_time TIME NOT NULL,
+  pickup_at TIMESTAMPTZ NOT NULL,
   sum_total NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (sum_total >= 0),
   user_pay NUMERIC(10, 2) CHECK (user_pay IS NULL OR user_pay >= 0),
   change_amount NUMERIC(10, 2),
@@ -93,7 +92,7 @@ CREATE TABLE audit_logs (
 );
 
 CREATE INDEX pre_orders_status_idx ON pre_orders (status);
-CREATE INDEX pre_orders_pickup_idx ON pre_orders (pickup_date, pickup_time);
+CREATE INDEX pre_orders_pickup_idx ON pre_orders (pickup_at);
 CREATE INDEX pre_order_items_order_idx ON pre_order_items (pre_order_id);
 CREATE INDEX audit_logs_entity_idx ON audit_logs (entity_type, entity_id);
 CREATE INDEX audit_logs_created_at_idx ON audit_logs (created_at);
