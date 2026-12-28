@@ -1,1 +1,218 @@
-# GR-Ordering-System
+# GR Ordering System (老香港油鸡)
+
+Pre-Order MVP for **老香港油鸡**. A responsive web app and installable **PWA** for taking, tracking, and reporting shop pre-orders on mobile phones and laptops.
+
+Shop name is hardcoded for this MVP. Full technical specification: [docs/pre-order-spec.md](docs/pre-order-spec.md).
+
+This repository currently holds project documentation. Application code, Dockerfiles, and `docker-compose.yml` land in the upcoming scaffold step.
+
+## What the app does
+
+Staff use the app to record customer pre-orders, manage the shop menu, confirm payment, and export reports. Navigation is organized as:
+
+- **Pre-Order** — Order Listing & Order Form, Pre-Order Report, Pre-Order Menu
+- **Setting** — General, Pre-Order
+
+## Pre-Order functions
+
+### Navigation bar
+
+Primary navigation covers Pre-Order (listing, form, report, menu) and Setting (General and Pre-Order).
+
+### Order Listing
+
+- Three tabs: **Pre-Order**, **Taken**, **Cancelled**
+- Status actions: Pre-Order, Taken, Cancelled, Archived
+- Create, edit, and delete orders (delete via confirmation modal)
+- Search across Receipt ID, items, remarks, and related fields
+- Pagination: default **20** records per page, max **50**
+
+### Order Form
+
+- Receipt ID in format `O100000-<date>` (for example `O100000-20261227`)
+  - **Auto Generate:** sequence starts at `100000` (`O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, …); mobile number is not required
+  - **Manual Input:** staff enter the Receipt ID
+- Pick-up date and pick-up time
+- Multiple items with quantity and unit price
+- Optional modifiers from menu setup (for example Less soy sauce, No Onion)
+- Free-text remarks
+- Payment: auto-calculated **Sum Total**, **User Pay** input, auto-calculated **Pay Back to User** (change)
+- Duplicate Receipt ID / duplicate submission guard on save
+- **Self Payment Confirm** toggle: when enabled, save prompts for **Paid** or **Unpaid**; when disabled, save confirms without payment status
+
+### Pre-Order Menu
+
+CRUD for:
+
+- Food categories (feeds the order form and report category filter)
+- Menu items (name, category, price, active status)
+- Optional request choices
+
+### Settings
+
+- **General:** Light / Dark theme; Chinese (`zh`) / English (`en`)
+- **Pre-Order:** Receipt ID mode (Auto Generate vs Manual Input); Self Payment Confirm enabled / disabled
+
+### Pre-Order Report
+
+- Columns: Receipt Id, Pick Up Date, Pick Up Time, Order, Sum, Paid/Unpaid, Status
+- Sorting: Receipt ID, pick-up date & time, and Sum (`asc` / `desc`)
+- Filtering: food category and date range (`fromDate` – `toDate`)
+- Export: Excel (`.xlsx`) and PDF (`.pdf`)
+- Pagination: default **20** per page, max **50**
+
+## Architecture
+
+The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a Next.js BFF proxy, Express 4 ESM MVC, PostgreSQL, Audit Log, and a Report Query Registry. Hosting target is **Oracle Cloud Free Tier**.
+
+| Layer | Stack |
+| --- | --- |
+| Frontend | Next.js / React + PWA (`apps/web`), same-origin `/v1` client |
+| BFF | Next.js catch-all proxy `v1/[[...path]]` → Express `:8002` |
+| Backend | Node 20 + Express 4 ESM MVC (`apps/api`) |
+| Data | PostgreSQL |
+| Workspace | npm workspaces + Turbo |
+| Runtime | Docker Compose (frontend `:3000` public; API and Postgres internal) |
+| Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
+
+Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
+
+Planned layout:
+
+```text
+grsphere-ordering/
+├── apps/web/          # Next.js / React + PWA, BFF proxy, i18n
+├── apps/api/          # Express 4 ESM MVC, PostgreSQL, audit log, report registry
+├── docker-compose.yml
+├── turbo.json
+└── package.json
+```
+
+## Docker Setup (Local Development)
+
+Docker Compose will start all three services together so a new developer can clone the repo and run the full stack with one command.
+
+| Service | Role | Port | Notes |
+| --- | --- | --- | --- |
+| `postgres` | PostgreSQL database | internal `:5432` | Persistent named volume |
+| `api` | Express 4 ESM API | internal `:8002` | Reachable from `web` on the Compose network |
+| `web` | Next.js / React PWA + BFF proxy | `http://localhost:3000` | Only service published to the host |
+
+The browser talks to `web` on port `3000`. The Next.js BFF proxy forwards `/v1/*` to `api:8002`. PostgreSQL stays on the internal Compose network.
+
+> **Scaffold status:** Dockerfiles, `docker-compose.yml`, and `.env.example` are planned in the upcoming scaffold step. They are not in this docs-only PR yet. The commands below are the intended local workflow once those files exist.
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows or macOS) **or** Docker Engine + the Compose plugin (Linux)
+- Git
+
+Confirm both tools are available:
+
+```sh
+docker --version
+docker compose version
+```
+
+### Onboarding
+
+1. Clone the repository and enter the project folder.
+
+```sh
+git clone https://github.com/Lieu0909/GR-Ordering-System.git
+cd GR-Ordering-System
+```
+
+2. Copy the example environment file and adjust values if needed.
+
+```sh
+cp .env.example .env
+```
+
+3. Build images and start all three services.
+
+```sh
+docker compose up --build
+```
+
+4. Open the app at [http://localhost:3000](http://localhost:3000).
+
+To run in the background:
+
+```sh
+docker compose up --build -d
+```
+
+### Logs, stop, and reset
+
+View logs for every service, or for one service:
+
+```sh
+docker compose logs -f
+docker compose logs -f web
+docker compose logs -f api
+docker compose logs -f postgres
+```
+
+Stop containers and keep the database volume:
+
+```sh
+docker compose down
+```
+
+Stop containers **and delete the database volume** (full local reset):
+
+```sh
+docker compose down -v
+```
+
+## Development To-Do List
+
+Use this checklist to continue the MVP after the docs land. Mark items done as the scaffold and features ship.
+
+### Phase 0 — Quick decisions
+
+- [ ] Choose the domain for `grsphere-ordering`: free `*.pages.dev` / `*.vercel.app` + tunnel or DuckDNS, or `ordering.grsphere.com` on a registered `grsphere.com`
+- [ ] Confirm the starter menu for 老香港油鸡 (categories, items, prices, optional request choices)
+- [ ] Decide where **Archived** orders appear (fourth listing tab, filter, or separate view)
+
+### Phase 1 — Docker & monorepo setup
+
+- [ ] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
+- [ ] Add Dockerfiles for `apps/web` and `apps/api`
+- [ ] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:3000`) together
+- [ ] Add `.env.example` and document required variables
+- [ ] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
+
+### Phase 2 — Backend API (`apps/api`)
+
+- [ ] Scaffold Express 4 ESM MVC (`main.js`, `shared/express`, routes, controllers, services, models)
+- [ ] Add global constants, including `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`
+- [ ] Implement the Audit Log service and write an `audit_logs` row on create, update, status change, delete, setting change, and report export
+- [ ] Implement the Setting API (theme, language, Receipt ID mode, Self Payment Confirm)
+- [ ] Implement Menu CRUD (categories, items, optional request choices)
+- [ ] Implement Pre-Order CRUD with duplicate Receipt ID guard and `O100000-<date>` sequence
+- [ ] Implement Report Query Registry (`GET_ALL_ORDER_REPORT`) with sorting, category and date-range filters, pagination, and Excel/PDF export
+
+### Phase 3 — Frontend (`apps/web`)
+
+- [ ] Scaffold Next.js / React PWA (`manifest.json`, service worker) and the `/v1` BFF proxy
+- [ ] Build the navigation bar (Pre-Order, Report, Menu, Setting)
+- [ ] Add Light / Dark theme and Chinese / English i18n
+- [ ] Add reusable `components/` (buttons, modals, layout) and the `api/` client layer
+- [ ] Build Setting pages (General and Pre-Order)
+- [ ] Build Pre-Order Menu CRUD
+- [ ] Build the 3-tab Order Listing with search, archive, edit, delete, and pagination
+- [ ] Build the Order Form, including Self Payment Confirm toggle, sum/change, modifiers, and remarks
+- [ ] Build the Pre-Order Report (sort, filter, export, pagination)
+
+### Phase 4 — Free hosting & launch
+
+- [ ] Provision an Oracle Cloud Always Free Ampere A1 VM
+- [ ] Run Docker Compose on the VM and put Caddy in front for automatic HTTPS
+- [ ] Point the chosen domain at the stack
+- [ ] Smoke-test the installed PWA on a phone and the web app on a laptop
+
+## Specification
+
+The complete Pre-Order MVP specification is in **[docs/pre-order-spec.md](docs/pre-order-spec.md)**.

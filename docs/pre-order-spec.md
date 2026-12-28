@@ -1,0 +1,172 @@
+# Pre-Order MVP Specification — 老香港油鸡 (`grsphere-ordering`)
+
+> **Status:** Finalized MVP Scope (27 Dec 2026)  
+> **Shop Name (Hardcoded for MVP):** `老香港油鸡`  
+> **Target Platforms:** Responsive Web + **PWA** (installable on mobile phone & laptop)  
+> **Architecture Reference:** Reuses `Lieu0909/GRsphere` (`main`, commit `92a9645`) monorepo + Express MVC + Next.js BFF proxy pattern.
+
+---
+
+## 1. Navigation Structure
+
+- **Pre-Order**
+  - Order Listing & Order Form
+  - **Pre-Order Report**
+  - **Pre-Order Menu**
+- **Setting**
+  - **General**
+  - **Pre-Order**
+
+---
+
+## 2. Functional Requirements
+
+### 2.1 Order Listing (`/pre-order`)
+- **3 Primary Tabs:** `Pre-Order`, `Taken`, `Cancelled`
+- **Status Actions:** Set order status to `Pre-Order`, `Taken`, `Cancelled`, or `Archived`
+- **CRUD Actions:** Create new order, Edit existing order, Delete order (via `CommonConfirmationModal`)
+- **Search:** Search function across orders (Receipt ID, items, remarks, etc.)
+- **Pagination:** Default **20** records per page, max **50** per page
+
+### 2.2 Order Form Page (`/pre-order/new` & `/pre-order/:id/edit`)
+- **Receipt ID (`TextInput`):**
+  - Controlled by `Setting > Pre-Order` mode:
+    - **Auto Generate:** System auto-generates starting from `100000` in format `O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, etc. Mobile field is not required in auto-generate mode.
+    - **Manual Input:** User manually enters Receipt ID.
+- **Pick Up Date:** `DateInputPicker`
+- **Pick Up Time:** `TimeInputPicker`
+- **Order Items (Multiple Items & Quantity):**
+  - Support adding multiple line items per order (e.g., `Order 1: Chicken`, quantity, unit price)
+  - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from menu setup (e.g., `Less soy sauce`, `No Onion`)
+  - **Remarks:** Free-text note per order/item
+- **Payment Calculation:**
+  - `Sum Total`: Auto-calculated from all items × quantities (e.g., `25`)
+  - `User Pay`: Numeric input (e.g., `50`)
+  - `Pay Back to User`: Auto-calculated change (`User Pay - Sum Total`, e.g., `25`)
+- **Save Flow:**
+  - **Duplicate Order Guard:** Validate no duplicate Receipt ID / duplicate submission during save (DB unique constraint + idempotency check).
+  - **Confirmation Modal:**
+    - If `Self Payment Confirm` is **Enabled** in Settings → prompt user to confirm whether the buyer has `Paid` or `Unpaid`.
+    - If `Self Payment Confirm` is **Disabled** → user simply clicks confirm without selecting payment status.
+
+### 2.3 Pre-Order Menu Setup (`/pre-order/menu`)
+- Full **CRUD** for:
+  - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter
+  - Menu Items (name, category, price, active status)
+  - Optional Request Choices (e.g., `Less soy sauce`, `No Onion`)
+
+### 2.4 Pre-Order Report (`/pre-order/report`)
+- **Report Table Columns:**
+  `Receipt Id` | `Pick Up Date` | `Pick Up Time` | `Order` | `Sum` | `Paid/Unpaid` | `Status`
+- **Sorting:**
+  - Receipt ID (`asc`, `desc`)
+  - Pick Up Date & Time (`asc`, `desc`)
+  - Sum (`asc`, `desc`)
+- **Filtering:**
+  - Food Category (dynamic from user's configured menu, e.g., `Chicken`, `Wanton Mee`)
+  - Date Range (`fromDate` – `toDate`)
+- **Export:**
+  - Export to **Excel (`.xlsx`)**
+  - Export to **PDF (`.pdf`)**
+- **Pagination:** Default **20** per page, max **50** per page
+
+### 2.5 Setting (`/setting`)
+- **Setting > General (`/setting/general`):**
+  - **Color Theme:** `Light` / `Dark`
+  - **Language:** `Chinese (zh)` / `English (en)`
+- **Setting > Pre-Order (`/setting/pre-order`):**
+  - **Receipt ID Mode:** `Auto Generate Receipt Id` (`O100000-<date>`, `O100001-<date>`, ...; no mobile required) vs. `Manual Input Receipt Id`
+  - **Self Payment Confirm:** `Enabled` / `Disabled` toggle (controls whether Save prompts for `Paid` / `Unpaid`)
+
+---
+
+## 3. Monorepo & Code Architecture
+
+Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
+- **Workspace:** `npm workspaces` (`apps/*`) + **Turbo** (`turbo.json`)
+- **Docker Compose:** Exposes only the frontend (`:3000`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind the Next.js BFF proxy (`/v1/[[...path]]`).
+
+```text
+grsphere-ordering/
+├── apps/
+│   ├── web/                                # Next.js / React + PWA (Phone & Laptop)
+│   │   ├── public/
+│   │   │   ├── manifest.json               # PWA manifest (老香港油鸡)
+│   │   │   └── sw.js                       # Service worker
+│   │   ├── src/
+│   │   │   ├── app/                        # Pages & BFF proxy
+│   │   │   │   ├── v1/[[...path]]/route.ts # Catch-all BFF proxy to backend :8002
+│   │   │   │   ├── pre-order/              # Order listing & form (index.jsx + hooks.js)
+│   │   │   │   ├── pre-order/menu/         # Menu CRUD
+│   │   │   │   ├── pre-order/report/       # Report view & exports
+│   │   │   │   └── setting/                # General & Pre-Order settings
+│   │   │   ├── api/                        # Backend API wrappers
+│   │   │   │   ├── client.js               # Same-origin client (API_BASE = "/v1")
+│   │   │   │   ├── proxy.js                # Server-only forwarder -> POS_API_URL
+│   │   │   │   ├── order.js                # listOrder, getOrder, addOrder, updateOrder, deleteOrder
+│   │   │   │   ├── menu.js                 # listMenu, createMenu, updateMenu, deleteMenu
+│   │   │   │   ├── report.js               # getReport, exportExcel, exportPdf
+│   │   │   │   ├── setting.js              # getSettings, updateSettings
+│   │   │   │   └── user.js                 # listUser, updateUser
+│   │   │   ├── components/                 # Reusable UI building blocks
+│   │   │   │   ├── buttons/                # ButtonPrimary, ButtonSecondary
+│   │   │   │   ├── modals/                 # CommonConfirmationModal, NotificationModal
+│   │   │   │   └── layout/                 # Header, Sidebar, PageBody
+│   │   │   ├── styles/                     # global.css / global.jss & colorPalette.js (Light/Dark)
+│   │   │   ├── constants/                  # Global frontend constants (statuses, routes, pagination)
+│   │   │   ├── utils/                      # Helper functions (currency, date, receipt formatting)
+│   │   │   └── i18n/                       # en.json, zh.json
+│   └── api/                                # Node 20 + Express 4 ESM (MVC) + PostgreSQL
+│       ├── main.js                         # Composition root wiring services -> createApp()
+│       ├── src/
+│       │   ├── constants/                  # Global backend constants (DEFAULT_PAGE_SIZE=20, MAX_PAGE_SIZE=50, statuses)
+│       │   ├── shared/
+│       │   │   ├── db/                     # PostgreSQL pool & migrations
+│       │   │   └── express/
+│       │   │       ├── app.js              # app.locals, CORS, Helmet, /health, /v1, ExpressErrorHandler
+│       │   │       ├── middleware/         # asyncHandler, ExpressErrorHandler, validation, auditMiddleware
+│       │   │       └── routes/v1/index.js  # Mounts /orders, /menu, /reports, /settings, /audit-logs
+│       │   ├── internal/
+│       │   │   ├── express.routes/         # order.js, menu.js, report.js, setting.js
+│       │   │   ├── express.controller/     # PascalCase async controllers (validate -> service -> JSON)
+│       │   │   ├── service/                # orderService.js, menuService.js, reportService.js, settingService.js, auditLogService.js
+│       │   │   └── model/                  # PostgreSQL repositories
+│       │   └── reports/                    # Report Query Registry
+│       │       ├── registry.js             # Maps reportId -> query module (e.g. GET_ALL_ORDER_REPORT: getAllOrderReport)
+│       │       └── queries/
+│       │           └── getAllOrderReport.js
+├── docker-compose.yml                      # web (:3000), api (internal :8002), postgres (internal :5432)
+├── turbo.json
+└── package.json
+```
+
+---
+
+## 4. Backend Standards & Security
+
+- **API Conventions (from `GRsphere`):**
+  - Plain JSON responses with `snake_case` fields (no wrapper envelope)
+  - Consistent error format: `{ "detail": "..." }`
+- **Pagination Constants:**
+  - `DEFAULT_PAGE_SIZE = 20`
+  - `MAX_PAGE_SIZE = 50`
+  - Enforced server-side on every list and report endpoint.
+- **Report Query Registry:**
+  - Report requests pass a `report_id` (e.g., `GET_ALL_ORDER_REPORT`), resolved via `reports/registry.js` to its dedicated SQL query file (`reports/queries/getAllOrderReport.js`).
+  - Only whitelisted `report_id` keys and whitelisted `sort_by` / `sort_dir` columns are permitted (prevents SQL injection).
+- **Audit Logging (`audit_logs` table):**
+  - Every create, update, status transition, delete, setting change, and report export writes an immutable audit log entry (`id`, `actor`, `action`, `entity_type`, `entity_id`, `before_data`, `after_data`, `ip_address`, `user_agent`, `created_at`).
+- **Security & Reliability:**
+  - Parameterized SQL queries everywhere (never string-concatenated SQL).
+  - Request schema validation on all write endpoints.
+  - Duplicate order protection via DB `UNIQUE (receipt_id)` + atomic sequence counter for `O100000-<date>` generation.
+  - Security headers (`helmet`), rate limiting, and path traversal guard in `api/proxy.js`.
+
+---
+
+## 5. Free Hosting & Domain Strategy (`grsphere-ordering`)
+
+- **Compute (Backend + PostgreSQL):** Oracle Cloud Infrastructure (**OCI Always Free** Ampere A1 ARM64 VM — up to 4 OCPUs, 24 GB RAM, 200 GB storage) running Docker Compose + Caddy for automatic HTTPS.
+- **Domain Options:**
+  - **100% Free:** Frontend on Cloudflare Pages (`grsphere-ordering.pages.dev`) or Vercel (`grsphere-ordering.vercel.app`), with future projects as `grsphere-xxxx.pages.dev`; OCI backend exposed via Cloudflare Tunnel or DuckDNS (`grsphere-ordering-api.duckdns.org`).
+  - **Cleanest Multi-Project Setup (~USD 10/yr):** Register `grsphere.com` on Cloudflare Registrar and assign unlimited free subdomains (`ordering.grsphere.com`, `pos.grsphere.com`, etc.).
