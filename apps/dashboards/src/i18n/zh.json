@@ -24,7 +24,8 @@
     "openMenu": "打开导航",
     "collapseMenu": "收起导航",
     "expandMenu": "展开导航",
-    "openCart": "打开购物车"
+    "openCart": "打开购物车",
+    "closeCart": "关闭购物车"
   },
   "home": {
     "heading": "今日柜台",

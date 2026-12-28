@@ -21,6 +21,7 @@ type Props = {
   onLine: (id: string, patch: Partial<OrderDraft["items"][number]>) => void;
   onCancel: () => void;
   onSave: () => void;
+  onClose?: () => void;
 };
 
 export function OrderPanel({
@@ -35,6 +36,7 @@ export function OrderPanel({
   onLine,
   onCancel,
   onSave,
+  onClose,
 }: Props) {
   const { translate } = useApp();
 
@@ -42,8 +44,20 @@ export function OrderPanel({
     <aside className="order-panel">
       <div className="order-panel-top">
         <div className="order-panel-head">
-          <p>{translate("pos.order")}</p>
-          <strong>{draft.receipt_id || "—"}</strong>
+          <div>
+            <p>{translate("pos.order")}</p>
+            <strong>{draft.receipt_id || "—"}</strong>
+          </div>
+          {onClose ? (
+            <button
+              className="icon-btn mobile-cart-close"
+              type="button"
+              onClick={onClose}
+              aria-label={translate("header.closeCart")}
+            >
+              ×
+            </button>
+          ) : null}
         </div>
         <label>
           {translate("pos.receiptId")}
@@ -86,12 +100,12 @@ export function OrderPanel({
             onChange={(patch) => onLine(item.id, patch)}
           />
         ))}
-      </div>
-      <div className="order-panel-footer">
-        <label>
+        <label className="order-remarks">
           {translate("pos.remarks")}
           <textarea value={draft.remarks} onChange={(event) => onDraft({ remarks: event.target.value })} />
         </label>
+      </div>
+      <div className="order-panel-footer">
         <dl className="totals">
           <div>
             <dt>{translate("pos.sumTotal")}</dt>

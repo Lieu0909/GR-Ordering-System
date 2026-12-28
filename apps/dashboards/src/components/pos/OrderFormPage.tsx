@@ -136,12 +136,15 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
             onLine={form.updateLine}
             onCancel={() => router.push(ROUTES.preOrder)}
             onSave={requestSave}
+            onClose={() => setCartOpen(false)}
           />
         </div>
       </section>
-      <button className="cart-fab" type="button" onClick={() => setCartOpen((value) => !value)}>
-        {translate("header.openCart")} · {form.draft.items.length}
-      </button>
+      {cartOpen ? null : (
+        <button className="cart-fab" type="button" onClick={() => setCartOpen(true)}>
+          {translate("header.openCart")} · {form.draft.items.length}
+        </button>
+      )}
       <CommonConfirmationModal
         open={duplicateOpen}
         title={translate("modal.duplicateTitle")}
