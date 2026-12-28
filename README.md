@@ -65,9 +65,9 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a
 
 | Layer | Stack |
 | --- | --- |
-| Frontend | Next.js / React + PWA (`apps/web`), same-origin `/v1` client |
+| Frontend | Next.js / React + PWA (`apps/dashboards`), same-origin `/v1` client |
 | BFF | Next.js catch-all proxy `v1/[[...path]]` → Express `:8002` |
-| Backend | Node 20 + Express 4 ESM MVC (`apps/api`) |
+| Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
 | Data | PostgreSQL |
 | Workspace | npm workspaces + Turbo |
 | Runtime | Docker Compose (frontend `:3000` public; API and Postgres internal) |
@@ -77,8 +77,8 @@ Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to
 
 ```text
 grsphere-ordering/
-├── apps/web/          # Next.js / React + PWA, BFF proxy, i18n
-├── apps/api/          # Express 4 ESM MVC, PostgreSQL, audit log, report registry
+├── apps/dashboards/   # Next.js / React + PWA, BFF proxy, i18n
+├── apps/services/     # Express 4 ESM MVC, PostgreSQL, audit log, report registry
 ├── docker-compose.yml
 ├── turbo.json
 └── package.json
@@ -201,10 +201,10 @@ npm run lint
 Run the API and web app separately when PostgreSQL is already available:
 
 ```sh
-npm run migrate --workspace=@gr/api
-npm run seed --workspace=@gr/api
-npm run dev --workspace=@gr/api
-npm run dev --workspace=@gr/web
+npm run migrate --workspace=@gr/services
+npm run seed --workspace=@gr/services
+npm run dev --workspace=@gr/services
+npm run dev --workspace=@gr/dashboards
 ```
 
 ## Development To-Do List
@@ -220,12 +220,12 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 ### Phase 1 — Docker & monorepo setup
 
 - [x] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
-- [x] Add Dockerfiles for `apps/web` and `apps/api`
+- [x] Add Dockerfiles for `apps/dashboards` and `apps/services`
 - [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:3000`) together
 - [x] Add `.env.example` and document required variables
 - [x] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
 
-### Phase 2 — Backend API (`apps/api`)
+### Phase 2 — Backend API (`apps/services`)
 
 - [ ] Scaffold Express 4 ESM MVC (`main.js`, `shared/express`, routes, controllers, services, models)
 - [ ] Add global constants, including `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`
@@ -235,7 +235,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 - [ ] Implement Pre-Order CRUD with duplicate Receipt ID guard and `O100000-<date>` sequence
 - [ ] Implement Report Query Registry (`GET_ALL_ORDER_REPORT`) with sorting, category and date-range filters, pagination, and Excel/PDF export
 
-### Phase 3 — Frontend (`apps/web`)
+### Phase 3 — Frontend (`apps/dashboards`)
 
 - [x] Scaffold Next.js / React PWA (`manifest.json`, service worker) and the `/v1` BFF proxy
 - [x] Build the navigation bar (Pre-Order, Report, Menu, Setting)

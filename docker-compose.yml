@@ -19,7 +19,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: apps/services/Dockerfile
     environment:
       NODE_ENV: production
       PORT: 8002
@@ -45,7 +45,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
+      dockerfile: apps/dashboards/Dockerfile
     ports:
       - "3000:3000"
     environment:

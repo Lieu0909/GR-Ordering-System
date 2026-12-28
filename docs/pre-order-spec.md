@@ -89,7 +89,7 @@ Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
 ```text
 grsphere-ordering/
 ├── apps/
-│   ├── web/                                # Next.js / React + PWA (Phone & Laptop)
+│   ├── dashboards/                         # Next.js / React + PWA (Phone & Laptop)
 │   │   ├── public/
 │   │   │   ├── manifest.json               # PWA manifest (老香港油鸡)
 │   │   │   └── sw.js                       # Service worker
@@ -116,12 +116,14 @@ grsphere-ordering/
 │   │   │   ├── constants/                  # Global frontend constants (statuses, routes, pagination)
 │   │   │   ├── utils/                      # Helper functions (currency, date, receipt formatting)
 │   │   │   └── i18n/                       # en.json, zh.json
-│   └── api/                                # Node 20 + Express 4 ESM (MVC) + PostgreSQL
+│   └── services/                           # Node 20 + Express 4 ESM (MVC) + PostgreSQL
 │       ├── main.js                         # Composition root wiring services -> createApp()
 │       ├── src/
 │       │   ├── constants/                  # Global backend constants (DEFAULT_PAGE_SIZE=20, MAX_PAGE_SIZE=50, statuses)
 │       │   ├── shared/
-│       │   │   ├── db/                     # PostgreSQL pool & migrations
+│       │   │   ├── db/                     # PostgreSQL pool, migrations, SQL query files
+│       │   │   │   ├── readQuery.js        # Shared fs.readFile loader for queries/*.sql
+│       │   │   │   └── queries/            # insert_audit_log.sql and other named queries
 │       │   │   └── express/
 │       │   │       ├── app.js              # app.locals, CORS, Helmet, /health, /v1, ExpressErrorHandler
 │       │   │       ├── middleware/         # asyncHandler, ExpressErrorHandler, validation, auditMiddleware
