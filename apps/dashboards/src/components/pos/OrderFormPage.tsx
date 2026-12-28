@@ -157,8 +157,8 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
         extraActions={
           settings.self_payment_confirm
             ? [
-                { label: translate("modal.unpaid"), tone: "dark", onClick: () => finishSave("UNPAID") },
-                { label: translate("modal.paid"), tone: "ok", onClick: () => finishSave("PAID") },
+                { label: translate("modal.unpaid"), variant: "secondary", onClick: () => finishSave("UNPAID") },
+                { label: translate("modal.paid"), variant: "primary", onClick: () => finishSave("PAID") },
               ]
             : undefined
         }

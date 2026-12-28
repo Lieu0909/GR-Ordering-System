@@ -12,17 +12,17 @@ import {
   updateMenu,
   updateOption,
 } from "@/api/menu";
-import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoriesModal } from "@/components/menu/CategoriesModal";
 import { MenuItemModal, type MenuItemDraft } from "@/components/menu/MenuItemModal";
+import { OptionalRequestsModal } from "@/components/menu/OptionalRequestsModal";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
-import type { MenuCategory, MenuItem } from "@/types";
+import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { localizedName } from "@/utils/i18n";
 import { chineseName, englishName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
@@ -30,7 +30,7 @@ import { formatMoney } from "@/utils/money";
 type PendingDelete =
   | { type: "item"; id: string }
   | { type: "category"; category: MenuCategory }
-  | { type: "option"; id: string }
+  | { type: "option"; option: MenuOption }
   | null;
 
 export function MenuSetupPage() {
@@ -40,9 +40,8 @@ export function MenuSetupPage() {
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
-  const [optionName, setOptionName] = useState("");
-  const [optionZh, setOptionZh] = useState("");
 
   const itemCountByCategory = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -79,6 +78,7 @@ export function MenuSetupPage() {
       price: Number.parseFloat(draft.price) || 0,
       image: draft.image || "soy-chicken",
       image_url: draft.image_url,
+      option_ids: draft.option_ids,
       is_active: editingItem?.is_active ?? true,
     };
     if (editingItem) await updateMenu(editingItem.id, payload);
@@ -99,8 +99,11 @@ export function MenuSetupPage() {
         <div className="page-heading menu-listing-heading">
           <h1>{translate("menu.foodListing")}</h1>
           <div className="heading-actions">
-            <ButtonSecondary className="btn-small" type="button" onClick={() => setCategoriesOpen(true)}>
+            <ButtonSecondary type="button" onClick={() => setCategoriesOpen(true)}>
               {translate("menu.categoriesButton")}
+            </ButtonSecondary>
+            <ButtonSecondary type="button" onClick={() => setOptionsOpen(true)}>
+              {translate("menu.optionalRequests")}
             </ButtonSecondary>
             <button
               className="add-icon-btn"
@@ -181,47 +184,11 @@ export function MenuSetupPage() {
         </div>
       </section>
 
-      <section className="panel menu-options-panel">
-        <h2>{translate("menu.options")}</h2>
-        <div className="inline-form">
-          <input value={optionName} placeholder={translate("menu.englishName")} onChange={(event) => setOptionName(event.target.value)} />
-          <input value={optionZh} placeholder={translate("menu.chineseName")} onChange={(event) => setOptionZh(event.target.value)} />
-          <ButtonPrimary
-            type="button"
-            onClick={async () => {
-              if (!optionName.trim() && !optionZh.trim()) return;
-              const nameEn = optionName.trim() || optionZh.trim();
-              const nameZh = optionZh.trim() || nameEn;
-              await createOption({ name: nameEn, name_zh: nameZh, is_active: true });
-              setOptionName("");
-              setOptionZh("");
-              await afterSave();
-            }}
-          >
-            {translate("menu.add")}
-          </ButtonPrimary>
-        </div>
-        {options.map((option) => (
-          <div key={option.id} className="menu-row">
-            <input
-              defaultValue={option.name}
-              onBlur={(event) => updateOption(option.id, { name: event.target.value }).then(() => afterSave())}
-            />
-            <input
-              defaultValue={option.name_zh}
-              onBlur={(event) => updateOption(option.id, { name_zh: event.target.value }).then(() => afterSave())}
-            />
-            <ButtonSecondary type="button" onClick={() => setPending({ type: "option", id: option.id })}>
-              {translate("menu.delete")}
-            </ButtonSecondary>
-          </div>
-        ))}
-      </section>
-
       <MenuItemModal
         open={itemModalOpen}
         item={editingItem}
         categories={categories}
+        options={options}
         onClose={() => {
           setItemModalOpen(false);
           setEditingItem(null);
@@ -252,15 +219,40 @@ export function MenuSetupPage() {
         }}
         onDelete={(category) => setPending({ type: "category", category })}
       />
+      <OptionalRequestsModal
+        open={optionsOpen}
+        options={options}
+        onClose={() => setOptionsOpen(false)}
+        onSave={async (id, draft) => {
+          await updateOption(id, {
+            name: draft.name_en,
+            name_en: draft.name_en,
+            name_zh: draft.name_zh,
+          });
+          await refreshMenu();
+        }}
+        onCreate={async (draft) => {
+          await createOption({
+            name: draft.name_en,
+            name_en: draft.name_en,
+            name_zh: draft.name_zh,
+            is_active: true,
+          });
+          await refreshMenu();
+        }}
+        onDelete={(option) => setPending({ type: "option", option })}
+      />
       <CommonConfirmationModal
         open={Boolean(pending)}
         title={translate("modal.deleteTitle")}
         body={deleteBody}
+        confirmLabel={translate("menu.delete")}
+        confirmVariant="danger"
         onConfirm={async () => {
           if (!pending) return;
           if (pending.type === "category") await deleteCategory(pending.category.id);
           if (pending.type === "item") await deleteMenu(pending.id);
-          if (pending.type === "option") await deleteOption(pending.id);
+          if (pending.type === "option") await deleteOption(pending.option.id);
           setPending(null);
           await afterSave(translate("toast.deleted"));
         }}

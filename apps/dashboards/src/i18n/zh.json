@@ -80,8 +80,14 @@
     "categories": "菜品分类",
     "categoriesButton": "分类",
     "categoriesManage": "分类管理",
+    "categoriesHint": "修改名称后按 Enter 保存。",
     "items": "菜单项目",
     "options": "可选要求",
+    "optionalRequests": "可选要求",
+    "optionalRequestsManage": "可选要求",
+    "optionalRequestsHint": "可新增、编辑或删除备注，例如要葱、不要葱。",
+    "optionalRequestsPlaceholder": "选择可选要求",
+    "optionalRequestsEmpty": "暂无可选要求。",
     "name": "名称",
     "nameZh": "中文名称",
     "englishName": "英文名称",
@@ -169,7 +175,8 @@
     "paymentPrompt": "顾客是否已付款？",
     "duplicateTitle": "单据编号重复",
     "duplicateBody": "单据编号 {receipt} 已被使用，请更换后再保存。",
-    "ok": "知道了"
+    "ok": "知道了",
+    "close": "关闭"
   },
   "toast": {
     "saved": "订单已保存",

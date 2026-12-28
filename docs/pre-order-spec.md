@@ -37,7 +37,7 @@
 - **Pick Up Time:** `TimeInputPicker`
 - **Order Items (Multiple Items & Quantity):**
   - Support adding multiple line items per order (e.g., `Order 1: Chicken`, quantity, unit price)
-  - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from menu setup (e.g., `Less soy sauce`, `No Onion`)
+  - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from the item's Optional Requests (e.g., `Need Onion`, `No Onion`, `Less soy sauce`)
   - **Remarks:** Free-text note per order/item
 - **Payment Calculation:**
   - `Sum Total`: Auto-calculated from all items × quantities (e.g., `25`)
@@ -51,9 +51,9 @@
 
 ### 2.3 Pre-Order Menu Setup (`/pre-order/menu`)
 - Full **CRUD** for:
-  - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter
-  - Menu Items (name, category, price, active status)
-  - Optional Request Choices (e.g., `Less soy sauce`, `No Onion`)
+  - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()`. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
+  - Menu Items (name, category, price, picture, active status). Create / Edit Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
+  - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. Defaults are pre-seeded in local store.
 
 ### 2.4 Pre-Order Report (`/pre-order/report`)
 - **Report Table Columns:**
@@ -77,6 +77,20 @@
 - **Setting > Pre-Order (`/setting/pre-order`):**
   - **Receipt ID Mode:** `Auto Generate Receipt Id` (`O100000-<date>`, `O100001-<date>`, ...; no mobile required) vs. `Manual Input Receipt Id`
   - **Self Payment Confirm:** `Enabled` / `Disabled` toggle (controls whether Save prompts for `Paid` / `Unpaid`)
+
+### 2.6 Modal Structure & Button Hierarchy
+Shared `BaseModal` layout for every dashboard modal:
+- **Backdrop:** `bg-black/50 backdrop-blur-xs` with `p-4` so the panel never touches screen edges.
+- **Container:** `rounded-2xl`, `border border-neutral-200 dark:border-neutral-800 shadow-2xl`. Light Mode uses `bg-white`; Dark Mode uses true black `bg-black`.
+- **Max width:** confirmations / alerts `max-w-md`; forms, editing, and lists `max-w-lg` or `max-w-xl`.
+- **Header:** title (`text-lg font-semibold`), optional subtitle, top-right close `×`.
+- **Body:** `py-4` / `space-y-4`. Tall content scrolls in the body only (`max-h-[70vh] overflow-y-auto`) so header and footer stay pinned.
+- **Footer:** `border-t` with actions right-aligned on desktop and stacked full-width on narrow screens (`flex-col-reverse sm:flex-row sm:justify-end`). Limit to 2–3 actions.
+
+Button hierarchy:
+- **`ButtonPrimary`:** one per modal, Hermès orange `#F37021` with hover `#d95f14`, white text, ~40px height (`px-4 py-2.5`), `focus-visible` ring, disabled and `loading` spinner states.
+- **`ButtonSecondary`:** Cancel / Back, neutral outline, hover color change in Light and Dark Mode.
+- **`ButtonDanger`:** solid red only for the final destructive confirmation (`bg-red-600 hover:bg-red-700`).
 
 ---
 
@@ -109,8 +123,8 @@ grsphere-ordering/
 │   │   │   │   ├── setting.js              # getSettings, updateSettings
 │   │   │   │   └── user.js                 # listUser, updateUser
 │   │   │   ├── components/                 # Reusable UI building blocks
-│   │   │   │   ├── buttons/                # ButtonPrimary, ButtonSecondary
-│   │   │   │   ├── modals/                 # CommonConfirmationModal, NotificationModal
+│   │   │   │   ├── buttons/                # ButtonPrimary, ButtonSecondary, ButtonDanger
+│   │   │   │   ├── modals/                 # BaseModal, CommonConfirmationModal, NotificationModal
 │   │   │   │   └── layout/                 # Header, Sidebar, PageBody
 │   │   │   ├── styles/                     # global.css / global.jss & colorPalette.js (Light/Dark)
 │   │   │   ├── constants/                  # Global frontend constants (statuses, routes, pagination)

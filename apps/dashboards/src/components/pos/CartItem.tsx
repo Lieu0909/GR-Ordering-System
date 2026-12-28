@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderItem } from "@/types";
 import { localizedName } from "@/utils/i18n";
+import { optionsForMenuItem } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 
 type Props = {
@@ -18,6 +19,7 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
   const { locale, translate, items } = useApp();
   const menuItem = items.find((entry) => entry.id === item.menu_item_id);
   const displayName = menuItem ? localizedName(locale, menuItem) : item.item_name;
+  const itemOptions = optionsForMenuItem(menuItem, options);
   const [open, setOpen] = useState(false);
 
   return (
@@ -49,11 +51,10 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
       </div>
       {open ? (
         <div className="cart-notes">
-          <p>{translate("pos.modifiers")}</p>
-          <div className="chip-row">
-            {options
-              .filter((option) => option.is_active)
-              .map((option) => {
+          {itemOptions.length > 0 ? <p>{translate("pos.modifiers")}</p> : null}
+          {itemOptions.length > 0 ? (
+            <div className="chip-row">
+              {itemOptions.map((option) => {
                 const selected = item.selected_options.includes(option.name);
                 return (
                   <button
@@ -72,7 +73,8 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
                   </button>
                 );
               })}
-          </div>
+            </div>
+          ) : null}
           <input
             value={item.remarks}
             placeholder={translate("pos.itemRemarks")}

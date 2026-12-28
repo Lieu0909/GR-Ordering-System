@@ -159,6 +159,8 @@ export function OrderListingPage() {
         open={Boolean(pendingDelete)}
         title={translate("modal.deleteTitle")}
         body={translate("modal.deleteBody")}
+        confirmLabel={translate("listing.delete")}
+        confirmVariant="danger"
         onConfirm={confirmDelete}
         onClose={() => setPendingDelete(null)}
       />
