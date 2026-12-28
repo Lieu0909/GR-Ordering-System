@@ -1,0 +1,22 @@
+{
+  "shopName": "老香港油鸡",
+  "appTitle": "GR Ordering System",
+  "tagline": "Pre-order desk for the shop floor",
+  "nav": {
+    "preOrder": "Pre-Order",
+    "report": "Pre-Order Report",
+    "menu": "Pre-Order Menu",
+    "setting": "Setting"
+  },
+  "home": {
+    "heading": "Today at the counter",
+    "intro": "Take pickup orders, confirm payment, and keep the menu in one place.",
+    "health": "Backend health",
+    "healthOk": "API and database are online",
+    "healthDown": "API is unavailable",
+    "checking": "Checking backend…"
+  },
+  "placeholder": {
+    "comingSoon": "This screen lands in a later phase."
+  }
+}

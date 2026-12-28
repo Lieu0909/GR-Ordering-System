@@ -1,0 +1,24 @@
+export function asyncHandler(handler) {
+  return (req, res, next) => {
+    Promise.resolve(handler(req, res, next)).catch(next);
+  };
+}
+
+export function httpError(status, detail) {
+  const error = new Error(detail);
+  error.status = status;
+  error.detail = detail;
+  return error;
+}
+
+export function ExpressErrorHandler(error, _req, res, _next) {
+  const status = Number(error.status || error.statusCode || 500);
+  const detail =
+    status >= 500 ? "Internal server error" : error.detail || error.message || "Request failed";
+
+  if (status >= 500) {
+    console.error(error);
+  }
+
+  res.status(status).json({ detail });
+}
