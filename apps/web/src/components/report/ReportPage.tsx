@@ -8,29 +8,19 @@ import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { PageBody } from "@/components/layout/PageBody";
+import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { DEFAULT_PAGE_SIZE } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import type { ReportSortBy, SortDir } from "@/types";
 import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
 import { localizedName } from "@/utils/i18n";
 import { formatMoney } from "@/utils/money";
+import { formatOrderExport } from "@/utils/orderLines";
 import { paginate } from "@/utils/pagination";
 
 export function ReportPage() {
   const searchParams = useSearchParams();
-  const { categories, items, orders, locale, translate } = useApp();
-
-  function localizeOrder(orderText: string, orderId: string) {
-    const order = orders.find((entry) => entry.id === orderId);
-    if (!order) return orderText;
-    return order.items
-      .map((line) => {
-        const menuItem = items.find((item) => item.id === line.menu_item_id);
-        const name = menuItem ? localizedName(locale, menuItem) : line.item_name;
-        return `${name} x${line.quantity}`;
-      })
-      .join(", ");
-  }
+  const { categories, items, options, orders, locale, translate } = useApp();
   const [categoryId, setCategoryId] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -38,6 +28,7 @@ export function ReportPage() {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const query = searchParams.get("q") ?? "";
 
   const filters = useMemo(
@@ -54,13 +45,29 @@ export function ReportPage() {
   );
 
   const rows = useMemo(() => {
-    const built = buildReportRows(filters, orders);
+    const built = buildReportRows(filters, orders).map((row) => {
+      const order = orders.find((entry) => entry.id === row.id);
+      const lines = (order?.items ?? []).map((line) => {
+        const menuItem = items.find((item) => item.id === line.menu_item_id);
+        return {
+          name: menuItem ? localizedName(locale, menuItem) : line.item_name,
+          quantity: line.quantity,
+          options: line.selected_options.map((optionName) => {
+            const option = options.find((entry) => entry.name === optionName);
+            return option ? localizedName(locale, option) : optionName;
+          }),
+          remarks: line.remarks,
+        };
+      });
+      return { ...row, items: lines.length ? lines : row.items, order: formatOrderExport(lines.length ? lines : row.items) };
+    });
     if (!query) return built;
     return built.filter((row) => `${row.receipt_id} ${row.order}`.toLowerCase().includes(query.toLowerCase()));
-  }, [filters, query, orders]);
+  }, [filters, query, orders, items, options, locale]);
 
   const paged = paginate(rows, page, pageSize);
   const totals = summarize(rows);
+  const allExpanded = rows.length > 0 && rows.every((row) => expandedIds.includes(row.id));
 
   useEffect(() => {
     setPage(1);
@@ -72,6 +79,14 @@ export function ReportPage() {
       setSortBy(next);
       setSortDir("asc");
     }
+  }
+
+  function toggleRow(id: string) {
+    setExpandedIds((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+  }
+
+  function toggleAll() {
+    setExpandedIds(allExpanded ? [] : rows.map((row) => row.id));
   }
 
   return (
@@ -123,6 +138,11 @@ export function ReportPage() {
             {translate("report.unpaidCount")}: {totals.unpaid}
           </span>
         </div>
+        <div className="report-toolbar">
+          <ButtonSecondary type="button" onClick={toggleAll}>
+            {allExpanded ? translate("report.collapseAll") : translate("report.expandAll")}
+          </ButtonSecondary>
+        </div>
         <div className="table-wrap desktop-only">
           <table>
             <thead>
@@ -154,7 +174,13 @@ export function ReportPage() {
                   <td>{row.receipt_id}</td>
                   <td>{row.pickup_date}</td>
                   <td>{row.pickup_time}</td>
-                  <td>{localizeOrder(row.order, row.id)}</td>
+                  <td>
+                    <OrderLinesCell
+                      lines={row.items}
+                      expanded={expandedIds.includes(row.id)}
+                      onToggle={() => toggleRow(row.id)}
+                    />
+                  </td>
                   <td>{formatMoney(row.sum_total)}</td>
                   <td>
                     <StatusBadge value={row.payment_status} />
@@ -174,7 +200,11 @@ export function ReportPage() {
               <p>
                 {row.pickup_date} {row.pickup_time}
               </p>
-              <p>{localizeOrder(row.order, row.id)}</p>
+              <OrderLinesCell
+                lines={row.items}
+                expanded={expandedIds.includes(row.id)}
+                onToggle={() => toggleRow(row.id)}
+              />
               <p>{formatMoney(row.sum_total)}</p>
               <StatusBadge value={row.payment_status} />
               <StatusBadge value={row.status} />

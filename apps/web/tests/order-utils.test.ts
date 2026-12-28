@@ -6,6 +6,7 @@ import { changeDue, formatMoney, sumItems } from "../src/utils/money.ts";
 import { clampPageSize, paginate } from "../src/utils/pagination.ts";
 import { formatReceiptId, isDuplicateReceipt } from "../src/utils/receipt.ts";
 import { t } from "../src/utils/i18n.ts";
+import { collapsedOrderSummary, formatOrderExport, formatOrderLine } from "../src/utils/orderLines.ts";
 
 test("receipt ids follow O100000-YYYYMMDD", () => {
   assert.equal(formatReceiptId(100000, "2026-12-28"), "O100000-20261228");
@@ -42,6 +43,16 @@ test("listing filters by tab, archive toggle, and search", () => {
   assert.ok(withArchived.some((order) => order.status === "ARCHIVED"));
   const searched = filterOrders(orders, { status: "ALL", include_archived: true, search: "O100000" });
   assert.ok(searched.length >= 1);
+});
+
+test("report order lines use the bullet quantity format", () => {
+  assert.equal(formatOrderLine("油鸡", 2), "- 油鸡 * 2");
+  const lines = [
+    { name: "油鸡", quantity: 2, options: ["少豉油"], remarks: "" },
+    { name: "鸡蛋", quantity: 1, options: [], remarks: "" },
+  ];
+  assert.equal(formatOrderExport(lines), "- 油鸡 * 2\n  少豉油\n- 鸡蛋 * 1");
+  assert.equal(collapsedOrderSummary(lines), "- 油鸡 * 2 +1");
 });
 
 test("i18n switches between English and Chinese", () => {

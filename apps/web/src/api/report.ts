@@ -1,11 +1,19 @@
 import { getJson, tryLive } from "@/api/http";
 import { loadCategories, loadItems, loadOrders } from "@/data/localStore";
-import type { Paginated, ReportFilters, ReportRow } from "@/types";
+import type { Paginated, ReportFilters, ReportOrderLine, ReportRow } from "@/types";
 import { comparePickup } from "@/utils/date";
+import { formatOrderExport } from "@/utils/orderLines";
 import { paginate } from "@/utils/pagination";
 
-function orderSummary(order: { items: { item_name: string; quantity: number }[] }) {
-  return order.items.map((item) => `${item.item_name} x${item.quantity}`).join(", ");
+function orderLines(order: {
+  items: { item_name: string; quantity: number; selected_options: string[]; remarks: string }[];
+}): ReportOrderLine[] {
+  return order.items.map((item) => ({
+    name: item.item_name,
+    quantity: item.quantity,
+    options: item.selected_options,
+    remarks: item.remarks,
+  }));
 }
 
 export function buildReportRows(filters: ReportFilters, orders = loadOrders()): ReportRow[] {
@@ -33,7 +41,8 @@ export function buildReportRows(filters: ReportFilters, orders = loadOrders()): 
       receipt_id: order.receipt_id,
       pickup_date: order.pickup_date,
       pickup_time: order.pickup_time,
-      order: orderSummary(order),
+      items: orderLines(order),
+      order: formatOrderExport(orderLines(order)),
       sum_total: order.sum_total,
       payment_status: order.payment_status,
       status: order.status,

@@ -108,7 +108,10 @@
     "totalSum": "合计金额",
     "paidCount": "已付",
     "unpaidCount": "未付",
-    "empty": "当前筛选没有报表数据。"
+    "empty": "当前筛选没有报表数据。",
+    "expandAll": "全部展开",
+    "collapseAll": "全部收起",
+    "itemCount": "{count} 项"
   },
   "settings": {
     "generalTitle": "设置 · 常规",

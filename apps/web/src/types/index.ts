@@ -96,12 +96,20 @@ export type ReportFilters = {
   page_size: number;
 };
 
+export type ReportOrderLine = {
+  name: string;
+  quantity: number;
+  options: string[];
+  remarks: string;
+};
+
 export type ReportRow = {
   id: string;
   receipt_id: string;
   pickup_date: string;
   pickup_time: string;
   order: string;
+  items: ReportOrderLine[];
   sum_total: number;
   payment_status: PaymentStatus;
   status: OrderStatus;

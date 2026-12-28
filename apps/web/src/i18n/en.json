@@ -108,7 +108,10 @@
     "totalSum": "Total Sum",
     "paidCount": "Paid",
     "unpaidCount": "Unpaid",
-    "empty": "No report rows for these filters."
+    "empty": "No report rows for these filters.",
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
+    "itemCount": "{count} items"
   },
   "settings": {
     "generalTitle": "Setting · General",
