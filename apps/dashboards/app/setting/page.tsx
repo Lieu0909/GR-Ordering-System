@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function SettingIndexPage() {
-  redirect("/setting/general");
+  redirect("/setting/profile");
 }

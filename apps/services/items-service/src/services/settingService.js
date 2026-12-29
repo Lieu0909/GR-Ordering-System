@@ -9,14 +9,14 @@ const RECEIPT_MODES = Object.values(RECEIPT_ID_MODE);
 
 export function createSettingService(db, auditLogService) {
   return {
-    async get() {
-      const row = await settingModel.getSettings(db);
+    async get(companyId) {
+      const row = await settingModel.getSettings(db, companyId);
       if (!row) throw httpError(500, "Settings are not initialized");
       return serializeSettings(row);
     },
 
-    async update(body, meta) {
-      const current = await this.get();
+    async update(companyId, body, meta) {
+      const current = await this.get(companyId);
       const next = {
         theme: body.theme === undefined ? current.theme : String(body.theme),
         language: body.language === undefined ? current.language : String(body.language),
@@ -30,12 +30,12 @@ export function createSettingService(db, auditLogService) {
       if (!THEMES.includes(next.theme)) throw httpError(400, "Invalid theme");
       if (!LANGUAGES.includes(next.language)) throw httpError(400, "Invalid language");
       if (!RECEIPT_MODES.includes(next.receipt_id_mode)) throw httpError(400, "Invalid receipt ID mode");
-      const saved = serializeSettings(await settingModel.updateSettings(db, next));
+      const saved = serializeSettings(await settingModel.updateSettings(db, companyId, next));
       await auditLogService.write({
         ...meta,
         action: "SETTING_CHANGE",
         entityType: "app_settings",
-        entityId: "1",
+        entityId: String(companyId),
         beforeData: current,
         afterData: saved,
       });

@@ -8,6 +8,7 @@ export function createAuditController(db) {
       const page = clampPage(req.query.page);
       const pageSize = clampPageSize(req.query.page_size);
       const result = await auditModel.listAuditLogs(db, {
+        companyId: req.auth.companyId,
         limit: pageSize,
         offset: pageOffset(page, pageSize),
       });

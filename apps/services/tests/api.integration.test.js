@@ -3,13 +3,13 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
-import request from "supertest";
 import { createPosApp } from "../createPosApp.js";
 import { registry as reportRegistry } from "../report-service/src/reports/registry.js";
 import { createAuditLogService } from "../utils-services/src/auditLogService.js";
 import { migrate } from "../utils-services/src/db/migrate.js";
 import { createPool } from "../utils-services/src/db/pool.js";
 import { resetBusinessData } from "../utils-services/src/db/reset.js";
+import { authed, bootstrapShop, TEST_SETTINGS } from "./helpers/authHelper.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 dotenv.config({ path: path.join(repoRoot, ".env") });
@@ -48,26 +48,33 @@ const app = pool
   ? createPosApp({
       db: pool,
       auditLogService: createAuditLogService(pool),
-      settings: { corsOrigins: "http://localhost:2000" },
+      settings: TEST_SETTINGS,
       reportRegistry,
     })
   : null;
+
+let api = null;
+
+if (app) {
+  const shop = await bootstrapShop(app);
+  api = authed(app, shop.cookie);
+}
 
 test.after(async () => {
   if (pool) await pool.end();
 });
 
 test("menu starts empty and supports bilingual CRUD", integration, async () => {
-  const empty = await request(app).get("/v1/menu");
+  const empty = await api.get("/v1/menu");
   assert.equal(empty.status, 200);
   assert.deepEqual(empty.body.categories, []);
   assert.deepEqual(empty.body.items, []);
   assert.deepEqual(empty.body.options, []);
 
-  const missingName = await request(app).post("/v1/menu/categories").send({ name_en: "", name_zh: "" });
+  const missingName = await api.post("/v1/menu/categories").send({ name_en: "", name_zh: "" });
   assert.equal(missingName.status, 400);
 
-  const category = await request(app).post("/v1/menu/categories").send({
+  const category = await api.post("/v1/menu/categories").send({
     name_en: "Chicken",
     name_zh: "油鸡",
     sort_order: 1,
@@ -75,13 +82,13 @@ test("menu starts empty and supports bilingual CRUD", integration, async () => {
   assert.equal(category.status, 201);
   assert.equal(category.body.name_zh, "油鸡");
 
-  const option = await request(app).post("/v1/menu/options").send({
+  const option = await api.post("/v1/menu/options").send({
     name_en: "Less soy sauce",
     name_zh: "少酱油",
   });
   assert.equal(option.status, 201);
 
-  const item = await request(app).post("/v1/menu/items").send({
+  const item = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_zh: "例汤",
     price: 4,
@@ -93,17 +100,17 @@ test("menu starts empty and supports bilingual CRUD", integration, async () => {
   assert.equal(item.body.name_zh, "例汤");
   assert.deepEqual(item.body.option_ids, [option.body.id]);
 
-  const blocked = await request(app).delete(`/v1/menu/categories/${category.body.id}`);
+  const blocked = await api.delete(`/v1/menu/categories/${category.body.id}`);
   assert.equal(blocked.status, 409);
   assert.match(blocked.body.detail, /still has/);
 });
 
 test("orders calculate totals, reject duplicates, and keep lines after item delete", integration, async () => {
-  const menu = await request(app).get("/v1/menu");
+  const menu = await api.get("/v1/menu");
   const item = menu.body.items[0];
   const pickup = "2026-12-29T03:30:00.000Z";
 
-  const created = await request(app).post("/v1/orders").send({
+  const created = await api.post("/v1/orders").send({
     receipt_id: "O100000-20261229",
     pickup_at: pickup,
     user_pay: 10,
@@ -116,25 +123,25 @@ test("orders calculate totals, reject duplicates, and keep lines after item dele
   assert.equal(created.body.items[0].unit_price, 4);
   assert.equal(created.body.items[0].item_name_zh, "例汤");
 
-  const duplicate = await request(app).post("/v1/orders").send({
+  const duplicate = await api.post("/v1/orders").send({
     receipt_id: "O100000-20261229",
     pickup_at: pickup,
     items: [{ menu_item_id: item.id, quantity: 1 }],
   });
   assert.equal(duplicate.status, 409);
 
-  const listed = await request(app).get("/v1/orders").query({ status: "PRE_ORDER", page: 1, page_size: 20 });
+  const listed = await api.get("/v1/orders").query({ status: "PRE_ORDER", page: 1, page_size: 20 });
   assert.equal(listed.status, 200);
   assert.equal(listed.body.total, 1);
 
-  const status = await request(app).patch(`/v1/orders/${created.body.id}/status`).send({ status: "TAKEN" });
+  const status = await api.patch(`/v1/orders/${created.body.id}/status`).send({ status: "TAKEN" });
   assert.equal(status.status, 200);
   assert.equal(status.body.status, "TAKEN");
 
-  const deletedItem = await request(app).delete(`/v1/menu/items/${item.id}`);
+  const deletedItem = await api.delete(`/v1/menu/items/${item.id}`);
   assert.equal(deletedItem.status, 200);
 
-  const kept = await request(app).get(`/v1/orders/${created.body.id}`);
+  const kept = await api.get(`/v1/orders/${created.body.id}`);
   assert.equal(kept.status, 200);
   assert.equal(kept.body.items[0].item_name_zh, "例汤");
   assert.equal(kept.body.items[0].unit_price, 4);
@@ -142,22 +149,22 @@ test("orders calculate totals, reject duplicates, and keep lines after item dele
 });
 
 test("reports filter by shop timezone, paginate, export all rows, and write audit logs", integration, async () => {
-  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Rice", name_zh: "饭" });
-  const item = await request(app).post("/v1/menu/items").send({
+  const category = await api.post("/v1/menu/categories").send({ name_en: "Rice", name_zh: "饭" });
+  const item = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Chicken Rice",
     name_zh: "鸡饭",
     price: 7.5,
   });
 
-  await request(app).post("/v1/orders").send({
+  await api.post("/v1/orders").send({
     receipt_id: "O100010-20261229",
     pickup_at: "2026-12-28T16:30:00.000Z",
     payment_status: "UNPAID",
     items: [{ menu_item_id: item.body.id, quantity: 3 }],
   });
 
-  const report = await request(app).get("/v1/reports").query({
+  const report = await api.get("/v1/reports").query({
     report_id: "GET_ALL_ORDER_REPORT",
     from_datetime: "2026-12-29T00:00",
     to_datetime: "2026-12-29T23:59",
@@ -172,7 +179,7 @@ test("reports filter by shop timezone, paginate, export all rows, and write audi
   assert.ok(report.body.totals.orders >= 1);
   assert.ok(report.body.metrics.items.some((metric) => metric.quantity >= 3));
 
-  const exported = await request(app).get("/v1/reports/export").query({
+  const exported = await api.get("/v1/reports/export").query({
     report_id: "GET_ALL_ORDER_REPORT",
     from_datetime: "2026-12-01T00:00",
     to_datetime: "2026-12-31T23:59",
@@ -180,11 +187,11 @@ test("reports filter by shop timezone, paginate, export all rows, and write audi
   assert.equal(exported.status, 200);
   assert.equal(exported.body.rows.length, exported.body.total);
 
-  const settings = await request(app).put("/v1/settings").send({ language: "en", theme: "dark" });
+  const settings = await api.put("/v1/settings").send({ language: "en", theme: "dark" });
   assert.equal(settings.status, 200);
   assert.equal(settings.body.language, "en");
 
-  const audit = await request(app).get("/v1/audit-logs").query({ page: 1, page_size: 50 });
+  const audit = await api.get("/v1/audit-logs").query({ page: 1, page_size: 50 });
   assert.equal(audit.status, 200);
   assert.ok(audit.body.rows.some((row) => row.action === "REPORT_EXPORT"));
   assert.ok(audit.body.rows.some((row) => row.action === "SETTING_CHANGE"));
@@ -192,8 +199,8 @@ test("reports filter by shop timezone, paginate, export all rows, and write audi
 });
 
 test("user pay cannot be below sum total on create, update, or paid status", integration, async () => {
-  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Pay", name_zh: "付款" });
-  const item = await request(app).post("/v1/menu/items").send({
+  const category = await api.post("/v1/menu/categories").send({ name_en: "Pay", name_zh: "付款" });
+  const item = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Soup",
     name_zh: "汤",
@@ -201,7 +208,7 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   });
   const pickup = "2026-12-29T04:00:00.000Z";
 
-  const unpaidEmpty = await request(app).post("/v1/orders").send({
+  const unpaidEmpty = await api.post("/v1/orders").send({
     receipt_id: "O100020-20261229",
     pickup_at: pickup,
     payment_status: "UNPAID",
@@ -210,7 +217,7 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   assert.equal(unpaidEmpty.status, 201);
   assert.equal(unpaidEmpty.body.user_pay, null);
 
-  const below = await request(app).post("/v1/orders").send({
+  const below = await api.post("/v1/orders").send({
     receipt_id: "O100021-20261229",
     pickup_at: pickup,
     user_pay: 4,
@@ -220,7 +227,7 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   assert.equal(below.status, 400);
   assert.match(below.body.detail, /cannot be less than Sum Total/);
 
-  const paidEmpty = await request(app).post("/v1/orders").send({
+  const paidEmpty = await api.post("/v1/orders").send({
     receipt_id: "O100022-20261229",
     pickup_at: pickup,
     payment_status: "PAID",
@@ -228,7 +235,7 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   });
   assert.equal(paidEmpty.status, 400);
 
-  const paidBelow = await request(app).post("/v1/orders").send({
+  const paidBelow = await api.post("/v1/orders").send({
     receipt_id: "O100023-20261229",
     pickup_at: pickup,
     user_pay: 9,
@@ -237,19 +244,19 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   });
   assert.equal(paidBelow.status, 400);
 
-  const updated = await request(app).put(`/v1/orders/${unpaidEmpty.body.id}`).send({
+  const updated = await api.put(`/v1/orders/${unpaidEmpty.body.id}`).send({
     user_pay: 3,
     items: [{ menu_item_id: item.body.id, quantity: 1 }],
   });
   assert.equal(updated.status, 400);
 
-  const markedPaid = await request(app).patch(`/v1/orders/${unpaidEmpty.body.id}/payment`).send({ payment_status: "PAID" });
+  const markedPaid = await api.patch(`/v1/orders/${unpaidEmpty.body.id}/payment`).send({ payment_status: "PAID" });
   assert.equal(markedPaid.status, 400);
 });
 
 test("weighted items keep one weight, use the item price, and snapshot kg on the order line", integration, async () => {
-  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Roast", name_zh: "烧味" });
-  const missingWeight = await request(app).post("/v1/menu/items").send({
+  const category = await api.post("/v1/menu/categories").send({ name_en: "Roast", name_zh: "烧味" });
+  const missingWeight = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Roasted Pork",
     name_zh: "烧肉",
@@ -258,7 +265,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   });
   assert.equal(missingWeight.status, 400);
 
-  const item = await request(app).post("/v1/menu/items").send({
+  const item = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Roasted Pork (0.5kg)",
     name_zh: "烧肉（0.5kg）",
@@ -273,7 +280,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(item.body.name_en, "Roasted Pork");
   assert.equal(item.body.name_zh, "烧肉");
 
-  const created = await request(app).post("/v1/orders").send({
+  const created = await api.post("/v1/orders").send({
     receipt_id: "O100032-20261229",
     pickup_at: "2026-12-29T04:00:00.000Z",
     items: [{ menu_item_id: item.body.id, quantity: 2 }],
@@ -285,7 +292,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(created.body.items[0].weight_unit, "kg");
   assert.equal(created.body.items[0].item_name_en, "Roasted Pork");
 
-  const report = await request(app).get("/v1/reports").query({
+  const report = await api.get("/v1/reports").query({
     report_id: "GET_ALL_ORDER_REPORT",
     from_datetime: "2026-12-29T00:00",
     to_datetime: "2026-12-29T23:59",
@@ -295,7 +302,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(metric.unit_totals.kg, 1);
   assert.equal(report.body.totals.weight_kg >= 1, true);
 
-  const piece = await request(app).post("/v1/menu/items").send({
+  const piece = await api.post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Half Chicken",
     name_zh: "半只鸡",
@@ -307,7 +314,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(piece.status, 201);
   assert.equal(piece.body.weight_unit, "只");
 
-  const pieceOrder = await request(app).post("/v1/orders").send({
+  const pieceOrder = await api.post("/v1/orders").send({
     receipt_id: "O100033-20261229",
     pickup_at: "2026-12-29T04:10:00.000Z",
     items: [{ menu_item_id: piece.body.id, quantity: 2 }],
@@ -316,7 +323,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(pieceOrder.body.items[0].weight_kg, 0.5);
   assert.equal(pieceOrder.body.items[0].weight_unit, "只");
 
-  const mixed = await request(app).get("/v1/reports").query({
+  const mixed = await api.get("/v1/reports").query({
     report_id: "GET_ALL_ORDER_REPORT",
     from_datetime: "2026-12-29T00:00",
     to_datetime: "2026-12-29T23:59",
@@ -327,8 +334,8 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
 });
 
 test("invalid input returns 4xx", integration, async () => {
-  const badPage = await request(app).get("/v1/orders").query({ status: "NOPE" });
+  const badPage = await api.get("/v1/orders").query({ status: "NOPE" });
   assert.equal(badPage.status, 400);
-  const badReport = await request(app).get("/v1/reports").query({ report_id: "DROP TABLE" });
+  const badReport = await api.get("/v1/reports").query({ report_id: "DROP TABLE" });
   assert.equal(badReport.status, 400);
 });

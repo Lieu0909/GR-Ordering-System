@@ -13,6 +13,7 @@ import { listMenu } from "@/api/menu";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import { getSettings, updateSettings } from "@/api/setting";
 import { DEFAULT_SETTINGS } from "@/constants";
+import { useAuth } from "@/context/AuthContext";
 import type {
   AppSettings,
   Locale,
@@ -54,6 +55,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [options, setOptions] = useState<MenuOption[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
+  const { user, mustChangePassword, ready: authReady } = useAuth();
 
   const refreshMenu = useCallback(async () => {
     const menu = await listMenu();
@@ -63,6 +65,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reload = useCallback(async () => {
+    if (!authReady) return;
+    if (!user || mustChangePassword) {
+      setReady(true);
+      return;
+    }
     setLoadError(null);
     try {
       const nextSettings = await getSettings();
@@ -73,7 +80,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLoadError(error instanceof Error ? error.message : "Unable to load shop data");
       setReady(true);
     }
-  }, [refreshMenu]);
+  }, [authReady, mustChangePassword, refreshMenu, user]);
 
   useEffect(() => {
     void reload();

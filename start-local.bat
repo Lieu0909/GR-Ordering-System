@@ -38,8 +38,8 @@ call :require_key POSTGRES_PASSWORD
 call :require_key POSTGRES_DB
 call :require_key DATABASE_URL
 call :require_key AUTH_SECRET
-call :require_key AUTH_STAFF_USERNAME
-call :require_key AUTH_STAFF_PASSWORD
+call :require_key PLATFORM_ADMIN_USERNAME
+call :require_key PLATFORM_ADMIN_PASSWORD
 if defined MISSING (
   echo.
   echo Your .env is missing required values. Add these lines, then run start-local.bat again:

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_GROUPS, ROUTES, SHOP_NAME } from "@/constants";
+import { NAV_GROUPS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { NavIcon } from "@/components/layout/NavIcon";
 
 export function Sidebar({
@@ -20,6 +21,8 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { translate } = useApp();
+  const { company, hasPermission } = useAuth();
+  const shopName = company?.name || "GR Ordering";
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
   useEffect(() => {
@@ -47,10 +50,10 @@ export function Sidebar({
         aria-hidden={desktopCollapsed}
       >
         <div className="sidebar-toolbar">
-          <Link href="/pre-order/new" className="sidebar-brand" onClick={onClose}>
+          <Link href={ROUTES.dashboard} className="sidebar-brand" onClick={onClose}>
             <span className="brand-mark">鸡</span>
             <span className="sidebar-brand-copy">
-              <strong>{SHOP_NAME}</strong>
+              <strong>{shopName}</strong>
               <small>{translate("appTitle")}</small>
             </span>
           </Link>
@@ -64,30 +67,34 @@ export function Sidebar({
             ‹
           </button>
         </div>
-        {NAV_GROUPS.map((group) => (
-          <div key={group.id} className="nav-group">
-            <p>{translate(group.labelKey)}</p>
-            {group.items.map((item) => {
-              const active =
-                item.href === ROUTES.preOrder
-                  ? pathname === ROUTES.preOrder
-                  : item.href === ROUTES.preOrderNew
-                    ? pathname === ROUTES.preOrderNew || pathname.includes("/edit")
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`nav-link ${active ? "is-active" : ""}`}
-                  onClick={onClose}
-                >
-                  <NavIcon name={item.icon} />
-                  {translate(item.labelKey)}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+        {NAV_GROUPS.map((group) => {
+          const items = group.items.filter((item) => !item.permission || hasPermission(item.permission));
+          if (!items.length) return null;
+          return (
+            <div key={group.id} className="nav-group">
+              <p>{translate(group.labelKey)}</p>
+              {items.map((item) => {
+                const active =
+                  item.href === ROUTES.preOrder
+                    ? pathname === ROUTES.preOrder
+                    : item.href === ROUTES.preOrderNew
+                      ? pathname === ROUTES.preOrderNew || pathname.includes("/edit")
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`nav-link ${active ? "is-active" : ""}`}
+                    onClick={onClose}
+                  >
+                    <NavIcon name={item.icon} />
+                    {translate(item.labelKey)}
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
       </aside>
     </>
   );

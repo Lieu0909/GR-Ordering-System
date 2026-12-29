@@ -11,10 +11,20 @@ export function createAuditLogService(db) {
       afterData = null,
       ipAddress = null,
       userAgent = null,
+      companyId = null,
+      actorType = null,
     }) {
       if (!action || !entityType) {
         throw new Error("Audit log requires action and entityType");
       }
+
+      const resolvedActorType =
+        actorType ||
+        (String(actor).startsWith("platform:")
+          ? "PLATFORM"
+          : String(actor).startsWith("employee:")
+            ? "EMPLOYEE"
+            : "SYSTEM");
 
       const result = await db.query(await readQuery("insert_audit_log.sql"), [
         actor,
@@ -25,6 +35,8 @@ export function createAuditLogService(db) {
         afterData,
         ipAddress,
         userAgent,
+        companyId,
+        resolvedActorType,
       ]);
 
       return result.rows[0];

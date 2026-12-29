@@ -41,9 +41,9 @@ function parseOptionIds(value) {
   return [...new Set(value.map((id) => parseId(id, "option id")))];
 }
 
-async function assertOptionsExist(db, optionIds) {
+async function assertOptionsExist(db, companyId, optionIds) {
   for (const optionId of optionIds) {
-    if (!(await menuModel.optionExists(db, optionId))) {
+    if (!(await menuModel.optionExists(db, optionId, companyId))) {
       throw httpError(400, `Unknown optional request ${optionId}`);
     }
   }
@@ -77,12 +77,12 @@ function stripNames(names, weightKg, unit) {
 
 export function createMenuService(db, auditLogService) {
   return {
-    async listMenu() {
+    async listMenu(companyId) {
       const [categories, items, options, links] = await Promise.all([
-        menuModel.listCategories(db),
-        menuModel.listItems(db),
-        menuModel.listOptions(db),
-        menuModel.listItemOptionLinks(db),
+        menuModel.listCategories(db, companyId),
+        menuModel.listItems(db, companyId),
+        menuModel.listOptions(db, companyId),
+        menuModel.listItemOptionLinks(db, companyId),
       ]);
       const optionsByItem = optionMap(links);
       return {
@@ -92,9 +92,9 @@ export function createMenuService(db, auditLogService) {
       };
     },
 
-    async createCategory(body, meta) {
+    async createCategory(companyId, body, meta) {
       const names = bilingualNames(body);
-      const row = await menuModel.insertCategory(db, {
+      const row = await menuModel.insertCategory(db, companyId, {
         ...names,
         sort_order: Number.parseInt(body.sort_order ?? 0, 10) || 0,
         is_active: parseBoolean(body.is_active, true),
@@ -104,12 +104,12 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async updateCategory(id, body, meta) {
+    async updateCategory(companyId, id, body, meta) {
       const categoryId = parseId(id, "category id");
-      const current = await menuModel.getCategory(db, categoryId);
+      const current = await menuModel.getCategory(db, categoryId, companyId);
       if (!current) throw httpError(404, "Category not found");
       const names = bilingualNames({ ...current, ...body, name_en: body.name_en ?? current.name_en, name_zh: body.name_zh ?? current.name_zh });
-      const row = await menuModel.updateCategory(db, categoryId, {
+      const row = await menuModel.updateCategory(db, categoryId, companyId, {
         ...names,
         sort_order: body.sort_order === undefined ? current.sort_order : Number.parseInt(body.sort_order, 10) || 0,
         is_active: parseBoolean(body.is_active, current.is_active),
@@ -127,18 +127,18 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async deleteCategory(id, meta) {
+    async deleteCategory(companyId, id, meta) {
       const categoryId = parseId(id, "category id");
-      const current = await menuModel.getCategory(db, categoryId);
+      const current = await menuModel.getCategory(db, categoryId, companyId);
       if (!current) throw httpError(404, "Category not found");
-      const itemCount = await menuModel.countItemsInCategory(db, categoryId);
+      const itemCount = await menuModel.countItemsInCategory(db, categoryId, companyId);
       if (itemCount > 0) {
         throw httpError(
           409,
           `This category still has ${itemCount} dishes. Move or delete those dishes first.`,
         );
       }
-      await menuModel.deleteCategory(db, categoryId);
+      await menuModel.deleteCategory(db, categoryId, companyId);
       await writeAudit(
         auditLogService,
         meta,
@@ -151,17 +151,17 @@ export function createMenuService(db, auditLogService) {
       return { ok: true };
     },
 
-    async createItem(body, meta) {
+    async createItem(companyId, body, meta) {
       const weight = resolveWeight(body, false, null, "kg");
       const names = stripNames(bilingualNames(body), weight.weight_kg, weight.weight_unit);
       const categoryId = parseId(body.category_id, "category id");
-      if (!(await menuModel.getCategory(db, categoryId))) {
+      if (!(await menuModel.getCategory(db, categoryId, companyId))) {
         throw httpError(400, "Category not found");
       }
       const optionIds = parseOptionIds(body.option_ids);
       const created = await withTransaction(db, async (client) => {
-        await assertOptionsExist(client, optionIds);
-        const row = await menuModel.insertItem(client, {
+        await assertOptionsExist(client, companyId, optionIds);
+        const row = await menuModel.insertItem(client, companyId, {
           category_id: categoryId,
           ...names,
           description: optionalText(body.description),
@@ -174,7 +174,7 @@ export function createMenuService(db, auditLogService) {
           weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, true),
         });
-        await menuModel.replaceItemOptions(client, row.id, optionIds);
+        await menuModel.replaceItemOptions(client, row.id, companyId, optionIds);
         return row;
       });
       const serialized = serializeItem(created, optionIds);
@@ -182,11 +182,11 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async updateItem(id, body, meta) {
+    async updateItem(companyId, id, body, meta) {
       const itemId = parseId(id, "item id");
-      const current = await menuModel.getItem(db, itemId);
+      const current = await menuModel.getItem(db, itemId, companyId);
       if (!current) throw httpError(404, "Menu item not found");
-      const currentOptionIds = await menuModel.listOptionIdsForItem(db, itemId);
+      const currentOptionIds = await menuModel.listOptionIdsForItem(db, itemId, companyId);
       const weight = resolveWeight(body, Boolean(current.weights_enabled), current.weight_kg, current.weight_unit || "kg");
       const names = stripNames(
         bilingualNames({
@@ -198,13 +198,13 @@ export function createMenuService(db, auditLogService) {
         weight.weight_unit,
       );
       const categoryId = body.category_id === undefined ? String(current.category_id) : parseId(body.category_id, "category id");
-      if (!(await menuModel.getCategory(db, categoryId))) {
+      if (!(await menuModel.getCategory(db, categoryId, companyId))) {
         throw httpError(400, "Category not found");
       }
       const optionIds = body.option_ids === undefined ? currentOptionIds : parseOptionIds(body.option_ids);
       const updated = await withTransaction(db, async (client) => {
-        await assertOptionsExist(client, optionIds);
-        const row = await menuModel.updateItem(client, itemId, {
+        await assertOptionsExist(client, companyId, optionIds);
+        const row = await menuModel.updateItem(client, itemId, companyId, {
           category_id: categoryId,
           ...names,
           description: body.description === undefined ? current.description : optionalText(body.description),
@@ -218,7 +218,7 @@ export function createMenuService(db, auditLogService) {
           weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, current.is_active),
         });
-        await menuModel.replaceItemOptions(client, itemId, optionIds);
+        await menuModel.replaceItemOptions(client, itemId, companyId, optionIds);
         return row;
       });
       const serialized = serializeItem(updated, optionIds);
@@ -234,12 +234,12 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async deleteItem(id, meta) {
+    async deleteItem(companyId, id, meta) {
       const itemId = parseId(id, "item id");
-      const current = await menuModel.getItem(db, itemId);
+      const current = await menuModel.getItem(db, itemId, companyId);
       if (!current) throw httpError(404, "Menu item not found");
-      const optionIds = await menuModel.listOptionIdsForItem(db, itemId);
-      await menuModel.deleteItem(db, itemId);
+      const optionIds = await menuModel.listOptionIdsForItem(db, itemId, companyId);
+      await menuModel.deleteItem(db, itemId, companyId);
       await writeAudit(
         auditLogService,
         meta,
@@ -252,9 +252,9 @@ export function createMenuService(db, auditLogService) {
       return { ok: true };
     },
 
-    async createOption(body, meta) {
+    async createOption(companyId, body, meta) {
       const names = bilingualNames(body);
-      const row = await menuModel.insertOption(db, {
+      const row = await menuModel.insertOption(db, companyId, {
         ...names,
         is_active: parseBoolean(body.is_active, true),
       });
@@ -263,16 +263,16 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async updateOption(id, body, meta) {
+    async updateOption(companyId, id, body, meta) {
       const optionId = parseId(id, "option id");
-      const current = await menuModel.getOption(db, optionId);
+      const current = await menuModel.getOption(db, optionId, companyId);
       if (!current) throw httpError(404, "Optional request not found");
       const names = bilingualNames({
         name_en: body.name_en ?? current.name_en,
         name_zh: body.name_zh ?? current.name_zh,
         name: body.name ?? current.name,
       });
-      const row = await menuModel.updateOption(db, optionId, {
+      const row = await menuModel.updateOption(db, optionId, companyId, {
         ...names,
         is_active: parseBoolean(body.is_active, current.is_active),
       });
@@ -289,11 +289,11 @@ export function createMenuService(db, auditLogService) {
       return serialized;
     },
 
-    async deleteOption(id, meta) {
+    async deleteOption(companyId, id, meta) {
       const optionId = parseId(id, "option id");
-      const current = await menuModel.getOption(db, optionId);
+      const current = await menuModel.getOption(db, optionId, companyId);
       if (!current) throw httpError(404, "Optional request not found");
-      await menuModel.deleteOption(db, optionId);
+      await menuModel.deleteOption(db, optionId, companyId);
       await writeAudit(
         auditLogService,
         meta,
@@ -306,8 +306,8 @@ export function createMenuService(db, auditLogService) {
       return { ok: true };
     },
 
-    async replaceItemOptions(itemId, body, meta) {
-      return this.updateItem(itemId, { option_ids: body.option_ids ?? body }, meta);
+    async replaceItemOptions(companyId, itemId, body, meta) {
+      return this.updateItem(companyId, itemId, { option_ids: body.option_ids ?? body }, meta);
     },
   };
 }

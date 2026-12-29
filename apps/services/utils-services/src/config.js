@@ -43,6 +43,12 @@ function localOrRequiredValue(name) {
   );
 }
 
+function cookieSecureFlag() {
+  if (process.env.COOKIE_SECURE === "false") return false;
+  if (process.env.COOKIE_SECURE === "true") return true;
+  return isProduction();
+}
+
 export function getSettings(defaultPort = 8002) {
   const databaseUrl = process.env.DATABASE_URL || "";
   if (!databaseUrl) {
@@ -54,8 +60,9 @@ export function getSettings(defaultPort = 8002) {
     databaseUrl,
     corsOrigins: process.env.CORS_ORIGINS || "http://localhost:2000,http://127.0.0.1:2000",
     authSecret: localOrRequiredSecret("AUTH_SECRET"),
-    staffUsername: localOrRequiredValue("AUTH_STAFF_USERNAME"),
-    staffPassword: localOrRequiredSecret("AUTH_STAFF_PASSWORD"),
-    staffDisplayName: process.env.AUTH_STAFF_DISPLAY_NAME || "Staff",
+    platformAdminUsername: localOrRequiredValue("PLATFORM_ADMIN_USERNAME"),
+    platformAdminPassword: localOrRequiredSecret("PLATFORM_ADMIN_PASSWORD"),
+    platformAdminDisplayName: process.env.PLATFORM_ADMIN_DISPLAY_NAME || "GR POS Management",
+    cookieSecure: cookieSecureFlag(),
   };
 }
