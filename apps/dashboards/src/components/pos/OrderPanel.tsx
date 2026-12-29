@@ -143,12 +143,17 @@ export function OrderPanel({
             </dt>
             <dd>{formatMoney(sumTotal)}</dd>
           </div>
-          <div>
+          <div className={showPayWarning ? "user-pay-row is-warning" : "user-pay-row"}>
             <dt>
               <Banknote className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
               {translate("pos.userPay")}
+              {showPayWarning ? (
+                <span className="user-pay-warning" title={payWarning} aria-label={payWarning}>
+                  <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+                </span>
+              ) : null}
             </dt>
-            <dd className="user-pay-field">
+            <dd>
               <input
                 className={userPayInvalid ? "is-invalid" : ""}
                 inputMode="decimal"
@@ -157,15 +162,12 @@ export function OrderPanel({
                 value={draft.user_pay}
                 onChange={(event) => onDraft({ user_pay: event.target.value })}
               />
-              {showPayWarning ? (
-                <span className="user-pay-warning" title={payWarning}>
-                  <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
-                  <span id="user-pay-hint" className="user-pay-hint">
-                    {payWarning}
-                  </span>
-                </span>
-              ) : null}
             </dd>
+            {showPayWarning ? (
+              <p id="user-pay-hint" className="user-pay-hint">
+                {payWarning}
+              </p>
+            ) : null}
           </div>
           <div className="total-row">
             <dt>

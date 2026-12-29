@@ -1379,25 +1379,39 @@ th button {
   font-size: 0.85rem;
 }
 
-.user-pay-field {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
+.totals .user-pay-row.is-warning {
+  align-items: start;
 }
 
 .user-pay-warning {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
   color: #F37021;
 }
 
 .user-pay-hint {
-  max-width: 9.5rem;
-  font-size: 0.72rem;
-  line-height: 1.2;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #F37021;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
   text-align: left;
+}
+
+.food-listing-table {
+  min-width: 1080px;
+}
+
+.food-listing-table th:nth-child(4),
+.food-listing-table td:nth-child(4) {
+  min-width: 8rem;
+}
+
+.food-listing-table th:nth-child(8),
+.food-listing-table td:nth-child(8) {
+  min-width: 9.5rem;
+  width: 9.5rem;
 }
 
 .sr-only {
