@@ -18,33 +18,33 @@ test.afterEach(restoreEnv);
 test("production startup fails when AUTH_SECRET is missing", () => {
   process.env.NODE_ENV = "production";
   process.env.DATABASE_URL = "postgresql://example:example@localhost:5432/example";
-  process.env.AUTH_STAFF_USERNAME = "local-staff";
-  process.env.AUTH_STAFF_PASSWORD = "local-staff-password";
+  process.env.PLATFORM_ADMIN_USERNAME = "platform";
+  process.env.PLATFORM_ADMIN_PASSWORD = "local-platform-password";
   delete process.env.AUTH_SECRET;
 
   assert.throws(() => getSettings(), /Missing required secret AUTH_SECRET/);
 });
 
-test("production startup fails when the staff password is missing", () => {
+test("production startup fails when the platform admin password is missing", () => {
   process.env.NODE_ENV = "production";
   process.env.DATABASE_URL = "postgresql://example:example@localhost:5432/example";
   process.env.AUTH_SECRET = "local-auth-secret";
-  process.env.AUTH_STAFF_USERNAME = "local-staff";
-  delete process.env.AUTH_STAFF_PASSWORD;
+  process.env.PLATFORM_ADMIN_USERNAME = "platform";
+  delete process.env.PLATFORM_ADMIN_PASSWORD;
 
-  assert.throws(() => getSettings(), /Missing required secret AUTH_STAFF_PASSWORD/);
+  assert.throws(() => getSettings(), /Missing required secret PLATFORM_ADMIN_PASSWORD/);
 });
 
 test("development generates a local-only AUTH_SECRET when it is missing", () => {
   process.env.NODE_ENV = "development";
   process.env.DATABASE_URL = "postgresql://example:example@localhost:5432/example";
-  process.env.AUTH_STAFF_USERNAME = "local-staff";
+  process.env.PLATFORM_ADMIN_USERNAME = "platform";
   delete process.env.AUTH_SECRET;
-  delete process.env.AUTH_STAFF_PASSWORD;
+  delete process.env.PLATFORM_ADMIN_PASSWORD;
 
   const settings = getSettings();
   assert.equal(typeof settings.authSecret, "string");
   assert.ok(settings.authSecret.length >= 32);
-  assert.equal(typeof settings.staffPassword, "string");
-  assert.ok(settings.staffPassword.length >= 32);
+  assert.equal(typeof settings.platformAdminPassword, "string");
+  assert.ok(settings.platformAdminPassword.length >= 32);
 });

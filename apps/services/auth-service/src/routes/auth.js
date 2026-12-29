@@ -1,7 +1,88 @@
 import { Router } from "express";
+import { asyncHandler } from "../../../utils-services/src/express/middleware.js";
+import { PERMISSIONS } from "../permissions.js";
 
-// Login, signup, and OTP routes will be mounted here later.
-// This router is not attached to the public API yet.
-export function createAuthRouter(_controller) {
-  return Router();
+export function createAuthRouter(controller, middleware) {
+  const router = Router();
+  router.post("/auth/login", asyncHandler(controller.login));
+  router.post("/auth/logout", middleware.attachShopAuth, asyncHandler(controller.logout));
+  router.get("/auth/me", middleware.attachShopAuth, middleware.requireShopAuth, asyncHandler(controller.me));
+  router.post(
+    "/auth/change-password",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    asyncHandler(controller.changePassword),
+  );
+  router.put(
+    "/auth/profile",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requirePermission(PERMISSIONS.MANAGE_PROFILE),
+    asyncHandler(controller.updateProfile),
+  );
+  router.get(
+    "/employees",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requirePermission(PERMISSIONS.MANAGE_EMPLOYEES),
+    asyncHandler(controller.listEmployees),
+  );
+  router.post(
+    "/employees",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requirePermission(PERMISSIONS.MANAGE_EMPLOYEES),
+    asyncHandler(controller.createEmployee),
+  );
+  router.put(
+    "/employees/:id",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requirePermission(PERMISSIONS.MANAGE_EMPLOYEES),
+    asyncHandler(controller.updateEmployee),
+  );
+  router.put(
+    "/groups/admin/manage-employees",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requirePermission(PERMISSIONS.MANAGE_EMPLOYEES),
+    asyncHandler(controller.setAdminEmployeePermission),
+  );
+  return router;
+}
+
+export function createPlatformRouter(controller, middleware) {
+  const router = Router();
+  router.post("/platform/login", asyncHandler(controller.platformLogin));
+  router.post("/platform/logout", middleware.attachPlatformAuth, asyncHandler(controller.platformLogout));
+  router.get(
+    "/platform/me",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.platformMe),
+  );
+  router.get(
+    "/platform/companies",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.listCompanies),
+  );
+  router.post(
+    "/platform/companies",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.createCompany),
+  );
+  router.post(
+    "/platform/companies/:id/super-admin",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.createSuperAdmin),
+  );
+  return router;
 }

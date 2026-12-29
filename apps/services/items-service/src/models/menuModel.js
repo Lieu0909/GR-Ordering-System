@@ -1,17 +1,18 @@
 import { readQuery } from "../queries.js";
 
-export async function listCategories(db) {
-  const result = await db.query(await readQuery("list_categories.sql"));
+export async function listCategories(db, companyId) {
+  const result = await db.query(await readQuery("list_categories.sql"), [companyId]);
   return result.rows;
 }
 
-export async function getCategory(db, id) {
-  const result = await db.query(await readQuery("get_category.sql"), [id]);
+export async function getCategory(db, id, companyId) {
+  const result = await db.query(await readQuery("get_category.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function insertCategory(db, row) {
+export async function insertCategory(db, companyId, row) {
   const result = await db.query(await readQuery("insert_category.sql"), [
+    companyId,
     row.name,
     row.name_en,
     row.name_zh,
@@ -21,9 +22,10 @@ export async function insertCategory(db, row) {
   return result.rows[0];
 }
 
-export async function updateCategory(db, id, row) {
+export async function updateCategory(db, id, companyId, row) {
   const result = await db.query(await readQuery("update_category.sql"), [
     id,
+    companyId,
     row.name,
     row.name_en,
     row.name_zh,
@@ -33,28 +35,29 @@ export async function updateCategory(db, id, row) {
   return result.rows[0] ?? null;
 }
 
-export async function countItemsInCategory(db, categoryId) {
-  const result = await db.query(await readQuery("count_items_in_category.sql"), [categoryId]);
+export async function countItemsInCategory(db, categoryId, companyId) {
+  const result = await db.query(await readQuery("count_items_in_category.sql"), [categoryId, companyId]);
   return result.rows[0].count;
 }
 
-export async function deleteCategory(db, id) {
-  const result = await db.query(await readQuery("delete_category.sql"), [id]);
+export async function deleteCategory(db, id, companyId) {
+  const result = await db.query(await readQuery("delete_category.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function listItems(db) {
-  const result = await db.query(await readQuery("list_items.sql"));
+export async function listItems(db, companyId) {
+  const result = await db.query(await readQuery("list_items.sql"), [companyId]);
   return result.rows;
 }
 
-export async function getItem(db, id) {
-  const result = await db.query(await readQuery("get_item.sql"), [id]);
+export async function getItem(db, id, companyId) {
+  const result = await db.query(await readQuery("get_item.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function insertItem(db, row) {
+export async function insertItem(db, companyId, row) {
   const result = await db.query(await readQuery("insert_item.sql"), [
+    companyId,
     row.category_id,
     row.name,
     row.name_en,
@@ -72,9 +75,10 @@ export async function insertItem(db, row) {
   return result.rows[0];
 }
 
-export async function updateItem(db, id, row) {
+export async function updateItem(db, id, companyId, row) {
   const result = await db.query(await readQuery("update_item.sql"), [
     id,
+    companyId,
     row.category_id,
     row.name,
     row.name_en,
@@ -92,23 +96,24 @@ export async function updateItem(db, id, row) {
   return result.rows[0] ?? null;
 }
 
-export async function deleteItem(db, id) {
-  const result = await db.query(await readQuery("delete_item.sql"), [id]);
+export async function deleteItem(db, id, companyId) {
+  const result = await db.query(await readQuery("delete_item.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function listOptions(db) {
-  const result = await db.query(await readQuery("list_options.sql"));
+export async function listOptions(db, companyId) {
+  const result = await db.query(await readQuery("list_options.sql"), [companyId]);
   return result.rows;
 }
 
-export async function getOption(db, id) {
-  const result = await db.query(await readQuery("get_option.sql"), [id]);
+export async function getOption(db, id, companyId) {
+  const result = await db.query(await readQuery("get_option.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function insertOption(db, row) {
+export async function insertOption(db, companyId, row) {
   const result = await db.query(await readQuery("insert_option.sql"), [
+    companyId,
     row.name,
     row.name_en,
     row.name_zh,
@@ -117,9 +122,10 @@ export async function insertOption(db, row) {
   return result.rows[0];
 }
 
-export async function updateOption(db, id, row) {
+export async function updateOption(db, id, companyId, row) {
   const result = await db.query(await readQuery("update_option.sql"), [
     id,
+    companyId,
     row.name,
     row.name_en,
     row.name_zh,
@@ -128,29 +134,29 @@ export async function updateOption(db, id, row) {
   return result.rows[0] ?? null;
 }
 
-export async function deleteOption(db, id) {
-  const result = await db.query(await readQuery("delete_option.sql"), [id]);
+export async function deleteOption(db, id, companyId) {
+  const result = await db.query(await readQuery("delete_option.sql"), [id, companyId]);
   return result.rows[0] ?? null;
 }
 
-export async function listItemOptionLinks(db) {
-  const result = await db.query(await readQuery("list_item_option_links.sql"));
+export async function listItemOptionLinks(db, companyId) {
+  const result = await db.query(await readQuery("list_item_option_links.sql"), [companyId]);
   return result.rows;
 }
 
-export async function listOptionIdsForItem(db, itemId) {
-  const result = await db.query(await readQuery("list_option_ids_for_item.sql"), [itemId]);
+export async function listOptionIdsForItem(db, itemId, companyId) {
+  const result = await db.query(await readQuery("list_option_ids_for_item.sql"), [itemId, companyId]);
   return result.rows.map((row) => String(row.menu_option_id));
 }
 
-export async function replaceItemOptions(db, itemId, optionIds) {
-  await db.query(await readQuery("delete_item_options.sql"), [itemId]);
+export async function replaceItemOptions(db, itemId, companyId, optionIds) {
+  await db.query(await readQuery("delete_item_options.sql"), [itemId, companyId]);
   for (const optionId of optionIds) {
     await db.query(await readQuery("insert_item_option.sql"), [itemId, optionId]);
   }
 }
 
-export async function optionExists(db, id) {
-  const result = await db.query(await readQuery("option_exists.sql"), [id]);
+export async function optionExists(db, id, companyId) {
+  const result = await db.query(await readQuery("option_exists.sql"), [id, companyId]);
   return result.rowCount > 0;
 }

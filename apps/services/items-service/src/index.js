@@ -9,15 +9,15 @@ import { createMenuService } from "./services/menuService.js";
 import { createOrderService } from "./services/orderService.js";
 import { createSettingService } from "./services/settingService.js";
 
-export function createItemsRouter({ db, auditLogService }) {
+export function createItemsRouter({ db, auditLogService, middleware }) {
   const router = Router();
   const menuService = createMenuService(db, auditLogService);
   const orderService = createOrderService(db, auditLogService);
   const settingService = createSettingService(db, auditLogService);
 
-  router.use("/menu", createMenuRouter(createMenuController(menuService)));
-  router.use("/orders", createOrderRouter(createOrderController(orderService)));
-  router.use("/settings", createSettingRouter(createSettingController(settingService)));
+  router.use("/menu", createMenuRouter(createMenuController(menuService), middleware));
+  router.use("/orders", createOrderRouter(createOrderController(orderService), middleware));
+  router.use("/settings", createSettingRouter(createSettingController(settingService), middleware));
   return router;
 }
 

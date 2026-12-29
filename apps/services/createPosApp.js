@@ -1,4 +1,12 @@
 import { Router } from "express";
+import {
+  createAuthController,
+  createAuthMiddleware,
+  createAuthRouter,
+  createAuthService,
+  createPlatformRouter,
+  PERMISSIONS,
+} from "./auth-service/src/index.js";
 import { createItemsRouter } from "./items-service/src/index.js";
 import { createReportRouter, reportRegistry as defaultReportRegistry } from "./report-service/src/index.js";
 import { createAuditController } from "./utils-services/src/audit/auditController.js";
@@ -8,8 +16,17 @@ import { checkDatabase } from "./utils-services/src/db/pool.js";
 import { createApp } from "./utils-services/src/express/app.js";
 import { asyncHandler } from "./utils-services/src/express/middleware.js";
 
-export function createV1Router({ db, auditLogService, reportRegistry = defaultReportRegistry }) {
+export function createV1Router({
+  db,
+  auditLogService,
+  settings,
+  reportRegistry = defaultReportRegistry,
+}) {
   const v1 = Router();
+  const authService = createAuthService(db, settings || {}, auditLogService);
+  const middleware = createAuthMiddleware(authService);
+  const authController = createAuthController(authService);
+
   v1.get(
     "/health",
     asyncHandler(async (_req, res) => {
@@ -21,13 +38,28 @@ export function createV1Router({ db, auditLogService, reportRegistry = defaultRe
       });
     }),
   );
-  v1.use(createItemsRouter({ db, auditLogService }));
-  v1.use("/reports", createReportRouter({ db, auditLogService, reportRegistry }));
-  v1.use("/audit-logs", createAuditRouter(createAuditController(db)));
-  return v1;
+
+  v1.use(createAuthRouter(authController, middleware));
+  v1.use(createPlatformRouter(authController, middleware));
+
+  const shop = Router();
+  shop.use(middleware.attachShopAuth, middleware.requireShopAuth, middleware.requirePasswordChanged);
+  shop.use(createItemsRouter({ db, auditLogService, middleware }));
+  shop.use(
+    "/reports",
+    middleware.requirePermission(PERMISSIONS.MANAGE_REPORT),
+    createReportRouter({ db, auditLogService, reportRegistry }),
+  );
+  shop.use("/audit-logs", createAuditRouter(createAuditController(db)));
+  v1.use(shop);
+
+  v1.locals = v1.locals || {};
+  return { router: v1, authService };
 }
 
 export function createPosApp({ db, auditLogService, settings, reportRegistry = defaultReportRegistry }) {
-  const v1 = createV1Router({ db, auditLogService, reportRegistry });
-  return createApp({ db, auditLogService, settings, v1 });
+  const { router: v1, authService } = createV1Router({ db, auditLogService, settings, reportRegistry });
+  const app = createApp({ db, auditLogService, settings, v1 });
+  app.locals.authService = authService;
+  return app;
 }

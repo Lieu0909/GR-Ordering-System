@@ -74,9 +74,10 @@ export function requestMeta(req) {
     ? forwarded[0]
     : String(forwarded || req.ip || req.socket?.remoteAddress || "").split(",")[0].trim() || null;
   return {
-    actor: "staff",
+    actor: req.auth?.actor || req.platformAuth?.actor || "anonymous",
     ipAddress,
     userAgent: req.get?.("user-agent") || req.headers["user-agent"] || null,
+    companyId: req.auth?.companyId || null,
   };
 }
 

@@ -11,8 +11,13 @@
     "setting": "设置",
     "settingGeneral": "常规",
     "settingPreOrder": "预订单",
+    "settingProfile": "个人资料",
+    "settingEmployees": "员工",
+    "dashboard": "仪表板",
+    "groupDashboard": "仪表板",
     "groupPreOrder": "预订单",
-    "groupSetting": "设置"
+    "groupSetting": "设置",
+    "groupReport": "报表"
   },
   "header": {
     "search": "搜索订单或菜品",
@@ -25,7 +30,8 @@
     "collapseMenu": "收起导航",
     "expandMenu": "展开导航",
     "openCart": "打开购物车",
-    "closeCart": "关闭购物车"
+    "closeCart": "关闭购物车",
+    "logout": "退出登录"
   },
   "home": {
     "heading": "今日柜台",
@@ -193,7 +199,62 @@
     "selfPayment": "自行确认付款",
     "enabled": "启用",
     "disabled": "关闭",
-    "saved": "设置已保存"
+    "saved": "设置已保存",
+    "profileTitle": "设置 · 个人资料",
+    "employeesTitle": "设置 · 员工",
+    "name": "姓名",
+    "profilePic": "头像",
+    "saveProfile": "保存资料"
+  },
+  "auth": {
+    "loginTitle": "店铺登录",
+    "loginHint": "请使用 GR POS 管理系统提供的公司代码、员工编号和密码登录。",
+    "companyCode": "公司代码",
+    "employeeId": "员工编号",
+    "password": "密码",
+    "signIn": "登录",
+    "changeTitle": "修改密码",
+    "changeHint": "使用店铺前请先设置新密码。",
+    "currentPassword": "当前密码",
+    "newPassword": "新密码",
+    "confirmPassword": "确认密码",
+    "changePassword": "修改密码",
+    "mismatch": "新密码与确认密码不一致。",
+    "noSignup": "账户由 GR POS 管理系统创建，不提供公开注册。"
+  },
+  "employees": {
+    "add": "新增员工",
+    "group": "组别",
+    "status": "状态",
+    "created": "员工已创建",
+    "tempPassword": "临时密码",
+    "grantAdminEmployees": "授予 ADMIN 员工管理权限",
+    "empty": "暂无员工。"
+  },
+  "dashboard": {
+    "title": "仪表板",
+    "welcome": "欢迎，{name}",
+    "company": "公司 {code}"
+  },
+  "platform": {
+    "title": "GR POS 管理系统",
+    "loginTitle": "平台登录",
+    "username": "用户名",
+    "createCompany": "创建公司",
+    "companyName": "公司名称",
+    "logo": "标志链接",
+    "description": "简介",
+    "superAdminName": "超级管理员姓名",
+    "superAdminPic": "超级管理员头像",
+    "created": "公司已创建。请将以下凭据一次性交给店主。",
+    "companies": "公司列表",
+    "code": "代码",
+    "employees": "员工数",
+    "createSuperAdmin": "创建超级管理员",
+    "noCompanies": "暂无公司。"
+  },
+  "access": {
+    "denied": "您没有权限打开此页面。"
   },
   "status": {
     "PRE_ORDER": "预订单",

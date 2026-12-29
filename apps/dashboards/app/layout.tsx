@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { AuthGate } from "@/components/auth/AuthGate";
 import { AppProvider } from "@/context/AppContext";
-import { AppShell } from "@/components/layout/AppShell";
+import { AuthProvider } from "@/context/AuthContext";
 import { SHOP_NAME } from "@/constants";
 import { colorPalette, paletteCss } from "@/styles/colorPalette";
 import "@/styles/global.css";
@@ -30,9 +31,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ServiceWorkerRegister />
-        <AppProvider>
-          <AppShell>{children}</AppShell>
-        </AppProvider>
+        <AuthProvider>
+          <AppProvider>
+            <AuthGate>{children}</AuthGate>
+          </AppProvider>
+        </AuthProvider>
       </body>
     </html>
   );

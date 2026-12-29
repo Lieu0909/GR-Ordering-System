@@ -18,6 +18,7 @@ await migrate(db);
 
 const auditLogService = createAuditLogService(db);
 const app = createPosApp({ db, auditLogService, settings });
+await app.locals.authService.ensurePlatformAdmin();
 
 const server = app.listen(settings.port, "0.0.0.0", () => {
   console.log(`gr-ordering api listening on ${settings.port}`);

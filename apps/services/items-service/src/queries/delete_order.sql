@@ -1,4 +1,4 @@
 DELETE FROM pre_orders
-WHERE id = $1
+WHERE id = $1 AND company_id = $2
 RETURNING id, receipt_id, pickup_at, sum_total, user_pay, change_amount,
           payment_status, status, remarks, created_at, updated_at

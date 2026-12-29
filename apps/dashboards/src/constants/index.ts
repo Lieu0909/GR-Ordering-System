@@ -40,8 +40,21 @@ export const STORAGE_KEYS = {
   sidebarCollapsed: "gr.sidebarCollapsed",
 } as const;
 
+export const PERMISSIONS = {
+  MANAGE_PROFILE: "MANAGE_PROFILE",
+  MANAGE_REPORT: "MANAGE_REPORT",
+  MANAGE_GENERAL_SETTING: "MANAGE_GENERAL_SETTING",
+  MANAGE_EMPLOYEES: "MANAGE_EMPLOYEES",
+  MANAGE_MENU: "MANAGE_MENU",
+  MANAGE_LISTING: "MANAGE_LISTING",
+  MANAGE_ORDER_FORM: "MANAGE_ORDER_FORM",
+} as const;
+
 export const ROUTES = {
   home: "/",
+  login: "/login",
+  changePassword: "/change-password",
+  dashboard: "/dashboard",
   preOrder: "/pre-order",
   preOrderNew: "/pre-order/new",
   report: "/pre-order/report",
@@ -49,25 +62,40 @@ export const ROUTES = {
   setting: "/setting",
   settingGeneral: "/setting/general",
   settingPreOrder: "/setting/pre-order",
+  settingProfile: "/setting/profile",
+  settingEmployees: "/setting/employees",
+  platform: "/platform",
+  platformLogin: "/platform/login",
 } as const;
 
 export const NAV_GROUPS = [
   {
+    id: "dashboard",
+    labelKey: "nav.groupDashboard",
+    items: [{ href: ROUTES.dashboard, labelKey: "nav.dashboard", icon: "dashboard", permission: null }],
+  },
+  {
     id: "preOrder",
     labelKey: "nav.groupPreOrder",
     items: [
-      { href: ROUTES.preOrderNew, labelKey: "nav.orderForm", icon: "pos" },
-      { href: ROUTES.preOrder, labelKey: "nav.orderListing", icon: "list" },
-      { href: ROUTES.report, labelKey: "nav.report", icon: "report" },
-      { href: ROUTES.menu, labelKey: "nav.menu", icon: "menu" },
+      { href: ROUTES.preOrderNew, labelKey: "nav.orderForm", icon: "pos", permission: PERMISSIONS.MANAGE_ORDER_FORM },
+      { href: ROUTES.preOrder, labelKey: "nav.orderListing", icon: "list", permission: PERMISSIONS.MANAGE_LISTING },
+      { href: ROUTES.menu, labelKey: "nav.menu", icon: "menu", permission: PERMISSIONS.MANAGE_MENU },
     ],
+  },
+  {
+    id: "report",
+    labelKey: "nav.groupReport",
+    items: [{ href: ROUTES.report, labelKey: "nav.report", icon: "report", permission: PERMISSIONS.MANAGE_REPORT }],
   },
   {
     id: "setting",
     labelKey: "nav.groupSetting",
     items: [
-      { href: ROUTES.settingGeneral, labelKey: "nav.settingGeneral", icon: "settings" },
-      { href: ROUTES.settingPreOrder, labelKey: "nav.settingPreOrder", icon: "sliders" },
+      { href: ROUTES.settingProfile, labelKey: "nav.settingProfile", icon: "settings", permission: PERMISSIONS.MANAGE_PROFILE },
+      { href: ROUTES.settingGeneral, labelKey: "nav.settingGeneral", icon: "settings", permission: PERMISSIONS.MANAGE_GENERAL_SETTING },
+      { href: ROUTES.settingPreOrder, labelKey: "nav.settingPreOrder", icon: "sliders", permission: PERMISSIONS.MANAGE_GENERAL_SETTING },
+      { href: ROUTES.settingEmployees, labelKey: "nav.settingEmployees", icon: "list", permission: PERMISSIONS.MANAGE_EMPLOYEES },
     ],
   },
 ] as const;

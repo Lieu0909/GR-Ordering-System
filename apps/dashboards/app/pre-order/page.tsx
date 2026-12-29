@@ -1,10 +1,13 @@
 import { Suspense } from "react";
+import { RequirePermission } from "@/components/auth/RequirePermission";
 import { OrderListingPage } from "@/components/listing/OrderListingPage";
 
-export default function PreOrderPage() {
+export default function PreOrderListingPage() {
   return (
-    <Suspense>
-      <OrderListingPage />
-    </Suspense>
+    <RequirePermission permission="MANAGE_LISTING">
+      <Suspense>
+        <OrderListingPage />
+      </Suspense>
+    </RequirePermission>
   );
 }

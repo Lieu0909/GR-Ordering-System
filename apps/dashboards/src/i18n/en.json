@@ -11,8 +11,13 @@
     "setting": "Setting",
     "settingGeneral": "General",
     "settingPreOrder": "Pre-Order",
+    "settingProfile": "Profile",
+    "settingEmployees": "Employees",
+    "dashboard": "Dashboard",
+    "groupDashboard": "Dashboard",
     "groupPreOrder": "Pre-Order",
-    "groupSetting": "Setting"
+    "groupSetting": "Setting",
+    "groupReport": "Report"
   },
   "header": {
     "search": "Search orders or dishes",
@@ -25,7 +30,8 @@
     "collapseMenu": "Collapse navigation",
     "expandMenu": "Expand navigation",
     "openCart": "Open cart",
-    "closeCart": "Close cart"
+    "closeCart": "Close cart",
+    "logout": "Log out"
   },
   "home": {
     "heading": "Today at the counter",
@@ -193,7 +199,62 @@
     "selfPayment": "Self Payment Confirm",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "saved": "Settings saved"
+    "saved": "Settings saved",
+    "profileTitle": "Setting · Profile",
+    "employeesTitle": "Setting · Employees",
+    "name": "Name",
+    "profilePic": "Profile picture",
+    "saveProfile": "Save profile"
+  },
+  "auth": {
+    "loginTitle": "Shop login",
+    "loginHint": "Sign in with the company code, employee ID, and password from GR POS Management.",
+    "companyCode": "Company code",
+    "employeeId": "Employee ID",
+    "password": "Password",
+    "signIn": "Sign in",
+    "changeTitle": "Change password",
+    "changeHint": "Set a new password before using the shop.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "changePassword": "Change password",
+    "mismatch": "New password and confirmation do not match.",
+    "noSignup": "Accounts are created by GR POS Management. There is no public sign up."
+  },
+  "employees": {
+    "add": "Add employee",
+    "group": "Group",
+    "status": "Status",
+    "created": "Employee created",
+    "tempPassword": "Temporary password",
+    "grantAdminEmployees": "Grant MANAGE_EMPLOYEES to ADMIN",
+    "empty": "No employees yet."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, {name}",
+    "company": "Company {code}"
+  },
+  "platform": {
+    "title": "GR POS Management System",
+    "loginTitle": "Platform login",
+    "username": "Username",
+    "createCompany": "Create company",
+    "companyName": "Company name",
+    "logo": "Logo URL",
+    "description": "Description",
+    "superAdminName": "Super Admin name",
+    "superAdminPic": "Super Admin profile picture",
+    "created": "Company created. Give the owner these credentials once.",
+    "companies": "Companies",
+    "code": "Code",
+    "employees": "Employees",
+    "createSuperAdmin": "Create Super Admin",
+    "noCompanies": "No companies yet."
+  },
+  "access": {
+    "denied": "You do not have permission to open this page."
   },
   "status": {
     "PRE_ORDER": "Pre-Order",

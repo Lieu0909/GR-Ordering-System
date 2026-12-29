@@ -100,6 +100,15 @@ async function buildFilters(params) {
   const filters = [];
   const values = [];
 
+  if (!params.company_id) {
+    const error = new Error("Company scope is required");
+    error.status = 401;
+    error.detail = "Authentication required";
+    throw error;
+  }
+  values.push(params.company_id);
+  filters.push(`o.company_id = $${values.length}`);
+
   if (params.category_id) {
     if (!/^\d+$/.test(String(params.category_id))) {
       const error = new Error("Invalid category id");
@@ -165,9 +174,9 @@ async function buildFilters(params) {
   };
 }
 
-async function loadItems(db, orderIds) {
+async function loadItems(db, orderIds, companyId) {
   if (!orderIds.length) return new Map();
-  const result = await db.query(await readQuery("list_report_order_items.sql"), [orderIds]);
+  const result = await db.query(await readQuery("list_report_order_items.sql"), [orderIds, companyId]);
   const grouped = new Map();
   for (const row of result.rows) {
     const key = String(row.pre_order_id);
@@ -304,6 +313,7 @@ export async function run(db, params = {}) {
   const itemsByOrder = await loadItems(
     db,
     rowsResult.rows.map((row) => row.id),
+    params.company_id,
   );
 
   return {

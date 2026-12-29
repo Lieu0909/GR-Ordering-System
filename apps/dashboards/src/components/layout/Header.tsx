@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useHealth } from "@/hooks/useHealth";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
+import { PERMISSIONS } from "@/constants";
+import { useRouter } from "next/navigation";
 import { SearchField } from "@/components/common/SearchField";
 
 type Props = {
@@ -14,6 +17,9 @@ type Props = {
 
 export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
   const { translate, theme, locale, saveSettings } = useApp();
+  const { logout, hasPermission, user } = useAuth();
+  const router = useRouter();
+  const canManageSettings = hasPermission(PERMISSIONS.MANAGE_GENERAL_SETTING);
   const health = useHealth();
   const [isMobile, setIsMobile] = useState(false);
 
@@ -44,19 +50,33 @@ export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
         <span className={`health-pill ${health.data ? "is-ok" : "is-down"}`}>
           {health.data ? translate("header.healthOk") : translate("header.healthDown")}
         </span>
+        {canManageSettings ? (
+          <>
+            <button
+              className="chip-btn"
+              type="button"
+              onClick={() => void saveSettings({ theme: theme === "light" ? "dark" : "light" }).catch(() => undefined)}
+            >
+              {theme === "light" ? translate("header.themeDark") : translate("header.themeLight")}
+            </button>
+            <button
+              className="chip-btn"
+              type="button"
+              onClick={() => void saveSettings({ language: locale === "zh" ? "en" : "zh" }).catch(() => undefined)}
+            >
+              {locale === "zh" ? "EN" : "中文"}
+            </button>
+          </>
+        ) : null}
+        {user ? <span className="health-pill is-ok">{user.name}</span> : null}
         <button
           className="chip-btn"
           type="button"
-          onClick={() => void saveSettings({ theme: theme === "light" ? "dark" : "light" }).catch(() => undefined)}
+          onClick={() => {
+            void logout().then(() => router.replace("/login"));
+          }}
         >
-          {theme === "light" ? translate("header.themeDark") : translate("header.themeLight")}
-        </button>
-        <button
-          className="chip-btn"
-          type="button"
-          onClick={() => void saveSettings({ language: locale === "zh" ? "en" : "zh" }).catch(() => undefined)}
-        >
-          {locale === "zh" ? "EN" : "中文"}
+          {translate("header.logout")}
         </button>
       </div>
     </header>

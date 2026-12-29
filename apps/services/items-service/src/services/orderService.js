@@ -28,10 +28,11 @@ function formatReceiptId(sequence, pickupAt) {
   return `${RECEIPT_PREFIX}${sequence}-${compactShopDate(pickupAt)}`;
 }
 
-async function loadOrdersWithItems(db, rows) {
+async function loadOrdersWithItems(db, rows, companyId) {
   const items = await orderModel.listOrderItems(
     db,
     rows.map((row) => row.id),
+    companyId,
   );
   const grouped = new Map();
   for (const item of items) {
@@ -43,14 +44,14 @@ async function loadOrdersWithItems(db, rows) {
   return rows.map((row) => serializeOrder(row, grouped.get(String(row.id)) ?? []));
 }
 
-async function buildLines(db, items) {
+async function buildLines(db, items, companyId) {
   if (!Array.isArray(items) || items.length === 0) {
     throw httpError(400, "Add at least one dish before saving");
   }
   const lines = [];
   for (const item of items) {
     const menuItemId = parseId(item.menu_item_id, "menu item id");
-    const menuItem = await orderModel.getMenuItemForOrder(db, menuItemId);
+    const menuItem = await orderModel.getMenuItemForOrder(db, menuItemId, companyId);
     if (!menuItem) {
       throw httpError(400, `Menu item ${menuItemId} was not found`);
     }
@@ -124,11 +125,11 @@ export function createOrderService(db, auditLogService) {
   }
 
   return {
-    async list(query) {
+    async list(companyId, query) {
       const page = clampPage(query.page);
       const pageSize = clampPageSize(query.page_size);
-      const filters = [];
-      const values = [];
+      const filters = ["o.company_id = $1"];
+      const values = [companyId];
       const status = optionalText(query.status);
       const includeArchived = query.include_archived === true || query.include_archived === "true" || status === "ARCHIVED";
 
@@ -161,20 +162,20 @@ export function createOrderService(db, auditLogService) {
         page,
         page_size: pageSize,
         total,
-        rows: await loadOrdersWithItems(db, rows),
+        rows: await loadOrdersWithItems(db, rows, companyId),
       };
     },
 
-    async get(id) {
+    async get(companyId, id) {
       const orderId = parseId(id, "order id");
-      const row = await orderModel.getOrder(db, orderId);
+      const row = await orderModel.getOrder(db, orderId, companyId);
       if (!row) throw httpError(404, "Order not found");
-      const [serialized] = await loadOrdersWithItems(db, [row]);
+      const [serialized] = await loadOrdersWithItems(db, [row], companyId);
       return serialized;
     },
 
-    async peekNextReceipt(pickupDate) {
-      const nextValue = (await orderModel.peekReceiptSequence(db, RECEIPT_SEQUENCE_NAME)) ?? RECEIPT_SEQUENCE_START;
+    async peekNextReceipt(companyId, pickupDate) {
+      const nextValue = (await orderModel.peekReceiptSequence(db, RECEIPT_SEQUENCE_NAME, companyId)) ?? RECEIPT_SEQUENCE_START;
       const date = optionalText(pickupDate) || shopDate();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw httpError(400, "Invalid pickup date");
@@ -182,32 +183,32 @@ export function createOrderService(db, auditLogService) {
       return { receipt_id: `${RECEIPT_PREFIX}${nextValue}-${date.replaceAll("-", "")}` };
     },
 
-    async create(body, meta) {
+    async create(companyId, body, meta) {
       const created = await withTransaction(db, async (client) => {
         const pickupAt = parsePickupAt(body.pickup_at);
-        const mode = await orderModel.getReceiptIdMode(client);
+        const mode = await orderModel.getReceiptIdMode(client, companyId);
         let receiptId = optionalText(body.receipt_id);
         if (mode === "AUTO" && !receiptId) {
-          const sequence = await orderModel.lockReceiptSequence(client, RECEIPT_SEQUENCE_NAME);
+          const sequence = await orderModel.lockReceiptSequence(client, RECEIPT_SEQUENCE_NAME, companyId);
           const nextValue = Number(sequence?.next_value ?? RECEIPT_SEQUENCE_START);
           receiptId = formatReceiptId(nextValue, pickupAt);
-          await orderModel.bumpReceiptSequence(client, RECEIPT_SEQUENCE_NAME, nextValue + 1);
+          await orderModel.bumpReceiptSequence(client, RECEIPT_SEQUENCE_NAME, companyId, nextValue + 1);
         } else if (!receiptId) {
           throw httpError(400, "Receipt ID is required");
         } else if (mode === "AUTO") {
-          const sequence = await orderModel.lockReceiptSequence(client, RECEIPT_SEQUENCE_NAME);
+          const sequence = await orderModel.lockReceiptSequence(client, RECEIPT_SEQUENCE_NAME, companyId);
           const nextValue = Number(sequence?.next_value ?? RECEIPT_SEQUENCE_START);
           const expected = formatReceiptId(nextValue, pickupAt);
           if (receiptId === expected) {
-            await orderModel.bumpReceiptSequence(client, RECEIPT_SEQUENCE_NAME, nextValue + 1);
+            await orderModel.bumpReceiptSequence(client, RECEIPT_SEQUENCE_NAME, companyId, nextValue + 1);
           }
         }
 
-        if (await orderModel.findOrderByReceipt(client, receiptId)) {
+        if (await orderModel.findOrderByReceipt(client, receiptId, companyId)) {
           throw httpError(409, "Receipt ID is already used");
         }
 
-        const lines = await buildLines(client, body.items);
+        const lines = await buildLines(client, body.items, companyId);
         const sumTotal = roundMoney(lines.reduce((total, line) => total + line.line_total, 0));
         const userPay = parseMoney(body.user_pay, "user_pay", { allowNull: true });
         const status = optionalText(body.status) || "PRE_ORDER";
@@ -216,7 +217,7 @@ export function createOrderService(db, auditLogService) {
         assertPayment(paymentStatus);
         const payment = paymentFields(userPay, sumTotal, paymentStatus);
 
-        const order = await orderModel.insertOrder(client, {
+        const order = await orderModel.insertOrder(client, companyId, {
           receipt_id: receiptId,
           pickup_at: pickupAt,
           sum_total: sumTotal,
@@ -225,29 +226,29 @@ export function createOrderService(db, auditLogService) {
           status,
           remarks: optionalText(body.remarks),
         });
-        const items = await orderModel.replaceOrderItems(client, order.id, lines);
+        const items = await orderModel.replaceOrderItems(client, order.id, companyId, lines);
         return serializeOrder(order, items);
       });
       await audit(meta, "CREATE", created.id, null, created);
       return created;
     },
 
-    async update(id, body, meta) {
+    async update(companyId, id, body, meta) {
       const orderId = parseId(id, "order id");
       const updated = await withTransaction(db, async (client) => {
-        const current = await orderModel.getOrder(client, orderId);
+        const current = await orderModel.getOrder(client, orderId, companyId);
         if (!current) throw httpError(404, "Order not found");
-        const currentItems = await orderModel.listOrderItems(client, [orderId]);
+        const currentItems = await orderModel.listOrderItems(client, [orderId], companyId);
         const before = serializeOrder(current, currentItems);
 
         const pickupAt = body.pickup_at === undefined ? current.pickup_at : parsePickupAt(body.pickup_at);
         const receiptId = body.receipt_id === undefined ? current.receipt_id : optionalText(body.receipt_id);
         if (!receiptId) throw httpError(400, "Receipt ID is required");
-        if (await orderModel.findOrderByReceipt(client, receiptId, orderId)) {
+        if (await orderModel.findOrderByReceipt(client, receiptId, companyId, orderId)) {
           throw httpError(409, "Receipt ID is already used");
         }
 
-        const lines = body.items === undefined ? null : await buildLines(client, body.items);
+        const lines = body.items === undefined ? null : await buildLines(client, body.items, companyId);
         const existingSerialized = currentItems.map((item) => ({
           line_total: Number(item.line_total),
         }));
@@ -262,7 +263,7 @@ export function createOrderService(db, auditLogService) {
         assertPayment(paymentStatus);
         const payment = paymentFields(userPay, sumTotal, paymentStatus);
 
-        const order = await orderModel.updateOrder(client, orderId, {
+        const order = await orderModel.updateOrder(client, orderId, companyId, {
           receipt_id: receiptId,
           pickup_at: pickupAt,
           sum_total: sumTotal,
@@ -271,47 +272,47 @@ export function createOrderService(db, auditLogService) {
           status,
           remarks: body.remarks === undefined ? current.remarks : optionalText(body.remarks),
         });
-        const items = lines ? await orderModel.replaceOrderItems(client, orderId, lines) : currentItems;
+        const items = lines ? await orderModel.replaceOrderItems(client, orderId, companyId, lines) : currentItems;
         return { before, after: serializeOrder(order, items), existingSerialized };
       });
       await audit(meta, "UPDATE", orderId, updated.before, updated.after);
       return updated.after;
     },
 
-    async changeStatus(id, status, meta) {
+    async changeStatus(companyId, id, status, meta) {
       const orderId = parseId(id, "order id");
       assertStatus(status);
-      const current = await orderModel.getOrder(db, orderId);
+      const current = await orderModel.getOrder(db, orderId, companyId);
       if (!current) throw httpError(404, "Order not found");
-      const items = await orderModel.listOrderItems(db, [orderId]);
+      const items = await orderModel.listOrderItems(db, [orderId], companyId);
       const before = serializeOrder(current, items);
-      const row = await orderModel.updateOrderStatus(db, orderId, status);
+      const row = await orderModel.updateOrderStatus(db, orderId, companyId, status);
       const after = serializeOrder(row, items);
       await audit(meta, "STATUS_CHANGE", orderId, before, after);
       return after;
     },
 
-    async changePayment(id, paymentStatus, meta) {
+    async changePayment(companyId, id, paymentStatus, meta) {
       const orderId = parseId(id, "order id");
       assertPayment(paymentStatus);
-      const current = await orderModel.getOrder(db, orderId);
+      const current = await orderModel.getOrder(db, orderId, companyId);
       if (!current) throw httpError(404, "Order not found");
-      const items = await orderModel.listOrderItems(db, [orderId]);
+      const items = await orderModel.listOrderItems(db, [orderId], companyId);
       const before = serializeOrder(current, items);
       assertUserPay(current.user_pay === null ? null : Number(current.user_pay), Number(current.sum_total), paymentStatus);
-      const row = await orderModel.updateOrderPayment(db, orderId, paymentStatus);
+      const row = await orderModel.updateOrderPayment(db, orderId, companyId, paymentStatus);
       const after = serializeOrder(row, items);
       await audit(meta, "PAYMENT_CHANGE", orderId, before, after);
       return after;
     },
 
-    async remove(id, meta) {
+    async remove(companyId, id, meta) {
       const orderId = parseId(id, "order id");
-      const current = await orderModel.getOrder(db, orderId);
+      const current = await orderModel.getOrder(db, orderId, companyId);
       if (!current) throw httpError(404, "Order not found");
-      const items = await orderModel.listOrderItems(db, [orderId]);
+      const items = await orderModel.listOrderItems(db, [orderId], companyId);
       const before = serializeOrder(current, items);
-      await orderModel.deleteOrder(db, orderId);
+      await orderModel.deleteOrder(db, orderId, companyId);
       await audit(meta, "DELETE", orderId, before, null);
       return { ok: true };
     },

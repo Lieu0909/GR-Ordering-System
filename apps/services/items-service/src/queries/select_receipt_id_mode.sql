@@ -1,1 +1,1 @@
-SELECT receipt_id_mode FROM app_settings WHERE id = 1
+SELECT receipt_id_mode FROM app_settings WHERE company_id = $1
