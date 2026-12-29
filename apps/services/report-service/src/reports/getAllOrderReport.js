@@ -65,6 +65,7 @@ function serializeItem(row) {
     line_total: asMoney(row.line_total),
     selected_options: options,
     remarks: row.remarks || "",
+    weight_kg: row.weight_kg === null || row.weight_kg === undefined ? null : Number(row.weight_kg),
   };
 }
 
@@ -75,6 +76,7 @@ function toReportRow(order, items) {
     quantity: item.quantity,
     options: item.selected_options,
     remarks: item.remarks,
+    weight_kg: item.weight_kg,
   }));
   return {
     id: String(order.id),
@@ -187,21 +189,26 @@ async function loadMetrics(db, where, values) {
     values,
   );
   const totalsRow = totalsResult.rows[0] ?? { orders: 0, sum: 0, paid: 0, unpaid: 0 };
+  const items = foldItemMetrics(itemResult.rows);
+  const categoryWeights = new Map();
+  let weightTotal = 0;
+  for (const item of items) {
+    if (!item.weight_kg) continue;
+    weightTotal += item.weight_kg;
+    if (item.category_id) {
+      categoryWeights.set(item.category_id, (categoryWeights.get(item.category_id) ?? 0) + item.weight_kg);
+    }
+  }
   return {
     totals: {
       orders: Number(totalsRow.orders ?? 0),
       sum: asMoney(totalsRow.sum),
       paid: Number(totalsRow.paid ?? 0),
       unpaid: Number(totalsRow.unpaid ?? 0),
+      weight_kg: roundMetricWeight(weightTotal),
     },
     metrics: {
-      items: itemResult.rows.map((row) => ({
-        id: row.id,
-        name_en: row.name_en || "",
-        name_zh: row.name_zh || "",
-        category_id: row.category_id || "",
-        quantity: Number(row.quantity ?? 0),
-      })),
+      items,
       categories: categoryResult.rows
         .filter((row) => row.id)
         .map((row) => ({
@@ -209,9 +216,38 @@ async function loadMetrics(db, where, values) {
           name_en: row.name_en || "",
           name_zh: row.name_zh || "",
           quantity: Number(row.quantity ?? 0),
+          weight_kg: roundMetricWeight(categoryWeights.get(row.id) ?? 0),
         })),
     },
   };
+}
+
+function roundMetricWeight(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
+}
+
+function foldItemMetrics(rows) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const current = grouped.get(row.id) ?? {
+      id: row.id,
+      name_en: row.name_en || "",
+      name_zh: row.name_zh || "",
+      category_id: row.category_id || "",
+      quantity: 0,
+      weight_kg: 0,
+      weights: [],
+    };
+    const quantity = Number(row.quantity ?? 0);
+    current.quantity += quantity;
+    if (row.weight_kg !== null && row.weight_kg !== undefined) {
+      const weightKg = roundMetricWeight(row.weight_kg);
+      current.weights.push({ weight_kg: weightKg, quantity });
+      current.weight_kg = roundMetricWeight(current.weight_kg + weightKg * quantity);
+    }
+    grouped.set(row.id, current);
+  }
+  return [...grouped.values()];
 }
 
 export async function run(db, params = {}) {

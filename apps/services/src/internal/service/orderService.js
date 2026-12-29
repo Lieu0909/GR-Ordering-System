@@ -14,6 +14,8 @@ import {
   parsePositiveInt,
 } from "../../shared/http.js";
 import { clampPage, clampPageSize, pageOffset } from "../../shared/pagination.js";
+import { findWeightOption, parseWeightKg } from "../../shared/weight.js";
+import * as menuModel from "../model/menuModel.js";
 import { compactShopDate, parsePickupAt, shopDate } from "../../shared/timezone.js";
 import * as orderModel from "../model/orderModel.js";
 import { serializeOrder } from "../serialize.js";
@@ -53,7 +55,20 @@ async function buildLines(db, items) {
       throw httpError(400, `Menu item ${menuItemId} was not found`);
     }
     const quantity = parsePositiveInt(item.quantity, "quantity");
-    const unitPrice = Number(menuItem.price);
+    let unitPrice = Number(menuItem.price);
+    let weightKg = null;
+    if (menuItem.weights_enabled) {
+      weightKg = parseWeightKg(item.weight_kg, "weight_kg");
+      const options = await menuModel.listWeightsForItem(db, menuItem.id);
+      const match = findWeightOption(options, weightKg);
+      if (!match) {
+        throw httpError(400, `Weight ${weightKg}kg is not available for this item`);
+      }
+      unitPrice = Number(match.price);
+      weightKg = Number(match.weight_kg);
+    } else if (item.weight_kg !== undefined && item.weight_kg !== null && item.weight_kg !== "") {
+      throw httpError(400, "This item does not use weight options");
+    }
     const selected = Array.isArray(item.selected_options)
       ? item.selected_options.map((option) => String(option))
       : [];
@@ -68,15 +83,23 @@ async function buildLines(db, items) {
       line_total: roundMoney(unitPrice * quantity),
       selected_options: selected,
       remarks: optionalText(item.remarks),
+      weight_kg: weightKg,
     });
   }
   return lines;
 }
 
-function paymentFields(userPay, sumTotal) {
+export function assertUserPay(userPay, sumTotal, paymentStatus) {
   if (userPay !== null && userPay < sumTotal) {
     throw httpError(400, "User Pay cannot be less than Sum Total");
   }
+  if (paymentStatus === "PAID" && (userPay === null || userPay < sumTotal)) {
+    throw httpError(400, "User Pay cannot be less than Sum Total");
+  }
+}
+
+function paymentFields(userPay, sumTotal, paymentStatus) {
+  assertUserPay(userPay, sumTotal, paymentStatus);
   return {
     user_pay: userPay,
     change_amount: userPay === null ? null : roundMoney(userPay - sumTotal),
@@ -204,11 +227,11 @@ export function createOrderService(db, auditLogService) {
         const lines = await buildLines(client, body.items);
         const sumTotal = roundMoney(lines.reduce((total, line) => total + line.line_total, 0));
         const userPay = parseMoney(body.user_pay, "user_pay", { allowNull: true });
-        const payment = paymentFields(userPay, sumTotal);
         const status = optionalText(body.status) || "PRE_ORDER";
         const paymentStatus = optionalText(body.payment_status) || "UNPAID";
         assertStatus(status);
         assertPayment(paymentStatus);
+        const payment = paymentFields(userPay, sumTotal, paymentStatus);
 
         const order = await orderModel.insertOrder(client, {
           receipt_id: receiptId,
@@ -250,11 +273,11 @@ export function createOrderService(db, auditLogService) {
           : Number(current.sum_total);
         const userPay =
           body.user_pay === undefined ? (current.user_pay === null ? null : Number(current.user_pay)) : parseMoney(body.user_pay, "user_pay", { allowNull: true });
-        const payment = paymentFields(userPay, sumTotal);
         const status = body.status === undefined ? current.status : optionalText(body.status);
         const paymentStatus = body.payment_status === undefined ? current.payment_status : optionalText(body.payment_status);
         assertStatus(status);
         assertPayment(paymentStatus);
+        const payment = paymentFields(userPay, sumTotal, paymentStatus);
 
         const order = await orderModel.updateOrder(client, orderId, {
           receipt_id: receiptId,
@@ -292,6 +315,7 @@ export function createOrderService(db, auditLogService) {
       if (!current) throw httpError(404, "Order not found");
       const items = await orderModel.listOrderItems(db, [orderId]);
       const before = serializeOrder(current, items);
+      assertUserPay(current.user_pay === null ? null : Number(current.user_pay), Number(current.sum_total), paymentStatus);
       const row = await orderModel.updateOrderPayment(db, orderId, paymentStatus);
       const after = serializeOrder(row, items);
       await audit(meta, "PAYMENT_CHANGE", orderId, before, after);

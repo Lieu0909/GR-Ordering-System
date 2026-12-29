@@ -52,6 +52,7 @@
     "removeItem": "移除菜品",
     "modifiers": "可选要求",
     "itemRemarks": "单品备注",
+    "remarksAction": "备注",
     "remarks": "整单备注",
     "sumTotal": "合计",
     "userPay": "顾客付款",
@@ -62,7 +63,8 @@
     "noDishes": "没有符合搜索的菜品。",
     "emptyMenu": "暂无菜品。请先到预订菜单添加分类和菜品。",
     "manualReceipt": "请输入单据编号",
-    "autoReceipt": "自动生成"
+    "autoReceipt": "自动生成",
+    "chooseWeight": "选择重量"
   },
   "listing": {
     "title": "订单列表",
@@ -119,6 +121,12 @@
     "needNames": "请至少填写中文名称或英文名称。",
     "needPrice": "请输入有效价格。",
     "needCategory": "请选择分类。",
+    "enableWeights": "启用重量",
+    "weights": "重量",
+    "weightsOff": "关闭",
+    "weightKg": "重量（kg）",
+    "addWeight": "添加重量",
+    "needWeights": "请至少添加一个大于 0 的重量并填写价格。",
     "deleteCategoryWithItems": "此分类仍有 {count} 道菜。请先移动或删除这些菜品。"
   },
   "report": {
@@ -146,6 +154,9 @@
     "paidCount": "已付",
     "unpaidCount": "未付",
     "empty": "当前筛选没有报表数据。",
+    "exportFileStem": "预订单报表",
+    "exportDateRange": "日期范围",
+    "exportPage": "第 {page} / {pages} 页",
     "expandAll": "全部展开",
     "collapseAll": "全部收起",
     "itemCount": "{count} 项",
@@ -157,7 +168,8 @@
     "tomorrow": "明天",
     "thisWeek": "本周",
     "thisMonth": "本月",
-    "custom": "自定义"
+    "custom": "自定义",
+    "weightTotal": "总重量"
   },
   "common": {
     "retry": "重试"
@@ -200,7 +212,8 @@
     "duplicateTitle": "单据编号重复",
     "duplicateBody": "单据编号 {receipt} 已被使用，请更换后再保存。",
     "ok": "知道了",
-    "close": "关闭"
+    "close": "关闭",
+    "errorTitle": "无法保存"
   },
   "toast": {
     "saved": "订单已保存",
@@ -227,7 +240,6 @@
   },
   "pager": {
     "page": "第 {page} / {pages} 页",
-    "size": "每页",
     "prev": "上一页",
     "next": "下一页"
   }

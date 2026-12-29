@@ -39,11 +39,11 @@ export function ReportPage() {
   const [sortBy, setSortBy] = useState<ReportSortBy>("pickup");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pageSize = DEFAULT_PAGE_SIZE;
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [totals, setTotals] = useState<ReportTotals>({ orders: 0, sum: 0, paid: 0, unpaid: 0 });
+  const [totals, setTotals] = useState<ReportTotals>({ orders: 0, sum: 0, paid: 0, unpaid: 0, weight_kg: 0 });
   const [itemMetrics, setItemMetrics] = useState<ReportMetric[]>([]);
   const [categoryMetrics, setCategoryMetrics] = useState<ReportMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function ReportPage() {
       source.map((row) => {
         const lines = (row.items ?? []).map((line) => {
           const menuItem = items.find((item) => item.id === (line as { menu_item_id?: string }).menu_item_id);
-          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string };
+          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string; weight_kg?: number | null };
           return {
             name: menuItem
               ? getDisplayName(menuItem, locale)
@@ -90,6 +90,7 @@ export function ReportPage() {
               return option ? getDisplayName(option, locale) : optionName;
             }),
             remarks: named.remarks ?? "",
+            weight_kg: named.weight_kg ?? null,
           };
         });
         return { ...row, items: lines, order: formatOrderExport(lines) };
@@ -117,7 +118,7 @@ export function ReportPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, pageSize, query]);
+  }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, query]);
 
   const summaryGroups: SummaryCategory[] = useMemo(() => {
     const grouped = categoryMetrics.map((category) => ({
@@ -125,6 +126,7 @@ export function ReportPage() {
       name_en: category.name_en,
       name_zh: category.name_zh,
       quantity: category.quantity,
+      weight_kg: category.weight_kg ?? 0,
       items: itemMetrics
         .filter((item) => item.category_id === category.id)
         .map((item) => ({
@@ -132,6 +134,8 @@ export function ReportPage() {
           name_en: item.name_en,
           name_zh: item.name_zh,
           quantity: item.quantity,
+          weight_kg: item.weight_kg ?? 0,
+          weights: item.weights ?? [],
         })),
     }));
     const uncategorized = itemMetrics.filter((item) => !item.category_id);
@@ -141,11 +145,14 @@ export function ReportPage() {
         name_en: "Other",
         name_zh: "其他",
         quantity: uncategorized.reduce((sum, item) => sum + item.quantity, 0),
+        weight_kg: uncategorized.reduce((sum, item) => sum + (item.weight_kg ?? 0), 0),
         items: uncategorized.map((item) => ({
           id: item.id,
           name_en: item.name_en,
           name_zh: item.name_zh,
           quantity: item.quantity,
+          weight_kg: item.weight_kg ?? 0,
+          weights: item.weights ?? [],
         })),
       });
     }
@@ -171,10 +178,15 @@ export function ReportPage() {
 
   async function exportRows(kind: "excel" | "pdf") {
     try {
-      const result = await exportReport({ ...filters, page: 1, page_size: 50 });
+      const result = await exportReport({ ...filters, page: 1, page_size: DEFAULT_PAGE_SIZE });
       const exported = localizeRows(result.rows);
-      if (kind === "excel") downloadExcel(exported);
-      else downloadPdf(exported);
+      const exportOptions = {
+        locale,
+        fromDateTime,
+        toDateTime,
+      };
+      if (kind === "excel") await downloadExcel(exported, exportOptions);
+      else await downloadPdf(exported, exportOptions);
     } catch (err) {
       setNotice({ tone: "error", message: err instanceof Error ? err.message : "Export failed" });
     }
@@ -186,7 +198,7 @@ export function ReportPage() {
 
   return (
     <PageBody>
-      <section className="panel">
+      <section className={`panel listing-panel ${!error && rows.length === 0 ? "is-empty" : ""}`}>
         <div className="page-heading">
           <PageTitle>{translate("report.title")}</PageTitle>
           <div className="heading-actions">
@@ -362,15 +374,14 @@ export function ReportPage() {
           ))}
         </div>
         {!error && rows.length === 0 ? <div className="empty-state">{translate("report.empty")}</div> : null}
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
+        <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
       </section>
-      <ReportSummaryModal open={summaryOpen} groups={summaryGroups} onClose={() => setSummaryOpen(false)} />
+      <ReportSummaryModal
+        open={summaryOpen}
+        groups={summaryGroups}
+        weightTotal={totals.weight_kg ?? 0}
+        onClose={() => setSummaryOpen(false)}
+      />
     </PageBody>
   );
 }

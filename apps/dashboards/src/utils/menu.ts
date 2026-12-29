@@ -50,6 +50,12 @@ export function hydrateMenuItem(item: MenuItem, fallbackOptionIds: string[] = []
     image: item.image || "soy-chicken",
     image_url: imageUrl,
     option_ids: item.option_ids ?? fallbackOptionIds,
+    weights_enabled: Boolean(item.weights_enabled),
+    weight_options: (item.weight_options ?? []).map((option) => ({
+      ...option,
+      weight_kg: Number(option.weight_kg),
+      price: Number(option.price),
+    })),
   };
 }
 

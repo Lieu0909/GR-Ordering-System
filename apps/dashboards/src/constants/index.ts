@@ -3,7 +3,6 @@ export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;
-export const PAGE_SIZE_OPTIONS = [20, 50] as const;
 
 export const RECEIPT_PREFIX = "O";
 export const RECEIPT_SEQUENCE_START = 100000;

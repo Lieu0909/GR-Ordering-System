@@ -26,7 +26,7 @@
 - **Status Actions:** Set order status to `Pre-Order`, `Taken`, `Cancelled`, or `Archived`
 - **CRUD Actions:** Create new order, Edit existing order, Delete order (via `CommonConfirmationModal`)
 - **Search:** Search function across orders (Receipt ID, items, remarks, etc.)
-- **Pagination:** Default **20** records per page, max **50** per page. Pagination controls sit on the **right end** of the table.
+- **Pagination:** Always **20** records per page. The Per page dropdown is removed. Pagination controls sit on the **right end** of the table, directly under a populated table. Empty listing messages are centered in the available content area; populated lists keep a compact layout.
 - **Layout:** Listing cells, cards, filters, and the tabs area use at least `p-3` padding. The Status column has a minimum width so status values stay on one line.
 
 ### 2.2 Order Form Page (`/pre-order/new` & `/pre-order/:id/edit`)
@@ -43,13 +43,16 @@
   - Existing browser orders that still have legacy `pickup_date` + `pickup_time` are migrated to `pickup_at` on load.
 - **Order Items (Multiple Items & Quantity):**
   - Support adding multiple line items per order (e.g., `Order 1: Chicken`, quantity, unit price)
+  - Adding a weight-enabled dish asks which weight to choose. The same dish with different weights is a separate cart line and shows the weight next to the name. The dish card shows the weight price range. The server prices the line from the stored weight option and rejects a weight that does not belong to that item.
   - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from the item's Optional Requests (e.g., `Need Onion`, `No Onion`, `Less soy sauce`)
   - **Remarks:** Free-text note per order/item
 - **Payment Calculation:**
   - Order Summary header, item rows, remarks, sum, payment, change, save, and cancel use compact icons.
+  - Receipt ID sits on the left and Pick Up Date & Time on the right in one row. They stack only on narrow mobile screens. Both values stay fully visible, and the DateTimePicker popover is not clipped.
+  - Each cart item shows the uploaded picture on the left (existing dish visual as fallback), the name, dustbin icon, `$Price * quantity`, and quantity stepper. The bottom line shows selected optional requests on the left as `- Less Spicy, More Herbs` in Hermès orange, with a visible orange **Remarks** (`备注`) button on the right. Both open the optional-request chips and item remark editor.
+  - The items area is tall enough to show at least two full items on a typical laptop screen (for example 1366×768). Header, footer, and the order-level Remarks field are compact to make that room.
   - `Sum Total`: Auto-calculated from all items × quantities (e.g., `25`)
-  - `User Pay`: Numeric input (e.g., `50`)
-  - `Pay Back to User`: Auto-calculated change (`User Pay - Sum Total`, e.g., `25`)
+  - `User Pay`: Numeric input (e.g., `50`). Empty User Pay is allowed for unpaid orders. A non-empty amount below Sum Total is rejected on the frontend and backend for create and update. Marking payment Paid also requires User Pay to be present and at least Sum Total. The error appears in a centered shared modal and the User Pay field is highlighted.
 - **Save Flow:**
   - **Duplicate Order Guard:** Validate no duplicate Receipt ID / duplicate submission during save (DB unique constraint + idempotency check).
   - **Confirmation Modal:**
@@ -60,9 +63,9 @@
 - Page heading: **Pre-Order Menu** (`预订菜单`).
 - Full **CRUD** for:
   - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()` using the display name. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
-  - Menu Items (name, category, price, picture, active status). **Create New Item** uses the shared modal with body padding of at least `p-3`, a subtle scrollbar, and a **Categories** dropdown sorted by `sortByAlphabetOrPinyin()`. Saved `category_id` is used by the report category filter. Create Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
+  - Menu Items (name, category, price, picture, active status, optional weights). Create Item has an **Enable weights** checkbox, off by default. When enabled, staff can add, edit, and remove weight options such as `0.5kg` and `1kg`, each with its own price. Weight is stored as kilograms (`> 0`). Existing listing rows have a compact Weights control because there is no Edit button. Unchecking disables weights for the item. **Create New Item** uses the shared modal with body padding of at least `p-3`, a subtle scrollbar, and a **Categories** dropdown sorted by `sortByAlphabetOrPinyin()`. Saved `category_id` is used by the report category filter. Create Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
   - Existing items are edited **inline** on the listing: click English name, Chinese name, or price to edit; **Enter** saves; **blur** (clicking elsewhere or tapping away on mobile) also saves; **Escape** cancels. Category is a row dropdown. Optional requests use a compact `OptionalRequestsSelect` on each row and save on change. Click the picture to upload a new image. Delete stays on the row. There is no Edit button. Successful saves show `Saved successfully`. The menu listing paginates with the shared right-aligned Pagination bar.
-  - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. The shop starts empty; staff add their own choices.
+  - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. The shop starts empty; staff add their own choices. Empty menu messages, including “No categories yet…”, are centered in the available content area.
   - Deleting a menu item succeeds even when past orders used it. Order lines keep the stored item name and price (`ON DELETE SET NULL` on `menu_item_id`).
   - Deleting a category that still has items is refused with a clear message. Move or delete those dishes first.
 - **Bilingual names:** For menu items, categories, and optional requests, **at least one** of Chinese name / English name is required; the other is optional. Show an inline error only when both are empty. Display uses `getDisplayName(entity, language)`: current UI language first, then the other language if that name is blank.
@@ -78,15 +81,21 @@
   - Food Category is a dropdown on the **Order** (`订单`) column header (dynamic from the menu, sorted with `sortByAlphabetOrPinyin()`, plus **All**). The Order cell still shows 4 inline lines and expands when there are more than 4 lines.
   - Date **and time** range (`from` – `to`) using the shared `DateTimePicker`, aligned to the right end. Default is the first moment of the current shop month through the last moment of that month in `Asia/Kuala_Lumpur`. A quick-range dropdown offers Today, Tomorrow, This week, This month, and Custom.
   - Status filters are real tabs (`All`, `Pre-Order`, `Taken`, `Cancelled`): text labels on a shared baseline with an orange underline on the active tab. On desktop the tabs share a row with the right-aligned date-time filters.
-- **Metrics:** Above the table, keep compact headline totals (orders, total amount, paid, unpaid). A **Summary** button at the right end opens a modal with quantities grouped by category; each category expands to show its items.
-- **Order lines:** Listing and report Order cells show each item on its own line with a bullet (`•`). Up to 4 lines show inline; more than 4 are expandable.
+- **Metrics:** Above the table, keep compact headline totals (orders, total amount, paid, unpaid). A **Summary** button at the right end opens a modal with quantities grouped by category. Every category section is expanded when the modal opens; staff can still collapse or expand a section. Category header bars use Hermès orange `#F37021` with high-contrast white text in Light and Dark Mode.
+- **Order lines:** Listing and report Order cells show each item on its own line with a bullet (`•`). Weighted lines include the snapshot weight, for example `Roasted Pork (0.5kg) * 2`. Optional requests and item remarks are indented under their item, smaller, and Hermès orange `#F37021`. Up to 4 lines show inline; more than 4 are expandable. The expand control stays fully visible with enough height and line-height.
+- **Summary weights:** Weighted items show total kilograms as weight times quantity, for example `Roasted Pork  0.5kg + 1kg = 1.5kg`. Each category and the filtered report also show a weight total. Items without weight keep showing quantities.
 - **Export:**
-  - Export to **Excel (`.xlsx`)**
-  - Export to **PDF (`.pdf`)**
-  - Exports use the currently filtered rows
+  - Export to **Excel (`.xlsx`)** with ExcelJS
+  - Export to **PDF (`.pdf`)** with jsPDF, a bundled Noto Sans SC TTF (SIL OFL) lazy-loaded only on PDF export, and `jspdf-autotable`
+  - Exports use the currently filtered rows and include every matching row
+  - PDF and Excel titles, column headers, payment labels, and status labels follow the current UI language (`Paid` / `已付`, not `PAID`)
+  - Optional requests and remarks are indented under their item in the Order cell and stay visually secondary
+  - Weighted order lines include the snapshot weight in the Order cell
+  - PDF tables wrap the Order cell, repeat the header on each page, include the date range, and show page numbers
   - `Pick Up Date` (`取餐日期`) and `Pick Up Time` (`取餐时间`) are formatted in the local timezone from `pickup_at`
   - Item and category names in the Order column and exports use `getDisplayName()`
-- **Pagination:** Default **20** per page, max **50** per page, right-aligned
+  - Filenames use shop local time (UTC+8): `<name>_<DDMMYYYYHHmmss>.pdf` / `.xlsx`, for example `Pre-Order_Report_29122026114300.pdf`
+- **Pagination:** Always **20** per page, right-aligned, directly under a populated table. Backend `MAX_PAGE_SIZE` remains **50** for list endpoints. Empty report messages stay centered.
 
 ### 2.5 Setting (`/setting`)
 - **Setting > General (`/setting/general`):**
@@ -187,7 +196,7 @@ grsphere-ordering/
 - **Pagination Constants:**
   - `DEFAULT_PAGE_SIZE = 20`
   - `MAX_PAGE_SIZE = 50`
-  - Enforced server-side on every list and report endpoint.
+  - Enforced server-side on every list and report endpoint. The dashboard always requests 20 rows per page.
 - **Report Query Registry:**
   - Report requests pass a `report_id` (e.g., `GET_ALL_ORDER_REPORT`), resolved via `reports/registry.js` to its dedicated SQL query file (`reports/queries/getAllOrderReport.js`).
   - Only whitelisted `report_id` keys and whitelisted `sort_by` / `sort_dir` columns are permitted (prevents SQL injection).

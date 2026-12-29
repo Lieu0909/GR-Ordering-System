@@ -1,7 +1,38 @@
 import { jsPDF } from "jspdf";
-import * as XLSX from "xlsx";
-import type { ReportRow } from "@/types";
-import { formatOrderExport } from "@/utils/orderLines";
+import { autoTable } from "jspdf-autotable";
+import ExcelJS from "exceljs";
+import { SHOP_NAME, SHOP_TIMEZONE } from "@/constants";
+import type { Locale, ReportRow } from "@/types";
+import { t } from "@/utils/i18n";
+import { flattenOrderLines, formatOrderExport } from "@/utils/orderLines";
+
+export const PDF_FONT_FILE = "NotoSansSC-Regular.ttf";
+export const PDF_FONT_NAME = "NotoSansSC";
+export const PDF_FONT_URL = `/fonts/${PDF_FONT_FILE}`;
+
+export type ReportExportLabels = {
+  title: string;
+  fileStem: string;
+  receiptId: string;
+  pickupDate: string;
+  pickupTime: string;
+  order: string;
+  sum: string;
+  payment: string;
+  status: string;
+  dateRange: string;
+  page: string;
+  paymentStatus: Record<string, string>;
+  orderStatus: Record<string, string>;
+};
+
+export type ReportExportOptions = {
+  locale: Locale;
+  fromDateTime?: string;
+  toDateTime?: string;
+  now?: Date;
+  fontBytes?: ArrayBuffer | Uint8Array;
+};
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -12,61 +43,271 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function exportOrderText(row: ReportRow) {
-  return formatOrderExport(row.items?.length ? row.items : []);
+function shopStampParts(date: Date) {
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: SHOP_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  return Object.fromEntries(formatter.formatToParts(date).map((part) => [part.type, part.value]));
 }
 
-export function downloadExcel(rows: ReportRow[], filename = "pre-order-report.xlsx") {
-  const sheet = XLSX.utils.json_to_sheet(
-    rows.map((row) => ({
-      "Receipt Id": row.receipt_id,
-      "Pick Up Date": row.pickup_date,
-      "Pick Up Time": row.pickup_time,
-      Order: exportOrderText(row) || row.order,
-      Sum: row.sum_total,
-      "Paid/Unpaid": row.payment_status,
-      Status: row.status,
-    })),
-  );
-  const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1");
-  for (let row = range.s.r + 1; row <= range.e.r; row += 1) {
-    const cell = sheet[XLSX.utils.encode_cell({ r: row, c: 3 })];
-    if (cell) cell.s = { alignment: { wrapText: true, vertical: "top" } };
+/** Shop-local `DDMMYYYYHHmmss` stamp in UTC+8. */
+export function shopExportStamp(date = new Date()): string {
+  const parts = shopStampParts(date);
+  return `${parts.day}${parts.month}${parts.year}${parts.hour}${parts.minute}${parts.second}`;
+}
+
+export function exportFilename(name: string, extension: "pdf" | "xlsx", date = new Date()): string {
+  const stem = name.trim().replaceAll(/\s+/g, "_") || "export";
+  return `${stem}_${shopExportStamp(date)}.${extension}`;
+}
+
+export function reportExportLabels(locale: Locale): ReportExportLabels {
+  return {
+    title: `${t(locale, "report.title")} — ${SHOP_NAME}`,
+    fileStem: t(locale, "report.exportFileStem"),
+    receiptId: t(locale, "report.receiptId"),
+    pickupDate: t(locale, "report.pickupDate"),
+    pickupTime: t(locale, "report.pickupTime"),
+    order: t(locale, "report.order"),
+    sum: t(locale, "report.sum"),
+    payment: t(locale, "report.payment"),
+    status: t(locale, "report.status"),
+    dateRange: t(locale, "report.exportDateRange"),
+    page: t(locale, "report.exportPage"),
+    paymentStatus: {
+      PAID: t(locale, "status.PAID"),
+      UNPAID: t(locale, "status.UNPAID"),
+    },
+    orderStatus: {
+      PRE_ORDER: t(locale, "status.PRE_ORDER"),
+      TAKEN: t(locale, "status.TAKEN"),
+      CANCELLED: t(locale, "status.CANCELLED"),
+      ARCHIVED: t(locale, "status.ARCHIVED"),
+    },
+  };
+}
+
+function formatRangeBound(value?: string) {
+  return value?.trim().replace("T", " ") ?? "";
+}
+
+export function formatExportDateRange(fromDateTime?: string, toDateTime?: string, locale: Locale = "zh") {
+  const from = formatRangeBound(fromDateTime);
+  const to = formatRangeBound(toDateTime);
+  if (!from && !to) return t(locale, "report.allStatuses");
+  if (from && to) return `${from} – ${to}`;
+  return from || to;
+}
+
+function orderExportText(row: ReportRow) {
+  return formatOrderExport(row.items?.length ? row.items : []) || row.order;
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(bytes).toString("base64");
   }
-  sheet["!cols"] = [{ wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 36 }, { wch: 10 }, { wch: 12 }, { wch: 12 }];
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, "Report");
-  const buffer = XLSX.write(book, { bookType: "xlsx", type: "array", cellStyles: true });
-  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
 }
 
-export function downloadPdf(rows: ReportRow[], filename = "pre-order-report.pdf") {
-  const doc = new jsPDF({ orientation: "landscape" });
-  doc.setFontSize(14);
-  doc.text("Pre-Order Report — 老香港油鸡", 14, 16);
-  doc.setFontSize(9);
-  const headers = ["Receipt Id", "Pick Up Date", "Pick Up Time", "Order", "Sum", "Paid/Unpaid", "Status"];
-  const columns = [14, 48, 82, 112, 188, 214, 246];
-  let y = 26;
-  headers.forEach((header, index) => doc.text(header, columns[index], y));
-  y += 8;
+let cachedFontBase64: string | null = null;
 
+export async function loadPdfFontBase64(fontBytes?: ArrayBuffer | Uint8Array): Promise<string> {
+  if (fontBytes) {
+    const bytes = fontBytes instanceof Uint8Array ? fontBytes : new Uint8Array(fontBytes);
+    return bytesToBase64(bytes);
+  }
+  if (cachedFontBase64) return cachedFontBase64;
+  const response = await fetch(PDF_FONT_URL);
+  if (!response.ok) {
+    throw new Error("Unable to load the PDF Chinese font");
+  }
+  cachedFontBase64 = bytesToBase64(new Uint8Array(await response.arrayBuffer()));
+  return cachedFontBase64;
+}
+
+function registerPdfFont(doc: jsPDF, fontBase64: string) {
+  doc.addFileToVFS(PDF_FONT_FILE, fontBase64);
+  doc.addFont(PDF_FONT_FILE, PDF_FONT_NAME, "normal");
+  doc.addFont(PDF_FONT_FILE, PDF_FONT_NAME, "bold");
+  doc.setFont(PDF_FONT_NAME, "normal");
+}
+
+function paymentLabel(labels: ReportExportLabels, value: string) {
+  return labels.paymentStatus[value] ?? value;
+}
+
+function statusLabel(labels: ReportExportLabels, value: string) {
+  return labels.orderStatus[value] ?? value;
+}
+
+export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportOptions): Promise<ArrayBuffer> {
+  const labels = reportExportLabels(options.locale);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet(labels.fileStem.slice(0, 31) || "Report");
+  sheet.columns = [
+    { header: labels.receiptId, key: "receipt", width: 22 },
+    { header: labels.pickupDate, key: "date", width: 14 },
+    { header: labels.pickupTime, key: "time", width: 12 },
+    { header: labels.order, key: "order", width: 42, style: { alignment: { wrapText: true, vertical: "top" } } },
+    { header: labels.sum, key: "sum", width: 10 },
+    { header: labels.payment, key: "payment", width: 14 },
+    { header: labels.status, key: "status", width: 14 },
+  ];
+  sheet.getRow(1).font = { bold: true };
+  sheet.getColumn(4).alignment = { wrapText: true, vertical: "top" };
   for (const row of rows) {
-    const orderLines = (exportOrderText(row) || row.order).split("\n");
-    const blockHeight = Math.max(8, orderLines.length * 5);
-    if (y + blockHeight > 190) {
-      doc.addPage();
-      y = 16;
+    const excelRow = sheet.addRow({
+      receipt: row.receipt_id,
+      date: row.pickup_date,
+      time: row.pickup_time,
+      order: orderExportText(row),
+      sum: Number(row.sum_total.toFixed(2)),
+      payment: paymentLabel(labels, row.payment_status),
+      status: statusLabel(labels, row.status),
+    });
+    excelRow.getCell(4).alignment = { wrapText: true, vertical: "top" };
+    excelRow.alignment = { vertical: "top" };
+  }
+  const buffer = await workbook.xlsx.writeBuffer();
+  return buffer as ArrayBuffer;
+}
+
+export async function downloadExcel(rows: ReportRow[], options: ReportExportOptions) {
+  const labels = reportExportLabels(options.locale);
+  const buffer = await buildExcelBuffer(rows, options);
+  downloadBlob(
+    new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+    exportFilename(labels.fileStem, "xlsx", options.now),
+  );
+}
+
+function drawOrderCell(doc: jsPDF, row: ReportRow, cell: { x: number; y: number; width: number; height: number }) {
+  const lines = flattenOrderLines(row.items?.length ? row.items : []);
+  const paddingX = 2;
+  const paddingY = 3.2;
+  let cursorY = cell.y + paddingY;
+  doc.setFont(PDF_FONT_NAME, "normal");
+  for (const line of lines) {
+    const detail = line.kind === "detail";
+    doc.setFontSize(detail ? 7 : 9);
+    doc.setTextColor(detail ? 110 : 17);
+    const text = detail ? line.text.replace(/^•\s*/, "") : line.text;
+    const wrapped = doc.splitTextToSize(text, cell.width - paddingX * 2 - (detail ? 4 : 0)) as string[];
+    for (const part of wrapped) {
+      doc.text(part, cell.x + paddingX + (detail ? 4 : 0), cursorY);
+      cursorY += detail ? 3.4 : 4.2;
     }
-    doc.text(row.receipt_id, columns[0], y);
-    doc.text(row.pickup_date, columns[1], y);
-    doc.text(row.pickup_time, columns[2], y);
-    orderLines.forEach((line, index) => doc.text(line, columns[3], y + index * 5));
-    doc.text(row.sum_total.toFixed(2), columns[4], y);
-    doc.text(row.payment_status, columns[5], y);
-    doc.text(row.status, columns[6], y);
-    y += blockHeight + 3;
+  }
+  doc.setTextColor(17);
+  doc.setFontSize(9);
+}
+
+export async function buildPdfDocument(rows: ReportRow[], options: ReportExportOptions): Promise<jsPDF> {
+  const labels = reportExportLabels(options.locale);
+  const fontBase64 = await loadPdfFontBase64(options.fontBytes);
+  const doc = new jsPDF({ orientation: "landscape", compress: true });
+  registerPdfFont(doc, fontBase64);
+
+  const rangeText = `${labels.dateRange}: ${formatExportDateRange(options.fromDateTime, options.toDateTime, options.locale)}`;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  autoTable(doc, {
+    startY: 24,
+    tableWidth: pageWidth - 24,
+    margin: { top: 24, left: 12, right: 12, bottom: 16 },
+    styles: {
+      font: PDF_FONT_NAME,
+      fontStyle: "normal",
+      fontSize: 9,
+      cellPadding: 2,
+      valign: "top",
+      overflow: "linebreak",
+      textColor: 17,
+    },
+    headStyles: {
+      font: PDF_FONT_NAME,
+      fontStyle: "bold",
+      fillColor: [243, 112, 33],
+      textColor: 255,
+      valign: "middle",
+    },
+    columnStyles: {
+      0: { cellWidth: 42 },
+      1: { cellWidth: 28 },
+      2: { cellWidth: 24 },
+      3: { cellWidth: "auto" },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 28 },
+      6: { cellWidth: 30 },
+    },
+    head: [[labels.receiptId, labels.pickupDate, labels.pickupTime, labels.order, labels.sum, labels.payment, labels.status]],
+    body: rows.map((row) => [
+      row.receipt_id,
+      row.pickup_date,
+      row.pickup_time,
+      orderExportText(row),
+      row.sum_total.toFixed(2),
+      paymentLabel(labels, row.payment_status),
+      statusLabel(labels, row.status),
+    ]),
+    showHead: "everyPage",
+    didParseCell: (data) => {
+      if (data.section === "body" && data.column.index === 3) {
+        data.cell.styles.minCellHeight = Math.max(10, flattenOrderLines(rows[data.row.index]?.items ?? []).length * 4.4);
+        data.cell.text = [""];
+      }
+    },
+    didDrawCell: (data) => {
+      if (data.section === "body" && data.column.index === 3) {
+        const row = rows[data.row.index];
+        if (row) drawOrderCell(doc, row, data.cell);
+      }
+    },
+    didDrawPage: () => {
+      doc.setFont(PDF_FONT_NAME, "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(17);
+      doc.text(labels.title, 12, 12);
+      doc.setFont(PDF_FONT_NAME, "normal");
+      doc.setFontSize(9);
+      doc.text(rangeText, 12, 18);
+    },
+  });
+
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page += 1) {
+    doc.setPage(page);
+    doc.setFont(PDF_FONT_NAME, "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(80);
+    const label = labels.page.replace("{page}", String(page)).replace("{pages}", String(pageCount));
+    doc.text(label, pageWidth - 12, pageHeight - 8, { align: "right" });
   }
 
-  doc.save(filename);
+  return doc;
+}
+
+export async function buildPdfBytes(rows: ReportRow[], options: ReportExportOptions): Promise<Uint8Array> {
+  const doc = await buildPdfDocument(rows, options);
+  return new Uint8Array(doc.output("arraybuffer"));
+}
+
+export async function downloadPdf(rows: ReportRow[], options: ReportExportOptions) {
+  const labels = reportExportLabels(options.locale);
+  const doc = await buildPdfDocument(rows, options);
+  doc.save(exportFilename(labels.fileStem, "pdf", options.now));
 }

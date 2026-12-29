@@ -7,6 +7,7 @@ export type ReportTotals = {
   sum: number;
   paid: number;
   unpaid: number;
+  weight_kg?: number;
 };
 
 export type ReportMetric = {
@@ -15,6 +16,8 @@ export type ReportMetric = {
   name_zh: string;
   quantity: number;
   category_id?: string;
+  weight_kg?: number;
+  weights?: Array<{ weight_kg: number; quantity: number }>;
 };
 
 export type ReportResponse = Paginated<ReportRow> & {
@@ -65,7 +68,7 @@ export async function getReport(filters: ReportFilters): Promise<ReportResponse>
   return {
     ...live,
     rows: live.rows.map(normalizeRow),
-    totals: live.totals ?? { orders: 0, sum: 0, paid: 0, unpaid: 0 },
+    totals: live.totals ?? { orders: 0, sum: 0, paid: 0, unpaid: 0, weight_kg: 0 },
     metrics: live.metrics ?? { items: [], categories: [] },
   };
 }
@@ -78,7 +81,7 @@ export async function exportReport(filters: ReportFilters): Promise<ReportRespon
   return {
     ...live,
     rows: live.rows.map(normalizeRow),
-    totals: live.totals ?? { orders: 0, sum: 0, paid: 0, unpaid: 0 },
+    totals: live.totals ?? { orders: 0, sum: 0, paid: 0, unpaid: 0, weight_kg: 0 },
     metrics: live.metrics ?? { items: [], categories: [] },
   };
 }

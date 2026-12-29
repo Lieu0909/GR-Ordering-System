@@ -181,6 +181,118 @@ test("reports filter by shop timezone, paginate, export all rows, and write audi
   assert.ok(audit.body.rows.some((row) => row.entity_type === "menu_item" && row.action === "DELETE"));
 });
 
+test("user pay cannot be below sum total on create, update, or paid status", integration, async () => {
+  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Pay", name_zh: "付款" });
+  const item = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Soup",
+    name_zh: "汤",
+    price: 10,
+  });
+  const pickup = "2026-12-29T04:00:00.000Z";
+
+  const unpaidEmpty = await request(app).post("/v1/orders").send({
+    receipt_id: "O100020-20261229",
+    pickup_at: pickup,
+    payment_status: "UNPAID",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(unpaidEmpty.status, 201);
+  assert.equal(unpaidEmpty.body.user_pay, null);
+
+  const below = await request(app).post("/v1/orders").send({
+    receipt_id: "O100021-20261229",
+    pickup_at: pickup,
+    user_pay: 4,
+    payment_status: "UNPAID",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(below.status, 400);
+  assert.match(below.body.detail, /cannot be less than Sum Total/);
+
+  const paidEmpty = await request(app).post("/v1/orders").send({
+    receipt_id: "O100022-20261229",
+    pickup_at: pickup,
+    payment_status: "PAID",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(paidEmpty.status, 400);
+
+  const paidBelow = await request(app).post("/v1/orders").send({
+    receipt_id: "O100023-20261229",
+    pickup_at: pickup,
+    user_pay: 9,
+    payment_status: "PAID",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(paidBelow.status, 400);
+
+  const updated = await request(app).put(`/v1/orders/${unpaidEmpty.body.id}`).send({
+    user_pay: 3,
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(updated.status, 400);
+
+  const markedPaid = await request(app).patch(`/v1/orders/${unpaidEmpty.body.id}/payment`).send({ payment_status: "PAID" });
+  assert.equal(markedPaid.status, 400);
+});
+
+test("weighted items price from stored options and reject unknown weights", integration, async () => {
+  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Roast", name_zh: "烧味" });
+  const item = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Roasted Pork",
+    name_zh: "烧肉",
+    price: 48,
+    weights_enabled: true,
+    weight_options: [
+      { weight_kg: 0.5, price: 24 },
+      { weight_kg: 1, price: 48 },
+    ],
+  });
+  assert.equal(item.status, 201);
+  assert.equal(item.body.weights_enabled, true);
+  assert.equal(item.body.weight_options.length, 2);
+
+  const missing = await request(app).post("/v1/orders").send({
+    receipt_id: "O100030-20261229",
+    pickup_at: "2026-12-29T04:00:00.000Z",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(missing.status, 400);
+
+  const unknown = await request(app).post("/v1/orders").send({
+    receipt_id: "O100031-20261229",
+    pickup_at: "2026-12-29T04:00:00.000Z",
+    items: [{ menu_item_id: item.body.id, quantity: 1, weight_kg: 1.2 }],
+  });
+  assert.equal(unknown.status, 400);
+
+  const created = await request(app).post("/v1/orders").send({
+    receipt_id: "O100032-20261229",
+    pickup_at: "2026-12-29T04:00:00.000Z",
+    items: [
+      { menu_item_id: item.body.id, quantity: 1, weight_kg: 0.5 },
+      { menu_item_id: item.body.id, quantity: 1, weight_kg: 1 },
+    ],
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.sum_total, 72);
+  assert.equal(created.body.items[0].unit_price, 24);
+  assert.equal(created.body.items[0].weight_kg, 0.5);
+  assert.equal(created.body.items[1].unit_price, 48);
+  assert.equal(created.body.items[1].weight_kg, 1);
+
+  const report = await request(app).get("/v1/reports").query({
+    report_id: "GET_ALL_ORDER_REPORT",
+    from_datetime: "2026-12-29T00:00",
+    to_datetime: "2026-12-29T23:59",
+  });
+  const metric = report.body.metrics.items.find((entry) => entry.name_en === "Roasted Pork");
+  assert.equal(metric.weight_kg, 1.5);
+  assert.equal(report.body.totals.weight_kg >= 1.5, true);
+});
+
 test("invalid input returns 4xx", integration, async () => {
   const badPage = await request(app).get("/v1/orders").query({ status: "NOPE" });
   assert.equal(badPage.status, 400);

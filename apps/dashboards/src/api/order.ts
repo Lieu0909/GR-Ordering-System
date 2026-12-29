@@ -28,6 +28,7 @@ function normalizeOrder(order: PreOrder | (PickupFields & Partial<PreOrder>)): P
       line_total: Number(item.line_total),
       selected_options: item.selected_options ?? [],
       remarks: item.remarks ?? "",
+      weight_kg: item.weight_kg === null || item.weight_kg === undefined ? null : Number(item.weight_kg),
     })),
   };
 }

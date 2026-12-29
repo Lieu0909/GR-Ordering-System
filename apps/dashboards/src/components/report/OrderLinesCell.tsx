@@ -22,7 +22,7 @@ export function OrderLinesCell({ lines, expanded, onToggle }: Props) {
       <ul>
         {visible.map((line, index) => (
           <li key={`${line.text}-${index}`} className={line.kind === "detail" ? "is-detail" : ""}>
-            <span>{line.text}</span>
+            <span>{line.kind === "detail" ? line.text.replace(/^•\s*/, "") : line.text}</span>
           </li>
         ))}
       </ul>

@@ -27,6 +27,7 @@ type Props = {
   sumTotal: number;
   payBack: number | null;
   autoReceipt: boolean;
+  userPayInvalid?: boolean;
   onDraft: (patch: Partial<OrderDraft>) => void;
   onQty: (id: string, quantity: number) => void;
   onRemove: (id: string) => void;
@@ -42,6 +43,7 @@ export function OrderPanel({
   sumTotal,
   payBack,
   autoReceipt,
+  userPayInvalid = false,
   onDraft,
   onQty,
   onRemove,
@@ -58,10 +60,9 @@ export function OrderPanel({
         <div className="order-panel-head">
           <div className="order-panel-title">
             <p className="order-panel-label">
-              <ClipboardList className="order-panel-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+              <ClipboardList className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
               {translate("pos.order")}
             </p>
-            <strong>{draft.receipt_id || "—"}</strong>
           </div>
           {onClose ? (
             <button
@@ -74,36 +75,38 @@ export function OrderPanel({
             </button>
           ) : null}
         </div>
-        <label>
-          <span className="order-panel-label">
-            <Hash className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
-            {translate("pos.receiptId")}
-          </span>
-          <input
-            value={draft.receipt_id}
-            readOnly={autoReceipt && !draft.id}
-            placeholder={autoReceipt ? translate("pos.autoReceipt") : translate("pos.manualReceipt")}
-            onChange={(event) => onDraft({ receipt_id: event.target.value })}
-          />
-        </label>
-        <DateTimePicker
-          label={translate("pos.pickupDateTime")}
-          value={draft.pickup_datetime}
-          onChange={(pickup_datetime) => {
-            const patch: Partial<OrderDraft> = { pickup_datetime };
-            if (autoReceipt && !draft.id && pickup_datetime) {
-              const sequence = draft.receipt_id.match(/^O(\d+)-/i)?.[1];
-              if (sequence) {
-                patch.receipt_id = formatReceiptId(Number(sequence), localDateFromDateTimeInput(pickup_datetime));
+        <div className="order-panel-fields">
+          <label>
+            <span className="order-panel-label">
+              <Hash className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+              {translate("pos.receiptId")}
+            </span>
+            <input
+              value={draft.receipt_id}
+              readOnly={autoReceipt && !draft.id}
+              placeholder={autoReceipt ? translate("pos.autoReceipt") : translate("pos.manualReceipt")}
+              onChange={(event) => onDraft({ receipt_id: event.target.value })}
+            />
+          </label>
+          <DateTimePicker
+            label={translate("pos.pickupDateTime")}
+            value={draft.pickup_datetime}
+            onChange={(pickup_datetime) => {
+              const patch: Partial<OrderDraft> = { pickup_datetime };
+              if (autoReceipt && !draft.id && pickup_datetime) {
+                const sequence = draft.receipt_id.match(/^O(\d+)-/i)?.[1];
+                if (sequence) {
+                  patch.receipt_id = formatReceiptId(Number(sequence), localDateFromDateTimeInput(pickup_datetime));
+                }
               }
-            }
-            onDraft(patch);
-          }}
-        />
+              onDraft(patch);
+            }}
+          />
+        </div>
       </div>
       <div className="cart-list">
         {draft.items.length === 0 ? (
-          <p className="muted order-panel-label">
+          <p className="muted order-panel-label empty-state">
             <UtensilsCrossed className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
             {translate("pos.emptyCart")}
           </p>
@@ -118,14 +121,14 @@ export function OrderPanel({
             onChange={(patch) => onLine(item.id, patch)}
           />
         ))}
-        <label className="order-remarks">
-          <span className="order-panel-label">
-            <MessageSquare className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
-            {translate("pos.remarks")}
-          </span>
-          <textarea value={draft.remarks} onChange={(event) => onDraft({ remarks: event.target.value })} />
-        </label>
       </div>
+      <label className="order-remarks">
+        <span className="order-panel-label">
+          <MessageSquare className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+          {translate("pos.remarks")}
+        </span>
+        <textarea value={draft.remarks} onChange={(event) => onDraft({ remarks: event.target.value })} />
+      </label>
       <div className="order-panel-footer">
         <dl className="totals">
           <div>
@@ -142,7 +145,9 @@ export function OrderPanel({
             </dt>
             <dd>
               <input
+                className={userPayInvalid ? "is-invalid" : ""}
                 inputMode="decimal"
+                aria-invalid={userPayInvalid}
                 value={draft.user_pay}
                 onChange={(event) => onDraft({ user_pay: event.target.value })}
               />

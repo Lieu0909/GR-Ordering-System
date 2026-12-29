@@ -23,7 +23,7 @@ Primary navigation covers Pre-Order (listing, form, report, menu) and Setting (G
 - Status actions: Pre-Order, Taken, Cancelled, Archived
 - Create, edit, and delete orders (delete via confirmation modal)
 - Search across Receipt ID, items, remarks, and related fields
-- Pagination: default **20** records per page, max **50**
+- Pagination: always **20** records per page
 
 ### Order Form
 
@@ -57,7 +57,7 @@ CRUD for:
 - Sorting: Receipt ID, pick-up date & time, and Sum (`asc` / `desc`)
 - Filtering: food category and date range (`fromDate` – `toDate`)
 - Export: Excel (`.xlsx`) and PDF (`.pdf`)
-- Pagination: default **20** per page, max **50**
+- Pagination: always **20** per page
 
 ## Architecture
 

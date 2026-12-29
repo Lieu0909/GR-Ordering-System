@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type DragEvent, type FormEvent } from "re
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
+import { draftsFromWeights, WeightOptionsEditor } from "@/components/menu/WeightOptionsEditor";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
@@ -21,6 +22,8 @@ export type MenuItemDraft = {
   image: string;
   image_url: string;
   option_ids: string[];
+  weights_enabled: boolean;
+  weight_options: Array<{ weight_kg: string; price: string }>;
 };
 
 type Props = {
@@ -41,6 +44,8 @@ function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
     image: "soy-chicken",
     image_url: "",
     option_ids: optionIds,
+    weights_enabled: false,
+    weight_options: [],
   };
 }
 
@@ -53,6 +58,8 @@ function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDra
     image: item.image,
     image_url: item.image_url ?? "",
     option_ids: item.option_ids ?? fallbackOptionIds,
+    weights_enabled: Boolean(item.weights_enabled),
+    weight_options: draftsFromWeights(item.weight_options),
   };
 }
 
@@ -98,6 +105,13 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     if (!draft.category_id) {
       setError(translate("menu.needCategory"));
       return;
+    }
+    if (draft.weights_enabled) {
+      const valid = draft.weight_options.filter((option) => Number(option.weight_kg) > 0 && parseMoney(option.price) !== null);
+      if (!valid.length) {
+        setError(translate("menu.needWeights"));
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -222,6 +236,18 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         options={options}
         value={draft.option_ids}
         onChange={(option_ids) => setDraft((current) => ({ ...current, option_ids }))}
+      />
+      <WeightOptionsEditor
+        enabled={draft.weights_enabled}
+        options={draft.weight_options}
+        onEnabled={(weights_enabled) =>
+          setDraft((current) => ({
+            ...current,
+            weights_enabled,
+            weight_options: weights_enabled && current.weight_options.length === 0 ? [{ weight_kg: "", price: "" }] : current.weight_options,
+          }))
+        }
+        onChange={(weight_options) => setDraft((current) => ({ ...current, weight_options }))}
       />
       {error ? <p className="form-error">{error}</p> : null}
     </BaseModal>
