@@ -128,7 +128,7 @@ Button hierarchy:
 
 Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
 - **Workspace:** `npm workspaces` (`apps/services`, `apps/dashboards/*`) + **Turbo** (`turbo.json`)
-- **Docker Compose:** Exposes the company dashboard (`:2000`) and admin dashboard (`:2001`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind each Next.js BFF proxy (`/v1/[[...path]]`).
+- **Docker Compose:** Exposes the company dashboard (`:2000`) and admin dashboard (`:2001`). Express backend (`:8002`) stays internal behind each Next.js BFF proxy (`/v1/[[...path]]`). PostgreSQL stays internal on the Compose network (`postgres:5432`) and is also published on the host at `127.0.0.1:5434` for pgAdmin.
 
 Phase 2 backend items are implemented in `apps/services`. The company dashboard in `apps/dashboards/company-dashboard` and GR POS Management in `apps/dashboards/admin-dashboard` talk to that API through `/v1`. Dummy seed data is not loaded.
 
@@ -197,7 +197,7 @@ grsphere-ordering/
 │               ├── db/                     # Pool, migrations, readQuery.js, shared SQL
 │               ├── express/                # CORS, Helmet, /health, ExpressErrorHandler
 │               └── audit/                  # Audit log routes, controller, and model
-├── docker-compose.yml                      # dashboards (:2000), services (internal :8002), postgres (internal :5432)
+├── docker-compose.yml                      # dashboards (:2000/:2001), services (internal :8002), postgres (Compose :5432, host 127.0.0.1:5434)
 ├── turbo.json
 └── package.json
 ```
