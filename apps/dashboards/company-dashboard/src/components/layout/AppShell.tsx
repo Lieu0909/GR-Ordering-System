@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { DemoExperience } from "@/components/gdigital/DemoExperience";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { LoadError } from "@/components/common/LoadError";
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {loadError ? <LoadError message={loadError} onRetry={() => void reload()} /> : children}
       </div>
       <NotificationModal />
+      <DemoExperience />
     </div>
   );
 }

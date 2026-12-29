@@ -15,9 +15,17 @@ export function cookieHeader(response) {
   return (Array.isArray(raw) ? raw : [raw]).map((entry) => String(entry).split(";")[0]).join("; ");
 }
 
+let bootstrapIpCounter = 1;
+
+function nextTestIp() {
+  bootstrapIpCounter += 1;
+  return `198.51.100.${(bootstrapIpCounter % 200) + 1}`;
+}
+
 export async function bootstrapShop(app, { name = "Test Shop", superAdminName = "Owner" } = {}) {
+  const ip = nextTestIp();
   await app.locals.authService.ensurePlatformAdmin();
-  const platformLogin = await request(app).post("/v1/platform/login").send({
+  const platformLogin = await request(app).post("/v1/platform/login").set("X-Forwarded-For", ip).send({
     username: TEST_SETTINGS.platformAdminUsername,
     password: TEST_SETTINGS.platformAdminPassword,
   });
@@ -30,7 +38,7 @@ export async function bootstrapShop(app, { name = "Test Shop", superAdminName = 
       super_admin_name: superAdminName,
     });
   const credentials = created.body.credentials;
-  const login = await request(app).post("/v1/auth/login").send({
+  const login = await request(app).post("/v1/auth/login").set("X-Forwarded-For", ip).send({
     company_code: credentials.company_code,
     employee_id: credentials.employee_id,
     password: credentials.temporary_password,

@@ -99,6 +99,7 @@ grsphere-ordering/
 │   ├── items-service/     # menu, orders, settings
 │   ├── report-service/    # report registry and report queries
 │   ├── auth-service/      # company login, sessions, platform admin, employees
+│   ├── enquiry-service/   # GDigital contact enquiries, rate limit, optional SMTP
 │   └── utils-services/    # config, db, middleware, audit log
 ├── docker-compose.yml
 ├── turbo.json
@@ -148,8 +149,26 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `PLATFORM_ADMIN_DISPLAY_NAME` | `GR POS Management` | Platform admin display name |
 | `COOKIE_SECURE` | `true` | Session cookies are HttpOnly, Secure, SameSite=Lax. Set `false` only for local HTTP |
 | `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://services:8002` in Compose) |
+| `SMTP_HOST` | _(optional)_ | SMTP host for GDigital enquiry email |
+| `SMTP_PORT` | _(optional)_ | SMTP port, for example `587` |
+| `SMTP_USER` | _(optional)_ | SMTP username |
+| `SMTP_PASSWORD` | _(optional)_ | SMTP password |
+| `SMTP_FROM` | _(optional)_ | From address used when sending enquiry email |
+| `ENQUIRY_RECIPIENT_EMAIL` | _(optional)_ | Inbox that receives GDigital enquiries |
 
 Production startup fails with a clear error if `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD` is missing. Local `npm run dev` generates a process-only `AUTH_SECRET` and `PLATFORM_ADMIN_PASSWORD` when those two values are absent, and prints which `.env` keys to add.
+
+SMTP variables are optional. If any of `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, or `ENQUIRY_RECIPIENT_EMAIL` is missing, the stack still starts and GDigital enquiries are saved in PostgreSQL without sending email.
+
+## GDigital demo accounts
+
+Only **GR POS Management** (`http://localhost:2001`) can mark a company employee as a demo account. Open a company, choose **View employees**, then **Mark as demo**. Company users cannot set `is_demo` themselves.
+
+After a demo employee signs in, a welcome popup appears 3 seconds later. Closing it leaves a floating **Talk to GDigital** button for that browser session. Non-demo employees never see the popup or the button.
+
+The GDigital name card reads the display name and profile picture path from [`apps/dashboards/company-dashboard/src/config/gdigitalNameCard.ts`](apps/dashboards/company-dashboard/src/config/gdigitalNameCard.ts). Replace `PLACEHOLDER_NAME_CARD_NAME` and `PLACEHOLDER_PROFILE_PICTURE_PATH` when those assets are ready. Until then the card shows a neutral avatar.
+
+GDigital enquiry submissions go to `POST /v1/enquiries`. The API validates the name, phone, and remarks, rate-limits by IP, stores every enquiry in the `enquiries` table, and emails the recipient only when all SMTP variables are set. User input is escaped in the email body.
 
 ### Onboarding
 

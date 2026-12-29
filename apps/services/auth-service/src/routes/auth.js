@@ -84,5 +84,17 @@ export function createPlatformRouter(controller, middleware) {
     middleware.requirePlatformAuth,
     asyncHandler(controller.createSuperAdmin),
   );
+  router.get(
+    "/platform/companies/:id/employees",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.listCompanyEmployees),
+  );
+  router.put(
+    "/platform/companies/:id/employees/:employeeId",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.setEmployeeDemo),
+  );
   return router;
 }

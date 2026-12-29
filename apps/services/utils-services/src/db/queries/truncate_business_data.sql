@@ -1,4 +1,5 @@
 TRUNCATE TABLE
+  enquiries,
   auth_sessions,
   login_attempts,
   employees,

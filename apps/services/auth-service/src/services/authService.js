@@ -58,8 +58,18 @@ function serializeEmployee(row, permissions = []) {
     group_code: row.group_code,
     status: row.status,
     must_change_password: Boolean(row.must_change_password),
+    is_demo: Boolean(row.is_demo),
     permissions,
   };
+}
+
+function rejectCompanyDemoFlag(body) {
+  if (body && Object.prototype.hasOwnProperty.call(body, "is_demo")) {
+    throw httpError(403, "Only the platform admin can set is_demo");
+  }
+  if (body && Object.prototype.hasOwnProperty.call(body, "isDemo")) {
+    throw httpError(403, "Only the platform admin can set is_demo");
+  }
 }
 
 async function permissionsForEmployee(db, employee) {
@@ -157,6 +167,7 @@ export function createAuthService(db, settings, auditLogService) {
         groupCode: employee.group_code,
         status: employee.status,
         mustChangePassword: Boolean(employee.must_change_password),
+        isDemo: Boolean(employee.is_demo),
         permissions,
         sessionToken: token,
       };
@@ -302,6 +313,7 @@ export function createAuthService(db, settings, auditLogService) {
           group_code: auth.groupCode,
           status: auth.status,
           must_change_password: auth.mustChangePassword,
+          is_demo: Boolean(auth.isDemo),
           permissions: auth.permissions,
         },
         company: serializeCompany(company),
@@ -496,6 +508,7 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async createEmployee(companyId, body, meta) {
+      rejectCompanyDemoFlag(body);
       const name = requiredText(body.name, "name");
       const profilePic = optionalText(body.profile_pic);
       const groupCode = requiredText(body.group_code, "group_code");
@@ -523,6 +536,7 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async updateEmployee(companyId, employeePk, body, meta, actor) {
+      rejectCompanyDemoFlag(body);
       const current = await authModel.findEmployeeByPk(db, employeePk);
       if (!current || String(current.company_id) !== String(companyId)) {
         throw httpError(404, "Employee not found");
@@ -544,7 +558,33 @@ export function createAuthService(db, settings, auditLogService) {
         status,
       });
       await audit(meta, "UPDATE", "employee", current.id, { group_code: groupCode, status }, companyId);
-      return serializeEmployee({ ...updated, group_code: groupCode });
+      return serializeEmployee({ ...updated, group_code: groupCode, is_demo: current.is_demo });
+    },
+
+    async listCompanyEmployeesForPlatform(companyId) {
+      const company = await authModel.getCompanyById(db, companyId);
+      if (!company) throw httpError(404, "Company not found");
+      const rows = await authModel.listEmployees(db, company.id);
+      return {
+        company: serializeCompany(company),
+        employees: rows.map((row) => serializeEmployee(row)),
+      };
+    },
+
+    async setEmployeeDemo(companyId, employeePk, body, meta) {
+      const company = await authModel.getCompanyById(db, companyId);
+      if (!company) throw httpError(404, "Company not found");
+      const current = await authModel.findEmployeeByPk(db, employeePk);
+      if (!current || String(current.company_id) !== String(company.id)) {
+        throw httpError(404, "Employee not found");
+      }
+      if (body.is_demo === undefined && body.isDemo === undefined) {
+        throw httpError(400, "is_demo is required");
+      }
+      const isDemo = Boolean(body.is_demo ?? body.isDemo);
+      const updated = await authModel.updateEmployeeIsDemo(db, current.id, company.id, isDemo);
+      await audit(meta, "UPDATE", "employee_demo", current.id, { is_demo: isDemo }, company.id);
+      return serializeEmployee({ ...updated, group_code: current.group_code });
     },
 
     async setAdminEmployeePermission(companyId, grant, meta) {

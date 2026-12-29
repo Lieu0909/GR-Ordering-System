@@ -66,5 +66,11 @@ export function getSettings(defaultPort = 8002) {
     platformAdminPassword: localOrRequiredSecret("PLATFORM_ADMIN_PASSWORD"),
     platformAdminDisplayName: process.env.PLATFORM_ADMIN_DISPLAY_NAME || "GR POS Management",
     cookieSecure: cookieSecureFlag(),
+    smtpHost: process.env.SMTP_HOST || "",
+    smtpPort: process.env.SMTP_PORT || "",
+    smtpUser: process.env.SMTP_USER || "",
+    smtpPassword: process.env.SMTP_PASSWORD || "",
+    smtpFrom: process.env.SMTP_FROM || "",
+    enquiryRecipientEmail: process.env.ENQUIRY_RECIPIENT_EMAIL || "",
   };
 }

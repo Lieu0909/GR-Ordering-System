@@ -1,0 +1,5 @@
+UPDATE employees
+SET is_demo = $3, updated_at = NOW()
+WHERE id = $1 AND company_id = $2
+RETURNING id, company_id, employee_id, name, profile_pic, group_id, status,
+          must_change_password, is_demo, created_at, updated_at

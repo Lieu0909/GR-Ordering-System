@@ -30,11 +30,15 @@ export async function forwardToApi(incoming: Request, path?: string[]) {
   const sendBody = method !== "GET" && method !== "HEAD";
   const contentType = incoming.headers.get("content-type");
   const cookie = incoming.headers.get("cookie");
+  const forwardedFor = incoming.headers.get("x-forwarded-for");
+  const userAgent = incoming.headers.get("user-agent");
   const apiPath = upstream === "/" ? "/" : `/v1${upstream}`;
 
   const headers = new Headers();
   if (contentType) headers.set("content-type", contentType);
   if (cookie) headers.set("cookie", cookie);
+  if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
+  if (userAgent) headers.set("user-agent", userAgent);
 
   let upstreamResponse: Response;
   try {

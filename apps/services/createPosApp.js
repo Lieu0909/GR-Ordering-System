@@ -7,6 +7,7 @@ import {
   createPlatformRouter,
   PERMISSIONS,
 } from "./auth-service/src/index.js";
+import { createEnquiryRouter } from "./enquiry-service/src/index.js";
 import { createItemsRouter } from "./items-service/src/index.js";
 import { createReportRouter, reportRegistry as defaultReportRegistry } from "./report-service/src/index.js";
 import { createAuditController } from "./utils-services/src/audit/auditController.js";
@@ -45,6 +46,7 @@ export function createV1Router({
   const shop = Router();
   shop.use(middleware.attachShopAuth, middleware.requireShopAuth, middleware.requirePasswordChanged);
   shop.use(createItemsRouter({ db, auditLogService, middleware }));
+  shop.use("/enquiries", createEnquiryRouter({ db, settings }));
   shop.use(
     "/reports",
     middleware.requirePermission(PERMISSIONS.MANAGE_REPORT),

@@ -8,6 +8,7 @@ import { asyncHandler, ExpressErrorHandler } from "./middleware.js";
 export function createApp({ db, auditLogService, settings, v1 }) {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.locals.db = db;
   app.locals.auditLogService = auditLogService;
   app.locals.settings = settings;

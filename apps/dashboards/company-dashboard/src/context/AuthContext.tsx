@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getShopMe, logoutShop, type Permission, type ShopCompany, type ShopUser } from "@/api/auth";
+import { clearDemoSession } from "@/utils/demoSession";
 
 type AuthContextValue = {
   ready: boolean;
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await logoutShop().catch(() => undefined);
+    clearDemoSession();
     setUser(null);
     setCompany(null);
     setMustChangePassword(false);
