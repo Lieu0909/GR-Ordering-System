@@ -25,3 +25,15 @@ export function changeDue(userPay: number | null, sumTotal: number): number | nu
   if (userPay === null) return null;
   return roundMoney(userPay - sumTotal);
 }
+
+export type UserPayIssue = "below_total" | "paid_below_total";
+
+export function userPayIssue(
+  userPay: number | null,
+  sumTotal: number,
+  paymentStatus?: "PAID" | "UNPAID",
+): UserPayIssue | null {
+  if (userPay !== null && userPay < sumTotal) return "below_total";
+  if (paymentStatus === "PAID" && (userPay === null || userPay < sumTotal)) return "paid_below_total";
+  return null;
+}

@@ -12,7 +12,7 @@ import {
 } from "@/utils/date";
 import { createId } from "@/utils/id";
 import { getDisplayName } from "@/utils/menu";
-import { changeDue, lineTotal, parseMoney, sumItems } from "@/utils/money";
+import { changeDue, lineTotal, parseMoney, sumItems, userPayIssue } from "@/utils/money";
 
 const emptyDraft = (): OrderDraft => ({
   receipt_id: "",
@@ -109,11 +109,11 @@ export function useOrderForm(orderId?: string) {
     }));
   }
 
-  function validate() {
+  function validate(payment?: PaymentStatus) {
     if (!draft.items.length) return translate("toast.needItems");
     if (!draft.receipt_id.trim()) return translate("toast.needReceipt");
     if (!draft.pickup_datetime) return translate("toast.needPickup");
-    if (userPay !== null && userPay < sumTotal) return translate("toast.needPay");
+    if (userPayIssue(userPay, sumTotal, payment)) return translate("toast.needPay");
     return null;
   }
 

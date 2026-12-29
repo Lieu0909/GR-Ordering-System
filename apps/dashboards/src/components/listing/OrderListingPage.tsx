@@ -29,7 +29,7 @@ export function OrderListingPage() {
   const [archived, setArchived] = useState(false);
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pageSize = DEFAULT_PAGE_SIZE;
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [rows, setRows] = useState<PreOrder[]>([]);
   const [total, setTotal] = useState(0);
@@ -59,7 +59,7 @@ export function OrderListingPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, archived, query, pageSize]);
+  }, [tab, archived, query]);
 
   function orderLines(order: PreOrder): ReportOrderLine[] {
     return order.items.map((line) => {
@@ -203,16 +203,7 @@ export function OrderListingPage() {
           ))}
         </div>
         {!error && rows.length === 0 ? <div className="empty-state">{translate("listing.empty")}</div> : null}
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setPage(1);
-          }}
-        />
+        <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
       </section>
       <CommonConfirmationModal
         open={Boolean(pendingDelete)}

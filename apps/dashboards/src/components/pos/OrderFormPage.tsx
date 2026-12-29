@@ -29,6 +29,7 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [userPayInvalid, setUserPayInvalid] = useState(false);
 
   const visibleItems = useMemo(() => {
     const filtered = items.filter((item) => {
@@ -68,6 +69,11 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
     });
   }
 
+  function showSaveError(error: string) {
+    if (error === translate("toast.needPay")) setUserPayInvalid(true);
+    setNotice({ tone: "error", message: error });
+  }
+
   function requestSave() {
     const error = form.validate();
     if (error === "DUPLICATE_RECEIPT") {
@@ -75,13 +81,20 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
       return;
     }
     if (error) {
-      setNotice({ tone: "error", message: error });
+      showSaveError(error);
       return;
     }
+    setUserPayInvalid(false);
     setConfirmOpen(true);
   }
 
   async function finishSave(payment: "PAID" | "UNPAID") {
+    const error = form.validate(payment);
+    if (error) {
+      setConfirmOpen(false);
+      showSaveError(error);
+      return;
+    }
     const ok = await form.save(payment);
     setConfirmOpen(false);
     if (ok === "DUPLICATE_RECEIPT") {
@@ -131,9 +144,9 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
             ))}
           </div>
           {items.length === 0 ? (
-            <p className="muted">{translate("pos.emptyMenu")}</p>
+            <div className="empty-state">{translate("pos.emptyMenu")}</div>
           ) : visibleItems.length === 0 ? (
-            <p className="muted">{translate("pos.noDishes")}</p>
+            <div className="empty-state">{translate("pos.noDishes")}</div>
           ) : null}
         </div>
         <div className={`pos-cart ${cartOpen ? "is-open" : ""}`}>
@@ -143,7 +156,11 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
             sumTotal={form.sumTotal}
             payBack={form.payBack}
             autoReceipt={settings.receipt_id_mode === "AUTO"}
-            onDraft={(patch) => form.setDraft((current) => ({ ...current, ...patch }))}
+            userPayInvalid={userPayInvalid}
+            onDraft={(patch) => {
+              if (patch.user_pay !== undefined) setUserPayInvalid(false);
+              form.setDraft((current) => ({ ...current, ...patch }));
+            }}
             onQty={(id, quantity) => {
               if (quantity < 1) form.setDraft((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
               else form.updateLine(id, { quantity });

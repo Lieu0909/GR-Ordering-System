@@ -146,6 +146,9 @@
     "paidCount": "Paid",
     "unpaidCount": "Unpaid",
     "empty": "No report rows for these filters.",
+    "exportFileStem": "Pre-Order_Report",
+    "exportDateRange": "Date range",
+    "exportPage": "Page {page} of {pages}",
     "expandAll": "Expand All",
     "collapseAll": "Collapse All",
     "itemCount": "{count} items",
@@ -200,7 +203,8 @@
     "duplicateTitle": "Duplicate Receipt ID",
     "duplicateBody": "Receipt ID {receipt} is already used. Choose another ID before saving.",
     "ok": "OK",
-    "close": "Close"
+    "close": "Close",
+    "errorTitle": "Unable to save"
   },
   "toast": {
     "saved": "Order saved",
@@ -227,7 +231,6 @@
   },
   "pager": {
     "page": "Page {page} of {pages}",
-    "size": "Per page",
     "prev": "Previous",
     "next": "Next"
   }

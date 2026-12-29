@@ -146,6 +146,9 @@
     "paidCount": "已付",
     "unpaidCount": "未付",
     "empty": "当前筛选没有报表数据。",
+    "exportFileStem": "预订单报表",
+    "exportDateRange": "日期范围",
+    "exportPage": "第 {page} / {pages} 页",
     "expandAll": "全部展开",
     "collapseAll": "全部收起",
     "itemCount": "{count} 项",
@@ -200,7 +203,8 @@
     "duplicateTitle": "单据编号重复",
     "duplicateBody": "单据编号 {receipt} 已被使用，请更换后再保存。",
     "ok": "知道了",
-    "close": "关闭"
+    "close": "关闭",
+    "errorTitle": "无法保存"
   },
   "toast": {
     "saved": "订单已保存",
@@ -227,7 +231,6 @@
   },
   "pager": {
     "page": "第 {page} / {pages} 页",
-    "size": "每页",
     "prev": "上一页",
     "next": "下一页"
   }

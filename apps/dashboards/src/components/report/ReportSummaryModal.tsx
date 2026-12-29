@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
@@ -28,6 +28,11 @@ type Props = {
 export function ReportSummaryModal({ open, groups, onClose }: Props) {
   const { locale, translate } = useApp();
   const [expanded, setExpanded] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    setExpanded(groups.map((group) => group.id));
+  }, [open, groups]);
 
   function toggle(id: string) {
     setExpanded((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));

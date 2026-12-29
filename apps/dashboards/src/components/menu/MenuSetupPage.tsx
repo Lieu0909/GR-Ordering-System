@@ -48,7 +48,7 @@ export function MenuSetupPage() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pageSize = DEFAULT_PAGE_SIZE;
   const uploadItemId = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -331,16 +331,7 @@ export function MenuSetupPage() {
           </table>
           {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
         </div>
-        <PaginationBar
-          page={paged.page}
-          pageSize={paged.page_size}
-          total={paged.total}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setPage(1);
-          }}
-        />
+        <PaginationBar page={paged.page} pageSize={paged.page_size} total={paged.total} onPageChange={setPage} />
       </section>
 
       <MenuItemModal

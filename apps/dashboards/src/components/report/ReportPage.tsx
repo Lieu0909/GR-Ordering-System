@@ -39,7 +39,7 @@ export function ReportPage() {
   const [sortBy, setSortBy] = useState<ReportSortBy>("pickup");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pageSize = DEFAULT_PAGE_SIZE;
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -117,7 +117,7 @@ export function ReportPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, pageSize, query]);
+  }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, query]);
 
   const summaryGroups: SummaryCategory[] = useMemo(() => {
     const grouped = categoryMetrics.map((category) => ({
@@ -171,10 +171,15 @@ export function ReportPage() {
 
   async function exportRows(kind: "excel" | "pdf") {
     try {
-      const result = await exportReport({ ...filters, page: 1, page_size: 50 });
+      const result = await exportReport({ ...filters, page: 1, page_size: DEFAULT_PAGE_SIZE });
       const exported = localizeRows(result.rows);
-      if (kind === "excel") downloadExcel(exported);
-      else downloadPdf(exported);
+      const exportOptions = {
+        locale,
+        fromDateTime,
+        toDateTime,
+      };
+      if (kind === "excel") await downloadExcel(exported, exportOptions);
+      else await downloadPdf(exported, exportOptions);
     } catch (err) {
       setNotice({ tone: "error", message: err instanceof Error ? err.message : "Export failed" });
     }
@@ -186,7 +191,7 @@ export function ReportPage() {
 
   return (
     <PageBody>
-      <section className="panel">
+      <section className="panel listing-panel">
         <div className="page-heading">
           <PageTitle>{translate("report.title")}</PageTitle>
           <div className="heading-actions">
@@ -362,13 +367,7 @@ export function ReportPage() {
           ))}
         </div>
         {!error && rows.length === 0 ? <div className="empty-state">{translate("report.empty")}</div> : null}
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
+        <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
       </section>
       <ReportSummaryModal open={summaryOpen} groups={summaryGroups} onClose={() => setSummaryOpen(false)} />
     </PageBody>
