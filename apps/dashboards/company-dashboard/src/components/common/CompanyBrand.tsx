@@ -9,6 +9,7 @@ export function CompanyBrand({ name, logo }: Props) {
   return (
     <div className="company-brand">
       {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
         <img className="company-brand-logo" src={src} alt="" />
       ) : (
         <span className="brand-mark" aria-hidden="true">

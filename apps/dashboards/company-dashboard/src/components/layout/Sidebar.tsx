@@ -50,6 +50,7 @@ export function Sidebar({
       >
         <div className="sidebar-toolbar">
           <Link href={ROUTES.dashboard} className="sidebar-brand" onClick={onClose}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="app-logo" src={APP_LOGO_SRC} alt="" />
             <span className="sidebar-brand-copy">
               <strong>{APP_NAME}</strong>
