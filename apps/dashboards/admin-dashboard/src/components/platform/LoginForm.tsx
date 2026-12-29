@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginPlatform } from "@/api/auth";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
@@ -14,6 +14,10 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.lang = "en";
+  }, []);
 
   async function onLogin(event: FormEvent) {
     event.preventDefault();

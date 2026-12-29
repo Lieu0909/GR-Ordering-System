@@ -46,10 +46,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!prefsReady) return;
     document.documentElement.dataset.theme = theme;
-    document.documentElement.lang = locale;
+    document.documentElement.lang = pathname === "/login" ? "en" : locale;
     window.localStorage.setItem(THEME_KEY, theme);
     window.localStorage.setItem(LOCALE_KEY, locale);
-  }, [theme, locale, prefsReady]);
+  }, [pathname, theme, locale, prefsReady]);
 
   useEffect(() => {
     setMenuOpen(false);
