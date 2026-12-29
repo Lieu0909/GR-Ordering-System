@@ -78,7 +78,14 @@ test("platform creates a company and super admin with a one-time password", inte
   });
   assert.equal(shopLogin.status, 200);
   assert.equal(shopLogin.body.must_change_password, true);
+  assert.equal(shopLogin.body.company.name, "Harbour Kitchen");
+  assert.equal(shopLogin.body.company.logo, "");
   const cookie = cookieHeader(shopLogin);
+
+  const session = await request(app).get("/v1/auth/me").set("Cookie", cookie);
+  assert.equal(session.status, 200);
+  assert.equal(session.body.company.name, "Harbour Kitchen");
+  assert.equal(typeof session.body.company.logo, "string");
 
   const blocked = await request(app).get("/v1/menu").set("Cookie", cookie);
   assert.equal(blocked.status, 403);

@@ -3,8 +3,14 @@ type Props = {
   logo?: string | null;
 };
 
+function companyInitial(name: string) {
+  const trimmed = name.trim();
+  return trimmed ? Array.from(trimmed)[0] : "";
+}
+
 export function CompanyBrand({ name, logo }: Props) {
   const src = logo?.trim();
+  const initial = companyInitial(name);
 
   return (
     <div className="company-brand">
@@ -13,7 +19,7 @@ export function CompanyBrand({ name, logo }: Props) {
         <img className="company-brand-logo" src={src} alt="" />
       ) : (
         <span className="brand-mark" aria-hidden="true">
-          鸡
+          {initial}
         </span>
       )}
       <strong className="company-brand-name">{name}</strong>

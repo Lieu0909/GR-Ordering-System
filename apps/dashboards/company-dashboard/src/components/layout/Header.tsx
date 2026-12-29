@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useHealth } from "@/hooks/useHealth";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { PERMISSIONS, SHOP_NAME } from "@/constants";
+import { PERMISSIONS } from "@/constants";
 import { useRouter } from "next/navigation";
 import { CompanyBrand } from "@/components/common/CompanyBrand";
 
@@ -31,7 +31,7 @@ export function Header({ sidebarCollapsed, onMenu }: Props) {
 
   const menuLabel =
     !isMobile && sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
-  const companyName = company?.name?.trim() || SHOP_NAME;
+  const companyName = company?.name?.trim() || "";
 
   return (
     <header className="app-header">

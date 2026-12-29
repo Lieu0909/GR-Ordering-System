@@ -247,13 +247,10 @@ export function createAuthService(db, settings, auditLogService) {
         { employee_id: employee.employee_id, company_code: employee.company_code },
         employee.company_id,
       );
+      const company = await authModel.getCompanyById(db, employee.company_id);
       return {
         user: serializeEmployee(employee, permissions),
-        company: {
-          id: String(employee.company_id),
-          code: Number(employee.company_code),
-          name: employee.company_name,
-        },
+        company: serializeCompany(company),
         must_change_password: Boolean(employee.must_change_password),
       };
     },

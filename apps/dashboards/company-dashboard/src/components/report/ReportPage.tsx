@@ -18,6 +18,7 @@ import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { ReportSummaryModal, type SummaryCategory } from "@/components/report/ReportSummaryModal";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { OrderStatus, ReportRow, ReportSortBy, SortDir } from "@/types";
 import { detectQuickRange, shopRangeForPreset, type QuickRange } from "@/utils/date";
@@ -31,6 +32,7 @@ const REPORT_TABS: Array<OrderStatus | "ALL"> = ["ALL", ...LISTING_TABS];
 export function ReportPage() {
   const searchParams = useSearchParams();
   const { categories, items, options, locale, translate, setNotice } = useApp();
+  const { company } = useAuth();
   const defaultRange = shopRangeForPreset("this_month");
   const [categoryId, setCategoryId] = useState("");
   const [fromDateTime, setFromDateTime] = useState(defaultRange.from);
@@ -193,6 +195,7 @@ export function ReportPage() {
         locale,
         fromDateTime,
         toDateTime,
+        companyName: company?.name,
       };
       if (kind === "excel") await downloadExcel(exported, exportOptions);
       else await downloadPdf(exported, exportOptions);
