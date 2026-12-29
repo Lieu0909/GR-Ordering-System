@@ -1,0 +1,26 @@
+{
+  "header": {
+    "logout": "Log out"
+  },
+  "auth": {
+    "password": "Password",
+    "signIn": "Sign in"
+  },
+  "platform": {
+    "title": "GR POS Management System",
+    "loginTitle": "Platform login",
+    "username": "Username",
+    "createCompany": "Create company",
+    "companyName": "Company name",
+    "logo": "Logo URL",
+    "description": "Description",
+    "superAdminName": "Super Admin name",
+    "superAdminPic": "Super Admin profile picture",
+    "created": "Company created. Give the owner these credentials once.",
+    "companies": "Companies",
+    "code": "Code",
+    "employees": "Employees",
+    "createSuperAdmin": "Create Super Admin",
+    "noCompanies": "No companies yet."
+  }
+}

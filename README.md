@@ -65,33 +65,35 @@ CRUD for:
 
 ## Rebranding colors
 
-All dashboard colors are defined once in [`apps/dashboards/src/styles/colorPalette.ts`](apps/dashboards/src/styles/colorPalette.ts). Light and Dark tokens use semantic names such as `success-color`, `error-color-soft`, `header-color`, `button-primary-color`, and `surface-color`. The root layout injects CSS variables from that file, and PDF/Excel exports plus the viewport theme color read the same palette.
+All dashboard colors are defined once in [`apps/dashboards/company-dashboard/src/styles/colorPalette.ts`](apps/dashboards/company-dashboard/src/styles/colorPalette.ts). The admin dashboard keeps a matching copy in `apps/dashboards/admin-dashboard/src/styles/colorPalette.ts`. Light and Dark tokens use semantic names such as `success-color`, `error-color-soft`, `header-color`, `button-primary-color`, and `surface-color`. The root layout injects CSS variables from that file, and PDF/Excel exports plus the viewport theme color read the same palette.
 
 To rebrand:
 
 1. Edit the values in `colorPalette.ts`. Keep the token names.
-2. Update `apps/dashboards/public/manifest.json`, `apps/dashboards/public/icon.svg`, and `apps/dashboards/app/icon.svg` so the installable app matches `theme-color`, `background-color`, `accent-soft-color`, and `text-color`.
-3. Do not paste new hex values into components or `global.css`. `npm test --workspace=@gr/dashboards` fails if `src/components` contains a raw hex color.
+2. Update `apps/dashboards/company-dashboard/public/manifest.json`, `apps/dashboards/company-dashboard/public/icon.svg`, and `apps/dashboards/company-dashboard/app/icon.svg` so the installable app matches `theme-color`, `background-color`, `accent-soft-color`, and `text-color`.
+3. Do not paste new hex values into components or `global.css`. `npm test --workspace=@gr/company-dashboard` fails if `src/components` contains a raw hex color.
 
 ## Architecture
 
-The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a Next.js BFF proxy, Express 4 ESM MVC, PostgreSQL, Audit Log, and a Report Query Registry. Hosting target is **Oracle Cloud Free Tier**.
+The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/services` and `apps/dashboards/*`) + Turbo, a Next.js BFF proxy, Express 4 ESM MVC, PostgreSQL, Audit Log, and a Report Query Registry. Hosting target is **Oracle Cloud Free Tier**.
 
 | Layer | Stack |
 | --- | --- |
-| Frontend | Next.js / React + PWA (`apps/dashboards`), same-origin `/v1` client |
+| Company frontend | Next.js / React + PWA (`apps/dashboards/company-dashboard`, `:2000`), same-origin `/v1` client |
+| Admin frontend | Next.js (`apps/dashboards/admin-dashboard`, `:2001`) for GR POS Management |
 | BFF | Next.js catch-all proxy `v1/[[...path]]` → Express `:8002` |
 | Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
 | Data | PostgreSQL |
 | Workspace | npm workspaces + Turbo |
-| Runtime | Docker Compose (frontend `:2000` public; API and Postgres internal) |
+| Runtime | Docker Compose (company `:2000` and admin `:2001` public; API and Postgres internal) |
 | Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
 
 ```text
 grsphere-ordering/
-├── apps/dashboards/   # Next.js / React + PWA, BFF proxy, i18n
+├── apps/dashboards/company-dashboard/  # Shop PWA on :2000
+├── apps/dashboards/admin-dashboard/    # GR POS Management on :2001
 ├── apps/services/     # Express 4 ESM composition root + domain services
 │   ├── main.js
 │   ├── items-service/     # menu, orders, settings
@@ -110,10 +112,11 @@ Docker Compose starts all three services together so a new developer can clone t
 | Service | Role | Port | Notes |
 | --- | --- | --- | --- |
 | `postgres` | PostgreSQL database | internal `:5432` | Persistent named volume |
-| `services` | Express 4 ESM API | internal `:8002` | Reachable from `dashboards` on the Compose network |
-| `dashboards` | Next.js / React PWA + BFF proxy | `http://localhost:2000` | Only service published to the host |
+| `services` | Express 4 ESM API | internal `:8002` | Reachable from both dashboards on the Compose network |
+| `company-dashboard` | Shop Next.js / React PWA + BFF proxy | `http://localhost:2000` | Published to the host |
+| `admin-dashboard` | GR POS Management Next.js app + BFF proxy | `http://localhost:2001` | Published to the host |
 
-The browser talks to `dashboards` on port `2000`. The Next.js BFF proxy forwards `/v1/*` to `services:8002`. PostgreSQL stays on the internal Compose network.
+The shop browser talks to `company-dashboard` on port `2000`. GR POS Management talks to `admin-dashboard` on port `2001`. Both Next.js BFF proxies forward `/v1/*` to `services:8002`. PostgreSQL stays on the internal Compose network.
 
 ### Prerequisites
 
@@ -138,7 +141,7 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `POSTGRES_DB` | `gr_ordering` | PostgreSQL database name |
 | `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
-| `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000` | API CORS allow-list |
+| `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000,http://localhost:2001,http://127.0.0.1:2001` | API CORS allow-list |
 | `AUTH_SECRET` | `change-me-local-auth-secret` | Token signing secret. Required in production |
 | `PLATFORM_ADMIN_USERNAME` | `platform` | GR POS Management System login. Required in production |
 | `PLATFORM_ADMIN_PASSWORD` | `change-me-platform-password` | Platform admin password. Required in production. No shared shop default password |
@@ -169,9 +172,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2000/platform](http://localhost:2000/platform), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with company code, employee ID, and the one-time temporary password. The first login forces a password change.
+The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2001](http://localhost:2001), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with company code, employee ID, and the one-time temporary password. The first login forces a password change.
 
-4. Open the app at [http://localhost:2000](http://localhost:2000).
+4. Open the shop app at [http://localhost:2000](http://localhost:2000) and GR POS Management at [http://localhost:2001](http://localhost:2001).
 
 To run in the background:
 
@@ -183,7 +186,7 @@ docker compose up --build -d
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The app starts with an empty menu so staff can add their own categories and dishes.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2001](http://localhost:2001), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes.
 - **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
@@ -194,7 +197,8 @@ View logs for every service, or for one service:
 
 ```sh
 docker compose logs -f
-docker compose logs -f dashboards
+docker compose logs -f company-dashboard
+docker compose logs -f admin-dashboard
 docker compose logs -f services
 docker compose logs -f postgres
 ```
@@ -231,7 +235,8 @@ Run the API and web app separately when PostgreSQL is already available:
 ```sh
 npm run migrate --workspace=@gr/services
 npm run dev --workspace=@gr/services
-npm run dev --workspace=@gr/dashboards
+npm run dev --workspace=@gr/company-dashboard
+npm run dev --workspace=@gr/admin-dashboard
 ```
 
 Optional destructive reset for a local database that already has data. The command prints a warning and exits unless `--confirm` is passed:
@@ -252,9 +257,9 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 ### Phase 1 — Docker & monorepo setup
 
-- [x] Initialize npm workspaces (`apps/*`) + Turbo (`turbo.json`, root `package.json`)
-- [x] Add Dockerfiles for `apps/dashboards` and `apps/services`
-- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:2000`) together
+- [x] Initialize npm workspaces (`apps/services`, `apps/dashboards/*`) + Turbo (`turbo.json`, root `package.json`)
+- [x] Add Dockerfiles for `apps/dashboards/company-dashboard`, `apps/dashboards/admin-dashboard`, and `apps/services`
+- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`services`, `:8002`), company dashboard (`:2000`), and admin dashboard (`:2001`) together
 - [x] Add `.env.example` and document required variables
 - [x] Add PostgreSQL migrations and a local migrate path. Dummy seed data was removed; use the optional `reset-db` command only when a full local wipe is intended.
 
@@ -268,7 +273,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 - [x] Implement Pre-Order CRUD with duplicate Receipt ID guard and `O100000-<date>` sequence
 - [x] Implement Report Query Registry (`GET_ALL_ORDER_REPORT`) with sorting, category and date-range filters, pagination, and Excel/PDF export
 
-### Phase 3 — Frontend (`apps/dashboards`)
+### Phase 3 — Frontend (`apps/dashboards/company-dashboard`)
 
 - [x] Scaffold Next.js / React PWA (`manifest.json`, service worker) and the `/v1` BFF proxy
 - [x] Build the navigation bar (Pre-Order, Report, Menu, Setting)

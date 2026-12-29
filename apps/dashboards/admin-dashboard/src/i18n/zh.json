@@ -1,0 +1,26 @@
+{
+  "header": {
+    "logout": "退出登录"
+  },
+  "auth": {
+    "password": "密码",
+    "signIn": "登录"
+  },
+  "platform": {
+    "title": "GR POS 管理系统",
+    "loginTitle": "平台登录",
+    "username": "用户名",
+    "createCompany": "创建公司",
+    "companyName": "公司名称",
+    "logo": "标志链接",
+    "description": "简介",
+    "superAdminName": "超级管理员姓名",
+    "superAdminPic": "超级管理员头像",
+    "created": "公司已创建。请将以下凭据一次性交给店主。",
+    "companies": "公司列表",
+    "code": "代码",
+    "employees": "员工数",
+    "createSuperAdmin": "创建超级管理员",
+    "noCompanies": "暂无公司。"
+  }
+}
