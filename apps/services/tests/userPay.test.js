@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertUserPay } from "../src/internal/service/orderService.js";
+import { assertUserPay } from "../items-service/src/services/orderService.js";
 
 test("assertUserPay allows empty unpaid amounts and rejects short payments", () => {
   assert.doesNotThrow(() => assertUserPay(null, 12, "UNPAID"));

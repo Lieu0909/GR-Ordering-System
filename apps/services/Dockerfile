@@ -10,6 +10,15 @@ RUN npm ci --omit=dev --workspace=@gr/services
 COPY apps/services ./apps/services
 
 WORKDIR /app/apps/services
+# Runtime loads named SQL from these folders; fail the image build if they are missing.
+RUN test -f items-service/src/queries/list_categories.sql \
+ && test -f items-service/src/queries/insert_order.sql \
+ && test -f items-service/src/queries/get_app_settings.sql \
+ && test -f report-service/src/queries/get_all_order_report.sql \
+ && test -f auth-service/src/queries/select_user_by_username.sql \
+ && test -f utils-services/src/db/queries/insert_audit_log.sql \
+ && test -f utils-services/src/db/migrations/001_init.sql
+
 ENV NODE_ENV=production
 ENV PORT=8002
 EXPOSE 8002

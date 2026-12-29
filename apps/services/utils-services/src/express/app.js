@@ -5,7 +5,7 @@ import { JSON_BODY_LIMIT, SHOP_NAME } from "../constants.js";
 import { checkDatabase } from "../db/pool.js";
 import { asyncHandler, ExpressErrorHandler } from "./middleware.js";
 
-export function createBaseApp({ db, auditLogService, settings, serviceName, v1 }) {
+export function createApp({ db, auditLogService, settings, v1 }) {
   const app = express();
   app.disable("x-powered-by");
   app.locals.db = db;
@@ -31,7 +31,7 @@ export function createBaseApp({ db, auditLogService, settings, serviceName, v1 }
     asyncHandler(async (_req, res) => {
       try {
         await checkDatabase(db);
-        res.json({ status: "ok", database: "up", shop_name: SHOP_NAME, service: serviceName });
+        res.json({ status: "ok", database: "up", shop_name: SHOP_NAME });
       } catch {
         res.status(503).json({ detail: "Database unavailable" });
       }
@@ -39,7 +39,7 @@ export function createBaseApp({ db, auditLogService, settings, serviceName, v1 }
   );
 
   app.get("/", (_req, res) => {
-    res.json({ status: "online", service: serviceName });
+    res.json({ status: "online", service: SHOP_NAME });
   });
 
   app.use("/v1", v1);
@@ -52,3 +52,5 @@ export function createBaseApp({ db, auditLogService, settings, serviceName, v1 }
 
   return app;
 }
+
+export { createApp as createBaseApp };

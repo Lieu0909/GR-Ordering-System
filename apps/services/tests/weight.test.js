@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findWeightOption, parseWeightKg, parseWeightOptions, roundWeightKg } from "../src/shared/weight.js";
+import { findWeightOption, parseWeightKg, parseWeightOptions, roundWeightKg } from "../utils-services/src/weight.js";
 
 test("parseWeightKg rejects zero and rounds to 3 decimals", () => {
   assert.equal(parseWeightKg("0.5"), 0.5);

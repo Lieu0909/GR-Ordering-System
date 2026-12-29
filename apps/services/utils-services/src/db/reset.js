@@ -1,32 +1,17 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
+import { loadEnv } from "../loadEnv.js";
 import { migrate } from "./migrate.js";
 import { createPool } from "./pool.js";
+import { readQuery } from "./readQuery.js";
 
-dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
-dotenv.config();
+loadEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../"));
 
 export async function resetBusinessData(pool) {
   await migrate(pool);
-  await pool.query(`
-    TRUNCATE TABLE
-      pre_order_items,
-      pre_orders,
-      menu_item_weights,
-      menu_item_options,
-      menu_items,
-      menu_options,
-      menu_categories,
-      audit_logs
-    RESTART IDENTITY CASCADE
-  `);
-  await pool.query(`UPDATE receipt_sequences SET next_value = 100000 WHERE name = 'pre_order'`);
-  await pool.query(`
-    UPDATE app_settings
-    SET theme = 'light', language = 'zh', receipt_id_mode = 'AUTO', self_payment_confirm = TRUE, updated_at = NOW()
-    WHERE id = 1
-  `);
+  await pool.query(await readQuery("truncate_business_data.sql"));
+  await pool.query(await readQuery("reset_receipt_sequence.sql"));
+  await pool.query(await readQuery("reset_app_settings.sql"));
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

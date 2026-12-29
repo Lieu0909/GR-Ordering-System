@@ -1,0 +1,3 @@
+SELECT theme, language, receipt_id_mode, self_payment_confirm, updated_at
+FROM app_settings
+WHERE id = 1

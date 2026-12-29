@@ -4,9 +4,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-gr_ordering}
-      POSTGRES_USER: ${POSTGRES_USER:-gr_ordering}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gr_ordering}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -23,8 +23,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8002
-      DATABASE_URL: postgresql://${POSTGRES_USER:-gr_ordering}:${POSTGRES_PASSWORD:-gr_ordering}@postgres:5432/${POSTGRES_DB:-gr_ordering}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:2000,http://127.0.0.1:2000}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_STAFF_USERNAME: ${AUTH_STAFF_USERNAME}
+      AUTH_STAFF_PASSWORD: ${AUTH_STAFF_PASSWORD}
+      AUTH_STAFF_DISPLAY_NAME: ${AUTH_STAFF_DISPLAY_NAME}
     depends_on:
       postgres:
         condition: service_healthy

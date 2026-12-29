@@ -16,13 +16,39 @@ export {
   SHOP_TIMEZONE,
   THEME,
 } from "./constants.js";
-export { hashPassword, signToken, verifyPassword, verifyToken } from "./auth.js";
 export { createAuditLogService } from "./auditLogService.js";
+export { createAuditController } from "./audit/auditController.js";
+export { createAuditRouter } from "./audit/auditRoutes.js";
 export { getSettings } from "./config.js";
 export { applyQueryTokens, createReadQuery, readQuery } from "./db/readQuery.js";
 export { migrate } from "./db/migrate.js";
 export { checkDatabase, createPool, waitForDatabase } from "./db/pool.js";
 export { resetBusinessData } from "./db/reset.js";
-export { createBaseApp } from "./express/app.js";
+export { withTransaction } from "./db/transaction.js";
+export { createApp, createBaseApp } from "./express/app.js";
 export { asyncHandler, ExpressErrorHandler, httpError } from "./express/middleware.js";
+export {
+  asId,
+  asIso,
+  asMoney,
+  bilingualNames,
+  optionalText,
+  parseBoolean,
+  parseId,
+  parseMoney,
+  parsePositiveInt,
+  requestMeta,
+  requiredText,
+} from "./http.js";
 export { loadEnv } from "./loadEnv.js";
+export { clampPage, clampPageSize, pageOffset } from "./pagination.js";
+export {
+  compactShopDate,
+  formatUtcInShop,
+  parsePickupAt,
+  shopDate,
+  shopDateTimeLocal,
+  shopLocalToUtcIso,
+  shopParts,
+} from "./timezone.js";
+export { findWeightOption, parseWeightKg, parseWeightOptions, roundWeightKg } from "./weight.js";

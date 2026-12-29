@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import request from "supertest";
-import { createApp } from "../src/shared/express/app.js";
+import { createPosApp } from "../createPosApp.js";
 
 function createTestApp({ dbHealthy = true } = {}) {
   const db = {
@@ -13,7 +13,7 @@ function createTestApp({ dbHealthy = true } = {}) {
     },
   };
 
-  return createApp({
+  return createPosApp({
     db,
     auditLogService: { write: async () => ({}) },
     settings: { corsOrigins: "http://localhost:2000" },

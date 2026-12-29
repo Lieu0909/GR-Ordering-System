@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAuditLogService } from "../src/internal/service/auditLogService.js";
+import { createAuditLogService } from "../utils-services/src/auditLogService.js";
 
 test("audit log service writes parameterized immutable rows", async () => {
   const calls = [];

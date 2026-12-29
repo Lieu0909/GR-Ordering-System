@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, ORDER_STATUSES, REPORT_ID } from "../../../utils-services/src/constants.js";
 import { applyQueryTokens, createReadQuery } from "../../../utils-services/src/db/readQuery.js";
-import { shopLocalToUtcIso, formatUtcInShop } from "../../../src/shared/timezone.js";
+import { shopLocalToUtcIso, formatUtcInShop } from "../../../utils-services/src/timezone.js";
 
 const readQuery = createReadQuery(path.join(path.dirname(fileURLToPath(import.meta.url)), "../queries"));
 
