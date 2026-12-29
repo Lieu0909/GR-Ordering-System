@@ -128,7 +128,7 @@ Button hierarchy:
 
 Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
 - **Workspace:** `npm workspaces` (`apps/services`, `apps/dashboards/*`) + **Turbo** (`turbo.json`)
-- **Docker Compose:** Exposes the company dashboard (`:2000`) and admin dashboard (`:2001`). Express backend (`:8002`) stays internal behind each Next.js BFF proxy (`/v1/[[...path]]`). PostgreSQL stays internal on the Compose network (`postgres:5432`) and is also published on the host at `127.0.0.1:5434` for pgAdmin.
+- **Docker Compose:** Exposes the company dashboard (`:2000`). GR POS Management is served under `/admin` on that same port. Express backend (`:8002`) stays internal behind each Next.js BFF proxy (`/v1/[[...path]]`). PostgreSQL stays internal on the Compose network (`postgres:5432`) and is also published on the host at `127.0.0.1:5434` for pgAdmin.
 
 Phase 2 backend items are implemented in `apps/services`. The company dashboard in `apps/dashboards/company-dashboard` and GR POS Management in `apps/dashboards/admin-dashboard` talk to that API through `/v1`. Dummy seed data is not loaded.
 
@@ -136,7 +136,7 @@ Phase 2 backend items are implemented in `apps/services`. The company dashboard 
 grsphere-ordering/
 ├── apps/
 │   ├── dashboards/company-dashboard/       # Shop Next.js / React + PWA on :2000
-│   ├── dashboards/admin-dashboard/         # GR POS Management on :2001
+│   ├── dashboards/admin-dashboard/         # GR POS Management under /admin on :2000
 │   │   ├── public/
 │   │   │   ├── manifest.json               # PWA manifest (老香港油鸡)
 │   │   │   └── sw.js                       # Service worker

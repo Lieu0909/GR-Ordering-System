@@ -27,7 +27,7 @@ import {
   SESSION_TTL_SECONDS,
 } from "../permissions.js";
 import { withTransaction } from "../../../utils-services/src/db/transaction.js";
-import { httpError, optionalText, requiredText } from "../../../utils-services/src/http.js";
+import { httpError, optionalText, parseId, requiredText } from "../../../utils-services/src/http.js";
 
 function isLocked(lockedUntil) {
   return lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -449,7 +449,7 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async createSuperAdminForCompany(companyId, body, meta) {
-      const company = await authModel.getCompanyById(db, companyId);
+      const company = await authModel.getCompanyById(db, parseId(companyId, "company id"));
       if (!company) throw httpError(404, "Company not found");
       const count = await authModel.countCompanyEmployees(db, company.id);
       if (count > 0) {
@@ -537,7 +537,7 @@ export function createAuthService(db, settings, auditLogService) {
 
     async updateEmployee(companyId, employeePk, body, meta, actor) {
       rejectCompanyDemoFlag(body);
-      const current = await authModel.findEmployeeByPk(db, employeePk);
+      const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
       if (!current || String(current.company_id) !== String(companyId)) {
         throw httpError(404, "Employee not found");
       }
@@ -562,7 +562,7 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async listCompanyEmployeesForPlatform(companyId) {
-      const company = await authModel.getCompanyById(db, companyId);
+      const company = await authModel.getCompanyById(db, parseId(companyId, "company id"));
       if (!company) throw httpError(404, "Company not found");
       const rows = await authModel.listEmployees(db, company.id);
       return {
@@ -572,9 +572,9 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async setEmployeeDemo(companyId, employeePk, body, meta) {
-      const company = await authModel.getCompanyById(db, companyId);
+      const company = await authModel.getCompanyById(db, parseId(companyId, "company id"));
       if (!company) throw httpError(404, "Company not found");
-      const current = await authModel.findEmployeeByPk(db, employeePk);
+      const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
       if (!current || String(current.company_id) !== String(company.id)) {
         throw httpError(404, "Employee not found");
       }

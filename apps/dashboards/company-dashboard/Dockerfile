@@ -27,6 +27,7 @@ COPY apps/dashboards/company-dashboard ./apps/dashboards/company-dashboard
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV POS_API_URL=http://services:8002
+ENV ADMIN_APP_URL=http://admin-dashboard:2001
 
 RUN npm run build --workspace=@gr/company-dashboard
 
@@ -43,6 +44,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=2000
 ENV HOSTNAME=0.0.0.0
 ENV POS_API_URL=http://services:8002
+ENV ADMIN_APP_URL=http://admin-dashboard:2001
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/package-lock.json ./

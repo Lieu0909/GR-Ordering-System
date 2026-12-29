@@ -10,7 +10,7 @@ test("upstreamPath rejects traversal segments", () => {
 });
 
 test("forwardToApi returns 400 for invalid paths", async () => {
-  const response = await forwardToApi(new Request("http://localhost:2001/v1/.."), [".."]);
+  const response = await forwardToApi(new Request("http://localhost:2000/admin/v1/.."), [".."]);
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { detail: "Invalid path" });
 });
@@ -27,7 +27,7 @@ test("forwardToApi forwards Cookie and Set-Cookie", async () => {
 
   try {
     const response = await forwardToApi(
-      new Request("http://localhost:2001/v1/platform/me", { headers: { cookie: "gr_platform_session=abc" } }),
+      new Request("http://localhost:2000/admin/v1/platform/me", { headers: { cookie: "gr_platform_session=abc" } }),
       ["platform", "me"],
     );
     assert.equal(response.status, 200);
@@ -45,7 +45,7 @@ test("forwardToApi returns 502 when upstream is down", async () => {
   };
 
   try {
-    const response = await forwardToApi(new Request("http://localhost:2001/v1/health"), ["health"]);
+    const response = await forwardToApi(new Request("http://localhost:2000/admin/v1/health"), ["health"]);
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), { detail: "API service is unavailable" });
   } finally {

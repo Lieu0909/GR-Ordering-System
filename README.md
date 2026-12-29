@@ -80,12 +80,12 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/services` and 
 | Layer | Stack |
 | --- | --- |
 | Company frontend | Next.js / React + PWA (`apps/dashboards/company-dashboard`, `:2000`), same-origin `/v1` client |
-| Admin frontend | Next.js (`apps/dashboards/admin-dashboard`, `:2001`) for GR POS Management |
+| Admin frontend | Next.js (`apps/dashboards/admin-dashboard`) served under `/admin` on `:2000` |
 | BFF | Next.js catch-all proxy `v1/[[...path]]` → Express `:8002` |
 | Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
-| Data | PostgreSQL |
+| Data | PostgreSQL with UUID primary keys |
 | Workspace | npm workspaces + Turbo |
-| Runtime | Docker Compose (company `:2000` and admin `:2001` public; API internal; Postgres on localhost `:5434`) |
+| Runtime | Docker Compose (company `:2000` public; admin and API internal; Postgres on localhost `:5434`) |
 | Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
@@ -93,7 +93,7 @@ Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to
 ```text
 grsphere-ordering/
 ├── apps/dashboards/company-dashboard/  # Shop PWA on :2000
-├── apps/dashboards/admin-dashboard/    # GR POS Management on :2001
+├── apps/dashboards/admin-dashboard/    # GR POS Management under /admin on :2000
 ├── apps/services/     # Express 4 ESM composition root + domain services
 │   ├── main.js
 │   ├── items-service/     # menu, orders, settings
@@ -115,9 +115,9 @@ Docker Compose starts all three services together so a new developer can clone t
 | `postgres` | PostgreSQL database | `127.0.0.1:5434` (host) / `:5432` (Compose) | Persistent named volume. Bound to localhost for pgAdmin |
 | `services` | Express 4 ESM API | internal `:8002` | Reachable from both dashboards on the Compose network |
 | `company-dashboard` | Shop Next.js / React PWA + BFF proxy | `http://localhost:2000` | Published to the host |
-| `admin-dashboard` | GR POS Management Next.js app + BFF proxy | `http://localhost:2001` | Published to the host |
+| `admin-dashboard` | GR POS Management Next.js app + BFF proxy | internal `:2001` | Reached through `http://localhost:2000/admin` |
 
-The shop browser talks to `company-dashboard` on port `2000`. GR POS Management talks to `admin-dashboard` on port `2001`. Both Next.js BFF proxies forward `/v1/*` to `services:8002`. App containers still reach PostgreSQL at `postgres:5432` on the Compose network. On the host, PostgreSQL is published only on `127.0.0.1`, default port `5434` (`POSTGRES_HOST_PORT`), so it can run beside another local project that already uses `5433`.
+The shop browser talks to `company-dashboard` on port `2000`. Company login is [http://localhost:2000/login](http://localhost:2000/login). GR POS Management is [http://localhost:2000/admin/login](http://localhost:2000/admin/login). The company app rewrites `/admin` to the admin Next.js zone. `/company/login` redirects to `/login`. Both Next.js BFF proxies forward API calls to `services:8002`. App containers still reach PostgreSQL at `postgres:5432` on the Compose network. On the host, PostgreSQL is published only on `127.0.0.1`, default port `5434` (`POSTGRES_HOST_PORT`), so it can run beside another local project that already uses `5433`.
 
 ### Connect pgAdmin
 
@@ -147,7 +147,8 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `POSTGRES_HOST_PORT` | `5434` | Host port for pgAdmin. Optional: Compose defaults to `5434` when this key is missing |
 | `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5434/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
-| `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000,http://localhost:2001,http://127.0.0.1:2001` | API CORS allow-list |
+| `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000` | API CORS allow-list |
+| `ADMIN_APP_URL` | `http://127.0.0.1:2001` | Internal admin Next.js origin used by the company `/admin` rewrite |
 | `AUTH_SECRET` | `change-me-local-auth-secret` | Token signing secret. Required in production |
 | `PLATFORM_ADMIN_USERNAME` | `platform` | GR POS Management System login. Required in production |
 | `PLATFORM_ADMIN_PASSWORD` | `change-me-platform-password` | Platform admin password. Required in production. No shared shop default password |
@@ -167,7 +168,7 @@ SMTP variables are optional. If any of `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `S
 
 ## GDigital demo accounts
 
-Only **GR POS Management** (`http://localhost:2001`) can mark a company employee as a demo account. Open a company, choose **View employees**, then **Mark as demo**. Company users cannot set `is_demo` themselves.
+Only **GR POS Management** (`http://localhost:2000/admin`) can mark a company employee as a demo account. Open a company, choose **View employees**, then **Mark as demo**. Company users cannot set `is_demo` themselves.
 
 After a demo employee signs in, a welcome popup appears 3 seconds later. Closing it leaves a floating **Talk to GDigital** button for that browser session. Non-demo employees never see the popup or the button.
 
@@ -196,9 +197,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2001](http://localhost:2001), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with company code, employee ID, and the one-time temporary password. The first login forces a password change.
+The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2000/admin/login](http://localhost:2000/admin/login), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with company code, employee ID, and the one-time temporary password. The first login forces a password change.
 
-4. Open the shop app at [http://localhost:2000](http://localhost:2000) and GR POS Management at [http://localhost:2001](http://localhost:2001).
+4. Open the shop app at [http://localhost:2000](http://localhost:2000) and GR POS Management at [http://localhost:2000/admin/login](http://localhost:2000/admin/login).
 
 To run in the background:
 
@@ -210,8 +211,8 @@ docker compose up --build -d
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2001](http://localhost:2001), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes.
-- **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose up --build -d --wait --remove-orphans`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2000/admin/login](http://localhost:2000/admin/login), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes.
+- **`stop-local.bat`** — Runs `docker compose down --remove-orphans`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
 
@@ -263,6 +264,8 @@ npm run dev --workspace=@gr/company-dashboard
 npm run dev --workspace=@gr/admin-dashboard
 ```
 
+Keep both dashboards running. Open the shop at `http://localhost:2000` and GR POS Management at `http://localhost:2000/admin/login`. The admin process still listens on internal port `2001` so the company app can rewrite `/admin`.
+
 Optional destructive reset for a local database that already has data. The command prints a warning and exits unless `--confirm` is passed:
 
 ```sh
@@ -283,7 +286,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 - [x] Initialize npm workspaces (`apps/services`, `apps/dashboards/*`) + Turbo (`turbo.json`, root `package.json`)
 - [x] Add Dockerfiles for `apps/dashboards/company-dashboard`, `apps/dashboards/admin-dashboard`, and `apps/services`
-- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`services`, `:8002`), company dashboard (`:2000`), and admin dashboard (`:2001`) together
+- [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`services`, `:8002`), company dashboard (`:2000`), and admin dashboard (internal `:2001`, public `/admin` on `:2000`) together
 - [x] Add `.env.example` and document required variables
 - [x] Add PostgreSQL migrations and a local migrate path. Dummy seed data was removed; use the optional `reset-db` command only when a full local wipe is intended.
 

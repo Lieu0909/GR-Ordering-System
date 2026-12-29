@@ -65,17 +65,20 @@ services:
     environment:
       NODE_ENV: production
       POS_API_URL: http://services:8002
+      ADMIN_APP_URL: http://admin-dashboard:2001
     depends_on:
       services:
         condition: service_healthy
+      admin-dashboard:
+        condition: service_started
     restart: unless-stopped
 
   admin-dashboard:
     build:
       context: .
       dockerfile: apps/dashboards/admin-dashboard/Dockerfile
-    ports:
-      - "2001:2001"
+    expose:
+      - "2001"
     environment:
       NODE_ENV: production
       POS_API_URL: http://services:8002
