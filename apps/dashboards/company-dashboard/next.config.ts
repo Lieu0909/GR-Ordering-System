@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
         destination: "/login",
         permanent: false,
       },
+      {
+        source: "/dashboard",
+        destination: "/pre-order",
+        permanent: false,
+      },
     ];
   },
   async rewrites() {

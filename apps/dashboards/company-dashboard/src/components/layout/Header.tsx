@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useHealth } from "@/hooks/useHealth";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { PERMISSIONS } from "@/constants";
@@ -13,12 +12,16 @@ type Props = {
   onMenu: () => void;
 };
 
+function avatarInitial(name: string) {
+  const trimmed = name.trim();
+  return trimmed ? Array.from(trimmed)[0] : "";
+}
+
 export function Header({ sidebarCollapsed, onMenu }: Props) {
   const { translate, theme, locale, saveSettings } = useApp();
   const { logout, hasPermission, user, company } = useAuth();
   const router = useRouter();
   const canManageSettings = hasPermission(PERMISSIONS.MANAGE_GENERAL_SETTING);
-  const health = useHealth();
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -32,6 +35,7 @@ export function Header({ sidebarCollapsed, onMenu }: Props) {
   const menuLabel =
     !isMobile && sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
   const companyName = company?.name?.trim() || "";
+  const userName = user?.name?.trim() || "";
 
   return (
     <header className="app-header">
@@ -46,9 +50,6 @@ export function Header({ sidebarCollapsed, onMenu }: Props) {
       </button>
       <CompanyBrand name={companyName} logo={company?.logo} />
       <div className="header-actions">
-        <span className={`health-pill ${health.data ? "is-ok" : "is-down"}`}>
-          {health.data ? translate("header.healthOk") : translate("header.healthDown")}
-        </span>
         {canManageSettings ? (
           <>
             <button
@@ -67,7 +68,16 @@ export function Header({ sidebarCollapsed, onMenu }: Props) {
             </button>
           </>
         ) : null}
-        {user ? <span className="health-pill is-ok header-user">{user.name}</span> : null}
+        {user ? (
+          <span className="header-avatar" title={userName} aria-label={userName}>
+            {user.profile_pic ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.profile_pic} alt="" />
+            ) : (
+              <span aria-hidden="true">{avatarInitial(userName)}</span>
+            )}
+          </span>
+        ) : null}
         <button
           className="chip-btn"
           type="button"

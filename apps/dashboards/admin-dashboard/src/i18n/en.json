@@ -13,7 +13,9 @@
     "companyManagement": "Company Management",
     "company": "Company",
     "employee": "Employee",
-    "menu": "Menu"
+    "menu": "Menu",
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation"
   },
   "common": {
     "loading": "Loading…"

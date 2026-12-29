@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         open={menuOpen}
         collapsed={sidebarCollapsed}
         onClose={() => setMenuOpen(false)}
-        onCollapse={() => persistCollapsed(true)}
+        onCollapse={() => persistCollapsed(!sidebarCollapsed)}
       />
       {sidebarCollapsed ? (
         <button

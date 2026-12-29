@@ -53,6 +53,20 @@ function serializeCompany(row) {
 
 const COMPANY_STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED"];
 const EMPLOYEE_STATUSES = ["INVITED", "ACTIVE", "INACTIVE", "SUSPENDED"];
+const GROUP_RANK = Object.freeze({
+  SUPER_ADMIN: 4,
+  ADMIN: 3,
+  MANAGER: 2,
+  STAFF: 1,
+});
+
+function assertCanAssignGroup(actorGroup, targetGroup) {
+  const actorRank = GROUP_RANK[actorGroup] || 0;
+  const targetRank = GROUP_RANK[targetGroup] || 0;
+  if (!actorRank || !targetRank || targetRank > actorRank) {
+    throw httpError(403, "You cannot assign a role above your own");
+  }
+}
 
 function canEmployeeSignIn(employee) {
   return employee && employee.company_status === "ACTIVE" && ["INVITED", "ACTIVE"].includes(employee.status);
@@ -367,13 +381,24 @@ export function createAuthService(db, settings, auditLogService) {
 
     async updateProfile(auth, body, meta) {
       const name = requiredText(body.name ?? auth.name, "name");
-      const profilePic = body.profile_pic === undefined ? auth.profilePic : optionalText(body.profile_pic);
+      const profilePic = body.profile_pic === undefined ? auth.profilePic : optionalImage(body.profile_pic, "profile_pic");
       const updated = await authModel.updateEmployeeProfile(db, auth.employeePk, auth.companyId, {
         name,
         profile_pic: profilePic,
       });
       await audit(meta, "UPDATE", "employee_profile", auth.employeePk, { name, profile_pic: profilePic }, auth.companyId);
       return serializeEmployee({ ...updated, group_code: auth.groupCode }, auth.permissions);
+    },
+
+    async updateCompanyLogo(auth, body, meta) {
+      if (auth.groupCode !== GROUP_CODES.SUPER_ADMIN) {
+        throw httpError(403, "Only a Super Admin can change the company logo");
+      }
+      const logo = optionalImage(body.logo, "logo");
+      const updated = await authModel.updateCompanyLogo(db, auth.companyId, logo);
+      if (!updated) throw httpError(404, "Company not found");
+      await audit(meta, "UPDATE", "company_logo", auth.companyId, { has_logo: Boolean(logo) }, auth.companyId);
+      return serializeCompany(updated);
     },
 
     async loginPlatform(body, meta, res) {
@@ -632,14 +657,15 @@ export function createAuthService(db, settings, auditLogService) {
       };
     },
 
-    async createEmployee(companyId, body, meta) {
+    async createEmployee(companyId, body, meta, actor) {
       rejectCompanyDemoFlag(body);
       const name = requiredText(body.name, "name");
-      const profilePic = optionalText(body.profile_pic);
+      const profilePic = optionalImage(body.profile_pic, "profile_pic");
       const groupCode = requiredText(body.group_code, "group_code");
       if (!Object.values(GROUP_CODES).includes(groupCode)) {
         throw httpError(400, "Invalid group");
       }
+      if (actor) assertCanAssignGroup(actor.groupCode, groupCode);
       const group = await authModel.getGroupByCode(db, companyId, groupCode);
       if (!group) throw httpError(400, "Group is not configured for this company");
       const employeeId = await authModel.nextEmployeeId(db, companyId);
@@ -667,7 +693,7 @@ export function createAuthService(db, settings, auditLogService) {
         throw httpError(404, "Employee not found");
       }
       const name = body.name === undefined ? current.name : requiredText(body.name, "name");
-      const profilePic = body.profile_pic === undefined ? current.profile_pic : optionalText(body.profile_pic);
+      const profilePic = body.profile_pic === undefined ? current.profile_pic : optionalImage(body.profile_pic, "profile_pic");
       const groupCode = body.group_code === undefined ? current.group_code : requiredText(body.group_code, "group_code");
       const status = body.status === undefined ? current.status : requiredText(body.status, "status");
       if (!Object.values(GROUP_CODES).includes(groupCode)) throw httpError(400, "Invalid group");
@@ -675,6 +701,14 @@ export function createAuthService(db, settings, auditLogService) {
       const normalizedStatus = status === "DISABLED" ? "INACTIVE" : status;
       if (String(current.id) === String(actor.employeePk) && groupCode !== current.group_code) {
         throw httpError(400, "You cannot change your own group");
+      }
+      if (groupCode !== current.group_code) {
+        assertCanAssignGroup(actor.groupCode, groupCode);
+        assertCanAssignGroup(actor.groupCode, current.group_code);
+        if (current.group_code === GROUP_CODES.SUPER_ADMIN && groupCode !== GROUP_CODES.SUPER_ADMIN) {
+          const superAdmins = await authModel.countSuperAdmins(db, companyId);
+          if (superAdmins <= 1) throw httpError(400, "The last Super Admin cannot be demoted");
+        }
       }
       const group = await authModel.getGroupByCode(db, companyId, groupCode);
       const updated = await authModel.updateEmployee(db, current.id, companyId, {

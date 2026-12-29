@@ -1859,6 +1859,13 @@ th button {
   display: grid;
   gap: 0.85rem;
 }
+.auth-logo {
+  display: block;
+  width: min(180px, 56vw);
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+}
 .platform-card { width: min(720px, 100%); }
 .auth-error { color: var(--error-color); margin: 0; }
 .auth-note { color: var(--muted-color); margin: 0; font-size: 0.9rem; }
@@ -1889,7 +1896,15 @@ th button {
   overflow: auto;
 }
 .admin-brand { color: var(--text-color); }
-.admin-nav { display: grid; gap: 0.4rem; }
+.admin-nav { display: grid; gap: 0.4rem; align-content: start; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.admin-shell.is-collapsed { grid-template-columns: 168px minmax(0, 1fr); }
+.admin-shell.is-collapsed .admin-brand,
+.admin-shell.is-collapsed .admin-nav a,
+.admin-shell.is-collapsed .admin-nav-group,
+.admin-shell.is-collapsed .admin-sidebar-tools .chip-btn {
+  font-size: 0.78rem;
+  white-space: normal;
+}
 .admin-nav a,
 .admin-nav-group {
   display: block;

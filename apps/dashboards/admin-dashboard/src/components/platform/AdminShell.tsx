@@ -9,7 +9,7 @@ import { t, type Locale } from "@/utils/i18n";
 const THEME_KEY = "gr.admin.theme";
 const LOCALE_KEY = "gr.admin.locale";
 
-const AdminLocaleContext = createContext<Locale>("zh");
+const AdminLocaleContext = createContext<Locale>("en");
 
 export function useAdminLocale() {
   return useContext(AdminLocaleContext);
@@ -29,9 +29,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [prefsReady, setPrefsReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [locale, setLocale] = useState<Locale>("zh");
+  const [locale, setLocale] = useState<Locale>("en");
   const translate = (path: string) => t(locale, path);
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <AdminLocaleContext.Provider value={locale}>
-      <div className={`admin-shell ${menuOpen ? "is-menu-open" : ""}`}>
+      <div className={`admin-shell ${menuOpen ? "is-menu-open" : ""} ${collapsed ? "is-collapsed" : ""}`}>
         <aside className="admin-sidebar">
           <strong className="admin-brand">{translate("platform.title")}</strong>
           <nav className="admin-nav">
@@ -102,6 +103,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </button>
             <button className="chip-btn" type="button" onClick={() => setLocale(locale === "zh" ? "en" : "zh")}>
               {locale === "zh" ? "EN" : "中文"}
+            </button>
+            <button
+              className="chip-btn"
+              type="button"
+              onClick={() => {
+                if (window.matchMedia("(max-width: 980px)").matches) {
+                  setMenuOpen(false);
+                  return;
+                }
+                setCollapsed((value) => !value);
+              }}
+            >
+              {collapsed ? translate("nav.expand") : translate("nav.collapse")}
             </button>
             <button
               className="chip-btn"

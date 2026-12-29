@@ -13,7 +13,9 @@
     "companyManagement": "公司管理",
     "company": "公司",
     "employee": "员工",
-    "menu": "菜单"
+    "menu": "菜单",
+    "collapse": "收起导航",
+    "expand": "展开导航"
   },
   "common": {
     "loading": "加载中…"

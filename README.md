@@ -10,7 +10,6 @@ Company accounts are created only by **GR POS Management System**. There is no p
 
 Staff use the app to record customer pre-orders, manage the shop menu, confirm payment, and export reports. Navigation is organized as:
 
-- **Dashboard**
 - **Pre-Order** — Order Form, Order Listing, Pre-Order Menu (permission-gated)
 - **Report** — Pre-Order Report
 - **Setting** — Profile, General, Pre-Order, Employees (shown only with the matching permission)

@@ -27,6 +27,8 @@ test("domain services keep SQL in .sql files", async () => {
   assert.ok(authQueries.includes("update_employee_is_demo.sql"));
   assert.ok(authQueries.includes("mark_inactive_companies.sql"));
   assert.ok(authQueries.includes("reset_employee_password.sql"));
+  assert.ok(authQueries.includes("update_company_logo.sql"));
+  assert.ok(authQueries.includes("count_super_admins.sql"));
   assert.ok(enquiryQueries.includes("insert_enquiry.sql"));
   assert.ok(utilQueries.includes("insert_audit_log.sql"));
 

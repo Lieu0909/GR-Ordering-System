@@ -204,6 +204,10 @@
     "employeesTitle": "设置 · 员工",
     "name": "姓名",
     "profilePic": "头像",
+    "companyLogo": "公司标志",
+    "defaultAvatar": "默认头像",
+    "defaultLogo": "默认标志",
+    "imageHint": "请上传不超过 1.5 MB 的 JPEG、PNG、WEBP 或 GIF。",
     "saveProfile": "保存资料"
   },
   "auth": {
@@ -225,9 +229,19 @@
   "employees": {
     "add": "新增员工",
     "group": "组别",
+    "role": "角色",
+    "picture": "头像",
+    "id": "编号",
+    "allRoles": "全部",
     "status": "状态",
+    "statusTitle": "员工状态",
+    "invited": "已邀请",
+    "active": "启用",
+    "inactive": "停用",
+    "suspended": "暂停",
     "created": "员工已创建",
     "tempPassword": "临时密码",
+    "tempPasswordHint": "请立即保存此密码，它只会显示一次。",
     "grantAdminEmployees": "授予 ADMIN 员工管理权限",
     "empty": "暂无员工。"
   },

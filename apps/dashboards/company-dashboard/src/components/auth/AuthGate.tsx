@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ROUTES } from "@/constants";
 import { useAuth } from "@/context/AuthContext";
+import { landingPath } from "@/utils/landing";
 
 const PUBLIC_PATHS = new Set<string>([ROUTES.login]);
 
@@ -25,7 +26,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       return;
     }
     if (user && !mustChangePassword && (pathname === ROUTES.login || pathname === ROUTES.changePassword)) {
-      router.replace(ROUTES.dashboard);
+      router.replace(landingPath(user.permissions));
     }
   }, [ready, user, mustChangePassword, pathname, router]);
 

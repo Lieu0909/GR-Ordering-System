@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { changePassword } from "@/api/auth";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { useAuth } from "@/context/AuthContext";
 import { t } from "@/utils/i18n";
+import { landingPath } from "@/utils/landing";
 
 export function ChangePasswordPage() {
   const router = useRouter();
@@ -16,7 +17,11 @@ export function ChangePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const translate = (path: string) => t("zh", path);
+  const translate = (path: string) => t("en", path);
+
+  useEffect(() => {
+    document.documentElement.lang = "en";
+  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -27,9 +32,9 @@ export function ChangePasswordPage() {
     setLoading(true);
     setError("");
     try {
-      await changePassword({ current_password: currentPassword, new_password: newPassword });
+      const session = await changePassword({ current_password: currentPassword, new_password: newPassword });
       await refresh();
-      router.replace("/dashboard");
+      router.replace(landingPath(session.user.permissions));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to change password");
     } finally {

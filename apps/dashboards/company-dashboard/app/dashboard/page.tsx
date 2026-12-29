@@ -1,5 +1,5 @@
-import { DashboardPage } from "@/components/dashboard/DashboardPage";
+import { redirect } from "next/navigation";
 
 export default function ShopDashboardPage() {
-  return <DashboardPage />;
+  redirect("/pre-order");
 }
