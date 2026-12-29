@@ -1814,7 +1814,12 @@ th button {
     padding-left: 0.45rem;
     padding-right: 0.45rem;
   }
-  .app-shell.is-sidebar-collapsed .sidebar-brand-copy,
+  .app-shell.is-sidebar-collapsed .sidebar-brand {
+    justify-content: center;
+  }
+  .app-shell.is-sidebar-collapsed .sidebar-brand-copy {
+    display: none;
+  }
   .app-shell.is-sidebar-collapsed .nav-group p,
   .app-shell.is-sidebar-collapsed .nav-link:not(.sidebar-footer-btn) {
     font-size: 0;
