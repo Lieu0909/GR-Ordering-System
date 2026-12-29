@@ -269,6 +269,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(item.status, 201);
   assert.equal(item.body.weights_enabled, true);
   assert.equal(item.body.weight_kg, 0.5);
+  assert.equal(item.body.weight_unit, "kg");
   assert.equal(item.body.name_en, "Roasted Pork");
   assert.equal(item.body.name_zh, "烧肉");
 
@@ -281,6 +282,7 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   assert.equal(created.body.sum_total, 76);
   assert.equal(created.body.items[0].unit_price, 38);
   assert.equal(created.body.items[0].weight_kg, 0.5);
+  assert.equal(created.body.items[0].weight_unit, "kg");
   assert.equal(created.body.items[0].item_name_en, "Roasted Pork");
 
   const report = await request(app).get("/v1/reports").query({
@@ -290,7 +292,38 @@ test("weighted items keep one weight, use the item price, and snapshot kg on the
   });
   const metric = report.body.metrics.items.find((entry) => entry.name_en === "Roasted Pork");
   assert.equal(metric.weight_kg, 1);
+  assert.equal(metric.unit_totals.kg, 1);
   assert.equal(report.body.totals.weight_kg >= 1, true);
+
+  const piece = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Half Chicken",
+    name_zh: "半只鸡",
+    price: 28,
+    weights_enabled: true,
+    weight_kg: 0.5,
+    weight_unit: "只",
+  });
+  assert.equal(piece.status, 201);
+  assert.equal(piece.body.weight_unit, "只");
+
+  const pieceOrder = await request(app).post("/v1/orders").send({
+    receipt_id: "O100033-20261229",
+    pickup_at: "2026-12-29T04:10:00.000Z",
+    items: [{ menu_item_id: piece.body.id, quantity: 2 }],
+  });
+  assert.equal(pieceOrder.status, 201);
+  assert.equal(pieceOrder.body.items[0].weight_kg, 0.5);
+  assert.equal(pieceOrder.body.items[0].weight_unit, "只");
+
+  const mixed = await request(app).get("/v1/reports").query({
+    report_id: "GET_ALL_ORDER_REPORT",
+    from_datetime: "2026-12-29T00:00",
+    to_datetime: "2026-12-29T23:59",
+  });
+  assert.equal(mixed.body.totals.unit_totals.kg >= 1, true);
+  assert.equal(mixed.body.totals.unit_totals.只, 1);
+  assert.equal(mixed.body.totals.weight_kg >= 1, true);
 });
 
 test("invalid input returns 4xx", integration, async () => {

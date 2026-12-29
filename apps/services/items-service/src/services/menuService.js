@@ -7,7 +7,7 @@ import {
   parseId,
   parseMoney,
 } from "../../../utils-services/src/http.js";
-import { parseWeightKg, stripWeightSuffix } from "../../../utils-services/src/weight.js";
+import { parseWeightKg, parseWeightUnit, stripWeightSuffix } from "../../../utils-services/src/weight.js";
 import * as menuModel from "../models/menuModel.js";
 import { serializeCategory, serializeItem, serializeOption } from "../serialize.js";
 
@@ -49,10 +49,10 @@ async function assertOptionsExist(db, optionIds) {
   }
 }
 
-function resolveWeight(body, currentEnabled = false, currentWeight = null) {
+function resolveWeight(body, currentEnabled = false, currentWeight = null, currentUnit = "kg") {
   const enabled = body.weights_enabled === undefined ? currentEnabled : parseBoolean(body.weights_enabled, currentEnabled);
   if (!enabled) {
-    return { enabled: false, weight_kg: null };
+    return { enabled: false, weight_kg: null, weight_unit: null };
   }
   const raw =
     body.weight_kg !== undefined
@@ -60,14 +60,18 @@ function resolveWeight(body, currentEnabled = false, currentWeight = null) {
       : Array.isArray(body.weight_options) && body.weight_options[0]
         ? body.weight_options[0].weight_kg
         : currentWeight;
-  return { enabled: true, weight_kg: parseWeightKg(raw, "weight_kg") };
+  return {
+    enabled: true,
+    weight_kg: parseWeightKg(raw, "weight_kg"),
+    weight_unit: parseWeightUnit(body.weight_unit, currentUnit || "kg"),
+  };
 }
 
-function stripNames(names, weightKg) {
+function stripNames(names, weightKg, unit) {
   return {
-    name: stripWeightSuffix(names.name, weightKg) || names.name,
-    name_en: names.name_en ? stripWeightSuffix(names.name_en, weightKg) || names.name_en : names.name_en,
-    name_zh: names.name_zh ? stripWeightSuffix(names.name_zh, weightKg) || names.name_zh : names.name_zh,
+    name: stripWeightSuffix(names.name, weightKg, unit) || names.name,
+    name_en: names.name_en ? stripWeightSuffix(names.name_en, weightKg, unit) || names.name_en : names.name_en,
+    name_zh: names.name_zh ? stripWeightSuffix(names.name_zh, weightKg, unit) || names.name_zh : names.name_zh,
   };
 }
 
@@ -148,8 +152,8 @@ export function createMenuService(db, auditLogService) {
     },
 
     async createItem(body, meta) {
-      const weight = resolveWeight(body, false, null);
-      const names = stripNames(bilingualNames(body), weight.weight_kg);
+      const weight = resolveWeight(body, false, null, "kg");
+      const names = stripNames(bilingualNames(body), weight.weight_kg, weight.weight_unit);
       const categoryId = parseId(body.category_id, "category id");
       if (!(await menuModel.getCategory(db, categoryId))) {
         throw httpError(400, "Category not found");
@@ -167,6 +171,7 @@ export function createMenuService(db, auditLogService) {
           image_url: optionalText(body.image_url),
           weights_enabled: weight.enabled,
           weight_kg: weight.weight_kg,
+          weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, true),
         });
         await menuModel.replaceItemOptions(client, row.id, optionIds);
@@ -182,7 +187,7 @@ export function createMenuService(db, auditLogService) {
       const current = await menuModel.getItem(db, itemId);
       if (!current) throw httpError(404, "Menu item not found");
       const currentOptionIds = await menuModel.listOptionIdsForItem(db, itemId);
-      const weight = resolveWeight(body, Boolean(current.weights_enabled), current.weight_kg);
+      const weight = resolveWeight(body, Boolean(current.weights_enabled), current.weight_kg, current.weight_unit || "kg");
       const names = stripNames(
         bilingualNames({
           name_en: body.name_en ?? current.name_en,
@@ -190,6 +195,7 @@ export function createMenuService(db, auditLogService) {
           name: body.name ?? current.name,
         }),
         weight.weight_kg,
+        weight.weight_unit,
       );
       const categoryId = body.category_id === undefined ? String(current.category_id) : parseId(body.category_id, "category id");
       if (!(await menuModel.getCategory(db, categoryId))) {
@@ -209,6 +215,7 @@ export function createMenuService(db, auditLogService) {
           image_url: body.image_url === undefined ? current.image_url : optionalText(body.image_url),
           weights_enabled: weight.enabled,
           weight_kg: weight.weight_kg,
+          weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, current.is_active),
         });
         await menuModel.replaceItemOptions(client, itemId, optionIds);

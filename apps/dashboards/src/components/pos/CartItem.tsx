@@ -20,7 +20,12 @@ type Props = {
 export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
   const { locale, translate, items } = useApp();
   const menuItem = items.find((entry) => entry.id === item.menu_item_id);
-  const displayName = itemNameWithWeight(menuItem ? getDisplayName(menuItem, locale) : item.item_name, item.weight_kg);
+  const displayName = itemNameWithWeight(
+    menuItem ? getDisplayName(menuItem, locale) : item.item_name,
+    item.weight_kg,
+    item.weight_unit,
+    locale,
+  );
   const itemOptions = optionsForMenuItem(menuItem, options);
   const [open, setOpen] = useState(false);
   const selectedLabels = item.selected_options.map((optionName) => {

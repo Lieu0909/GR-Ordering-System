@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Banknote,
   Calculator,
   ClipboardList,
@@ -18,7 +19,7 @@ import { CartItem } from "@/components/pos/CartItem";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderDraft } from "@/types";
 import { localDateFromDateTimeInput } from "@/utils/date";
-import { formatMoney } from "@/utils/money";
+import { formatMoney, parseMoney } from "@/utils/money";
 import { formatReceiptId } from "@/utils/receipt";
 
 type Props = {
@@ -53,6 +54,10 @@ export function OrderPanel({
   onClose,
 }: Props) {
   const { translate } = useApp();
+  const parsedPay = parseMoney(draft.user_pay);
+  const showPayWarning =
+    draft.items.length > 0 && (parsedPay === null || parsedPay < sumTotal);
+  const payWarning = parsedPay === null ? translate("pos.userPayEmptyHint") : translate("pos.userPayLowHint");
 
   return (
     <aside className="order-panel">
@@ -143,14 +148,23 @@ export function OrderPanel({
               <Banknote className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
               {translate("pos.userPay")}
             </dt>
-            <dd>
+            <dd className="user-pay-field">
               <input
                 className={userPayInvalid ? "is-invalid" : ""}
                 inputMode="decimal"
                 aria-invalid={userPayInvalid}
+                aria-describedby={showPayWarning ? "user-pay-hint" : undefined}
                 value={draft.user_pay}
                 onChange={(event) => onDraft({ user_pay: event.target.value })}
               />
+              {showPayWarning ? (
+                <span className="user-pay-warning" title={payWarning}>
+                  <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" />
+                  <span id="user-pay-hint" className="user-pay-hint">
+                    {payWarning}
+                  </span>
+                </span>
+              ) : null}
             </dd>
           </div>
           <div className="total-row">

@@ -25,6 +25,7 @@ export type MenuItemDraft = {
   option_ids: string[];
   weights_enabled: boolean;
   weight_kg: string;
+  weight_unit: "kg" | "只";
 };
 
 type Props = {
@@ -47,6 +48,7 @@ function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
     option_ids: optionIds,
     weights_enabled: false,
     weight_kg: "",
+    weight_unit: "kg",
   };
 }
 
@@ -61,6 +63,7 @@ function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDra
     option_ids: item.option_ids ?? fallbackOptionIds,
     weights_enabled: Boolean(item.weights_enabled),
     weight_kg: item.weight_kg == null ? "" : String(item.weight_kg),
+    weight_unit: item.weight_unit === "只" ? "只" : "kg",
   };
 }
 
@@ -93,8 +96,8 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const weightKg = draft.weights_enabled ? Number(draft.weight_kg) : null;
-    const nameEn = stripWeightSuffix(draft.name_en.trim(), weightKg);
-    const nameZh = stripWeightSuffix(draft.name_zh.trim(), weightKg);
+    const nameEn = stripWeightSuffix(draft.name_en.trim(), weightKg, draft.weight_unit);
+    const nameZh = stripWeightSuffix(draft.name_zh.trim(), weightKg, draft.weight_unit);
     const price = parseMoney(draft.price);
     if (!hasAtLeastOneName(nameEn, nameZh)) {
       setError(translate("menu.needNames"));
@@ -239,6 +242,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
       <WeightField
         enabled={draft.weights_enabled}
         weightKg={draft.weight_kg}
+        unit={draft.weight_unit}
         onEnabled={(weights_enabled) =>
           setDraft((current) => ({
             ...current,
@@ -246,6 +250,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
           }))
         }
         onChange={(weight_kg) => setDraft((current) => ({ ...current, weight_kg }))}
+        onUnitChange={(weight_unit) => setDraft((current) => ({ ...current, weight_unit }))}
       />
       {error ? <p className="form-error">{error}</p> : null}
     </BaseModal>

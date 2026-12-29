@@ -60,6 +60,7 @@ async function buildLines(db, items) {
       menuItem.weights_enabled && menuItem.weight_kg !== null && menuItem.weight_kg !== undefined
         ? Number(menuItem.weight_kg)
         : null;
+    const weightUnit = weightKg == null ? null : menuItem.weight_unit || "kg";
     const selected = Array.isArray(item.selected_options)
       ? item.selected_options.map((option) => String(option))
       : [];
@@ -75,6 +76,7 @@ async function buildLines(db, items) {
       selected_options: selected,
       remarks: optionalText(item.remarks),
       weight_kg: weightKg,
+      weight_unit: weightUnit,
     });
   }
   return lines;

@@ -29,6 +29,7 @@ export type MenuItem = {
   option_ids?: string[];
   weights_enabled?: boolean;
   weight_kg?: number | null;
+  weight_unit?: "kg" | "只" | null;
   is_active: boolean;
 };
 
@@ -53,6 +54,7 @@ export type OrderItem = {
   selected_options: string[];
   remarks: string;
   weight_kg?: number | null;
+  weight_unit?: "kg" | "只" | null;
 };
 
 export type PreOrder = {
@@ -115,6 +117,7 @@ export type ReportOrderLine = {
   options: string[];
   remarks: string;
   weight_kg?: number | null;
+  weight_unit?: "kg" | "只" | null;
 };
 
 export type ReportRow = {

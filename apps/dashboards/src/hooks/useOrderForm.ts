@@ -74,12 +74,14 @@ export function useOrderForm(orderId?: string) {
   function addDish(item: MenuItem) {
     setDraft((current) => {
       const weightKg = item.weights_enabled ? item.weight_kg ?? null : null;
+      const weightUnit = weightKg == null ? null : item.weight_unit === "只" ? "只" : "kg";
       const unitPrice = item.price;
       const existing = current.items.find(
         (line) =>
           line.menu_item_id === item.id &&
           !line.remarks &&
-          (line.weight_kg ?? null) === weightKg,
+          (line.weight_kg ?? null) === weightKg &&
+          (line.weight_unit ?? null) === weightUnit,
       );
       if (existing) {
         return {
@@ -94,13 +96,14 @@ export function useOrderForm(orderId?: string) {
       const line: OrderItem = {
         id: createId("line"),
         menu_item_id: item.id,
-        item_name: stripWeightSuffix(getDisplayName(item, "en") || getDisplayName(item, "zh"), weightKg),
+        item_name: stripWeightSuffix(getDisplayName(item, "en") || getDisplayName(item, "zh"), weightKg, weightUnit),
         quantity: 1,
         unit_price: unitPrice,
         line_total: unitPrice,
         selected_options: [],
         remarks: "",
         weight_kg: weightKg,
+        weight_unit: weightUnit,
       };
       return { ...current, items: [...current.items, line] };
     });

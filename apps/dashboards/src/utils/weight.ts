@@ -1,53 +1,135 @@
+export type WeightUnit = "kg" | "只";
+export type WeightLocale = "en" | "zh";
+
 export function roundWeightKg(value: number): number {
   return Math.round((value + Number.EPSILON) * 1000) / 1000;
 }
 
+export function normalizeWeightUnit(unit?: string | null): WeightUnit {
+  return unit === "只" ? "只" : "kg";
+}
+
 export function formatWeightKg(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "";
-  const rounded = roundWeightKg(value);
-  return `${rounded}kg`;
+  return `${roundWeightKg(value)}kg`;
 }
 
-const WEIGHT_SUFFIX_RE = /[\(（]\s*([0-9]+(?:\.[0-9]+)?)\s*kg\s*[\)）]\s*$/i;
-
-export function stripWeightSuffix(name: string, weightKg?: number | null): string {
-  const text = name.trim();
-  const weight = formatWeightKg(weightKg);
-  if (!text || !weight) return text;
-  const match = WEIGHT_SUFFIX_RE.exec(text);
-  if (!match) return text;
-  if (roundWeightKg(Number(match[1])) !== roundWeightKg(Number(weightKg))) return text;
-  return text.slice(0, match.index).trim();
+function formatPieceZh(value: number): string {
+  const amount = roundWeightKg(value);
+  if (amount === 0.5) return "半只";
+  if (amount === 1) return "一只";
+  if (amount === 1.5) return "一只半";
+  if (amount === 2) return "两只";
+  return `${amount}只`;
 }
 
-export function itemNameWithWeight(name: string, weightKg?: number | null): string {
-  const weight = formatWeightKg(weightKg);
-  if (!weight) return name;
-  const match = WEIGHT_SUFFIX_RE.exec(name.trim());
-  if (match && roundWeightKg(Number(match[1])) === roundWeightKg(Number(weightKg))) {
-    return name;
+function formatPieceEn(value: number): string {
+  const amount = roundWeightKg(value);
+  if (amount === 0.5) return "Half";
+  if (amount === 1) return "1 pc";
+  return `${amount} pcs`;
+}
+
+export function formatWeightValue(
+  value: number | null | undefined,
+  unit: WeightUnit | string | null | undefined = "kg",
+  locale: WeightLocale = "en",
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return "";
+  if (normalizeWeightUnit(unit) === "只") {
+    return locale === "zh" ? formatPieceZh(value) : formatPieceEn(value);
   }
-  return `${name} (${weight})`;
+  return formatWeightKg(value);
+}
+
+const SIZE_SUFFIX_RE =
+  /[(（]\s*(?:[0-9]+(?:\.[0-9]+)?\s*kg|半只|一只半|一只|两只|[0-9]+(?:\.[0-9]+)?\s*只|Half|[0-9]+(?:\.[0-9]+)?\s*pcs?)\s*[)）]\s*$/i;
+
+export function formatWeightSuffix(
+  weightKg?: number | null,
+  unit?: WeightUnit | string | null,
+  locale: WeightLocale = "en",
+): string {
+  const label = formatWeightValue(weightKg, unit, locale);
+  return label ? `(${label})` : "";
+}
+
+export function stripWeightSuffix(
+  name: string,
+  weightKg?: number | null,
+  unit?: WeightUnit | string | null,
+): string {
+  const text = name.trim();
+  if (!text || !formatWeightValue(weightKg, unit, "en")) return text;
+  return text.replace(SIZE_SUFFIX_RE, "").trim();
+}
+
+export function itemNameWithWeight(
+  name: string,
+  weightKg?: number | null,
+  unit?: WeightUnit | string | null,
+  locale: WeightLocale = "en",
+): string {
+  const suffix = formatWeightSuffix(weightKg, unit, locale);
+  if (!suffix) return name;
+  const trimmed = name.trim();
+  if (SIZE_SUFFIX_RE.test(trimmed)) {
+    const stripped = trimmed.replace(SIZE_SUFFIX_RE, "").trim();
+    const existing = trimmed.slice(stripped.length).trim();
+    const zhSuffix = formatWeightSuffix(weightKg, unit, "zh");
+    const enSuffix = formatWeightSuffix(weightKg, unit, "en");
+    const fullWidth = (value: string) => value.replace("(", "（").replace(")", "）");
+    if ([suffix, zhSuffix, enSuffix, fullWidth(zhSuffix), fullWidth(enSuffix)].includes(existing)) {
+      return name;
+    }
+  }
+  return `${name} ${suffix}`;
 }
 
 export type WeightSummaryPart = {
   weight_kg: number;
   quantity: number;
+  weight_unit?: WeightUnit | string | null;
 };
 
-export function formatWeightBreakdown(parts: WeightSummaryPart[]): string {
-  const usable = parts
-    .filter((part) => part.weight_kg > 0 && part.quantity > 0)
-    .map((part) => ({
-      weight_kg: roundWeightKg(part.weight_kg),
-      quantity: part.quantity,
-    }));
+export function formatWeightBreakdown(parts: WeightSummaryPart[], locale: WeightLocale = "en"): string {
+  const usable = parts.filter((part) => part.weight_kg > 0 && part.quantity > 0);
   if (!usable.length) return "";
-  const pieces = usable.flatMap((part) => Array.from({ length: part.quantity }, () => formatWeightKg(part.weight_kg)));
-  const total = roundWeightKg(usable.reduce((sum, part) => sum + part.weight_kg * part.quantity, 0));
-  return `${pieces.join(" + ")} = ${formatWeightKg(total)}`;
+  return (["kg", "只"] as WeightUnit[])
+    .map((unit) => {
+      const sameUnit = usable.filter((part) => normalizeWeightUnit(part.weight_unit) === unit);
+      if (!sameUnit.length) return "";
+      const pieces = sameUnit.flatMap((part) =>
+        Array.from({ length: part.quantity }, () => formatWeightValue(part.weight_kg, unit, locale)),
+      );
+      const total = roundWeightKg(sameUnit.reduce((sum, part) => sum + part.weight_kg * part.quantity, 0));
+      return `${pieces.join(" + ")} = ${formatWeightValue(total, unit, locale)}`;
+    })
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function sumWeightKg(parts: WeightSummaryPart[]): number {
   return roundWeightKg(parts.reduce((sum, part) => sum + part.weight_kg * part.quantity, 0));
+}
+
+export function sumByUnit(parts: WeightSummaryPart[]): Record<WeightUnit, number> {
+  const totals: Record<WeightUnit, number> = { kg: 0, 只: 0 };
+  for (const part of parts) {
+    if (!(part.weight_kg > 0) || !(part.quantity > 0)) continue;
+    const unit = normalizeWeightUnit(part.weight_unit);
+    totals[unit] = roundWeightKg(totals[unit] + part.weight_kg * part.quantity);
+  }
+  return totals;
+}
+
+export function formatUnitTotals(
+  totals: Partial<Record<WeightUnit, number>> | null | undefined,
+  locale: WeightLocale = "en",
+): string {
+  if (!totals) return "";
+  return (["kg", "只"] as WeightUnit[])
+    .filter((unit) => (totals[unit] ?? 0) > 0)
+    .map((unit) => formatWeightValue(totals[unit], unit, locale))
+    .join(" · ");
 }

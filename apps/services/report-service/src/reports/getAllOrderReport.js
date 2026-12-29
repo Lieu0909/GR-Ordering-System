@@ -66,6 +66,8 @@ function serializeItem(row) {
     selected_options: options,
     remarks: row.remarks || "",
     weight_kg: row.weight_kg === null || row.weight_kg === undefined ? null : Number(row.weight_kg),
+    weight_unit:
+      row.weight_kg === null || row.weight_kg === undefined ? null : row.weight_unit || "kg",
   };
 }
 
@@ -77,6 +79,7 @@ function toReportRow(order, items) {
     options: item.selected_options,
     remarks: item.remarks,
     weight_kg: item.weight_kg,
+    weight_unit: item.weight_unit,
   }));
   return {
     id: String(order.id),
@@ -190,13 +193,18 @@ async function loadMetrics(db, where, values) {
   );
   const totalsRow = totalsResult.rows[0] ?? { orders: 0, sum: 0, paid: 0, unpaid: 0 };
   const items = foldItemMetrics(itemResult.rows);
-  const categoryWeights = new Map();
-  let weightTotal = 0;
+  const categoryUnits = new Map();
+  const unitTotals = { kg: 0, 只: 0 };
   for (const item of items) {
-    if (!item.weight_kg) continue;
-    weightTotal += item.weight_kg;
-    if (item.category_id) {
-      categoryWeights.set(item.category_id, (categoryWeights.get(item.category_id) ?? 0) + item.weight_kg);
+    for (const unit of ["kg", "只"]) {
+      const amount = item.unit_totals?.[unit] ?? 0;
+      if (!amount) continue;
+      unitTotals[unit] = roundMetricWeight(unitTotals[unit] + amount);
+      if (item.category_id) {
+        const current = categoryUnits.get(item.category_id) ?? { kg: 0, 只: 0 };
+        current[unit] = roundMetricWeight(current[unit] + amount);
+        categoryUnits.set(item.category_id, current);
+      }
     }
   }
   return {
@@ -205,7 +213,8 @@ async function loadMetrics(db, where, values) {
       sum: asMoney(totalsRow.sum),
       paid: Number(totalsRow.paid ?? 0),
       unpaid: Number(totalsRow.unpaid ?? 0),
-      weight_kg: roundMetricWeight(weightTotal),
+      weight_kg: unitTotals.kg,
+      unit_totals: unitTotals,
     },
     metrics: {
       items,
@@ -216,7 +225,8 @@ async function loadMetrics(db, where, values) {
           name_en: row.name_en || "",
           name_zh: row.name_zh || "",
           quantity: Number(row.quantity ?? 0),
-          weight_kg: roundMetricWeight(categoryWeights.get(row.id) ?? 0),
+          weight_kg: categoryUnits.get(row.id)?.kg ?? 0,
+          unit_totals: categoryUnits.get(row.id) ?? { kg: 0, 只: 0 },
         })),
     },
   };
@@ -236,14 +246,19 @@ function foldItemMetrics(rows) {
       category_id: row.category_id || "",
       quantity: 0,
       weight_kg: 0,
+      unit_totals: { kg: 0, 只: 0 },
       weights: [],
     };
     const quantity = Number(row.quantity ?? 0);
     current.quantity += quantity;
     if (row.weight_kg !== null && row.weight_kg !== undefined) {
       const weightKg = roundMetricWeight(row.weight_kg);
-      current.weights.push({ weight_kg: weightKg, quantity });
-      current.weight_kg = roundMetricWeight(current.weight_kg + weightKg * quantity);
+      const unit = row.weight_unit === "只" ? "只" : "kg";
+      current.weights.push({ weight_kg: weightKg, quantity, weight_unit: unit });
+      current.unit_totals[unit] = roundMetricWeight(current.unit_totals[unit] + weightKg * quantity);
+      if (unit === "kg") {
+        current.weight_kg = current.unit_totals.kg;
+      }
     }
     grouped.set(row.id, current);
   }

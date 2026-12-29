@@ -55,6 +55,7 @@ export function hydrateMenuItem(item: MenuItem, fallbackOptionIds: string[] = []
       item.weights_enabled && item.weight_kg !== null && item.weight_kg !== undefined
         ? Number(item.weight_kg)
         : null,
+    weight_unit: item.weights_enabled ? (item.weight_unit === "只" ? "只" : "kg") : null,
   };
 }
 

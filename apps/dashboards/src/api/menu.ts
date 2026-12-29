@@ -25,6 +25,7 @@ export async function listMenu(): Promise<MenuPayload> {
         weights_enabled: Boolean(item.weights_enabled),
         weight_kg:
           item.weight_kg === null || item.weight_kg === undefined ? null : Number(item.weight_kg),
+        weight_unit: item.weight_unit === "只" ? "只" : item.weights_enabled ? "kg" : null,
       }),
     ),
     options: live.options.map((option) => hydrateMenuOption(asStringId(option))),
