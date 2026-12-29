@@ -85,7 +85,7 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/services` and 
 | Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
 | Data | PostgreSQL |
 | Workspace | npm workspaces + Turbo |
-| Runtime | Docker Compose (company `:2000` and admin `:2001` public; API and Postgres internal) |
+| Runtime | Docker Compose (company `:2000` and admin `:2001` public; API internal; Postgres on localhost `:5434`) |
 | Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
@@ -111,12 +111,16 @@ Docker Compose starts all three services together so a new developer can clone t
 
 | Service | Role | Port | Notes |
 | --- | --- | --- | --- |
-| `postgres` | PostgreSQL database | internal `:5432` | Persistent named volume |
+| `postgres` | PostgreSQL database | `127.0.0.1:5434` (host) / `:5432` (Compose) | Persistent named volume. Bound to localhost for pgAdmin |
 | `services` | Express 4 ESM API | internal `:8002` | Reachable from both dashboards on the Compose network |
 | `company-dashboard` | Shop Next.js / React PWA + BFF proxy | `http://localhost:2000` | Published to the host |
 | `admin-dashboard` | GR POS Management Next.js app + BFF proxy | `http://localhost:2001` | Published to the host |
 
-The shop browser talks to `company-dashboard` on port `2000`. GR POS Management talks to `admin-dashboard` on port `2001`. Both Next.js BFF proxies forward `/v1/*` to `services:8002`. PostgreSQL stays on the internal Compose network.
+The shop browser talks to `company-dashboard` on port `2000`. GR POS Management talks to `admin-dashboard` on port `2001`. Both Next.js BFF proxies forward `/v1/*` to `services:8002`. App containers still reach PostgreSQL at `postgres:5432` on the Compose network. On the host, PostgreSQL is published only on `127.0.0.1`, default port `5434` (`POSTGRES_HOST_PORT`), so it can run beside another local project that already uses `5433`.
+
+### Connect pgAdmin
+
+In pgAdmin, register a server with host `localhost`, port `5434` (or `POSTGRES_HOST_PORT` from `.env`), and the `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` values from `.env`.
 
 ### Prerequisites
 
@@ -139,7 +143,8 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `POSTGRES_USER` | `gr_ordering` | PostgreSQL user |
 | `POSTGRES_PASSWORD` | `gr_ordering` | PostgreSQL password (URL-safe) |
 | `POSTGRES_DB` | `gr_ordering` | PostgreSQL database name |
-| `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
+| `POSTGRES_HOST_PORT` | `5434` | Host port for pgAdmin. Optional: Compose defaults to `5434` when this key is missing |
+| `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5434/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
 | `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000,http://localhost:2001,http://127.0.0.1:2001` | API CORS allow-list |
 | `AUTH_SECRET` | `change-me-local-auth-secret` | Token signing secret. Required in production |
