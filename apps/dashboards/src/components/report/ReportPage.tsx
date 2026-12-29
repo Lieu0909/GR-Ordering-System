@@ -75,7 +75,7 @@ export function ReportPage() {
       source.map((row) => {
         const lines = (row.items ?? []).map((line) => {
           const menuItem = items.find((item) => item.id === (line as { menu_item_id?: string }).menu_item_id);
-          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string; weight_kg?: number | null };
+          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string; weight_kg?: number | null; weight_unit?: "kg" | "只" | null };
           return {
             name: menuItem
               ? getDisplayName(menuItem, locale)
@@ -91,9 +91,10 @@ export function ReportPage() {
             }),
             remarks: named.remarks ?? "",
             weight_kg: named.weight_kg ?? null,
+            weight_unit: named.weight_unit ?? null,
           };
         });
-        return { ...row, items: lines, order: formatOrderExport(lines) };
+        return { ...row, items: lines, order: formatOrderExport(lines, locale) };
       }),
     [items, locale, options],
   );
@@ -127,6 +128,7 @@ export function ReportPage() {
       name_zh: category.name_zh,
       quantity: category.quantity,
       weight_kg: category.weight_kg ?? 0,
+      unit_totals: category.unit_totals ?? { kg: category.weight_kg ?? 0, 只: 0 },
       items: itemMetrics
         .filter((item) => item.category_id === category.id)
         .map((item) => ({
@@ -135,6 +137,7 @@ export function ReportPage() {
           name_zh: item.name_zh,
           quantity: item.quantity,
           weight_kg: item.weight_kg ?? 0,
+          unit_totals: item.unit_totals ?? { kg: item.weight_kg ?? 0, 只: 0 },
           weights: item.weights ?? [],
         })),
     }));
@@ -145,13 +148,18 @@ export function ReportPage() {
         name_en: "Other",
         name_zh: "其他",
         quantity: uncategorized.reduce((sum, item) => sum + item.quantity, 0),
-        weight_kg: uncategorized.reduce((sum, item) => sum + (item.weight_kg ?? 0), 0),
+        weight_kg: uncategorized.reduce((sum, item) => sum + (item.unit_totals?.kg ?? item.weight_kg ?? 0), 0),
+        unit_totals: {
+          kg: uncategorized.reduce((sum, item) => sum + (item.unit_totals?.kg ?? 0), 0),
+          只: uncategorized.reduce((sum, item) => sum + (item.unit_totals?.只 ?? 0), 0),
+        },
         items: uncategorized.map((item) => ({
           id: item.id,
           name_en: item.name_en,
           name_zh: item.name_zh,
           quantity: item.quantity,
           weight_kg: item.weight_kg ?? 0,
+          unit_totals: item.unit_totals ?? { kg: item.weight_kg ?? 0, 只: 0 },
           weights: item.weights ?? [],
         })),
       });
@@ -380,6 +388,7 @@ export function ReportPage() {
         open={summaryOpen}
         groups={summaryGroups}
         weightTotal={totals.weight_kg ?? 0}
+        unitTotals={totals.unit_totals}
         onClose={() => setSummaryOpen(false)}
       />
     </PageBody>

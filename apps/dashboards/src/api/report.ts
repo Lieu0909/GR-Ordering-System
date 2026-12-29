@@ -8,6 +8,7 @@ export type ReportTotals = {
   paid: number;
   unpaid: number;
   weight_kg?: number;
+  unit_totals?: { kg?: number; 只?: number };
 };
 
 export type ReportMetric = {
@@ -17,7 +18,8 @@ export type ReportMetric = {
   quantity: number;
   category_id?: string;
   weight_kg?: number;
-  weights?: Array<{ weight_kg: number; quantity: number }>;
+  weights?: Array<{ weight_kg: number; quantity: number; weight_unit?: "kg" | "只" | string | null }>;
+  unit_totals?: { kg?: number; 只?: number };
 };
 
 export type ReportResponse = Paginated<ReportRow> & {

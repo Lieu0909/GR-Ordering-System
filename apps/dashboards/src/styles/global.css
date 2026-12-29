@@ -1333,12 +1333,92 @@ th button {
 .menu-weight-field.is-compact {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  min-width: 7.5rem;
+  gap: 0.35rem;
+  min-width: 8.5rem;
+  max-width: 11.5rem;
+}
+
+.menu-weight-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
 .menu-weight-input {
   flex: 1;
+  min-width: 3.2rem;
+}
+
+.menu-weight-unit {
+  flex: 0 0 3.4rem;
+}
+
+.menu-weight-unit .inline-edit-input,
+.menu-weight-input .inline-edit-input {
+  min-height: 36px;
+  padding: 0.3rem 0.4rem;
+}
+
+.inline-edit-with-suffix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.inline-edit-with-suffix .inline-edit-input {
+  flex: 1;
+  min-width: 7.5rem;
+}
+
+.inline-edit-suffix {
+  flex: 0 0 auto;
+  color: var(--muted, #737373);
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.totals .user-pay-row.is-warning {
+  align-items: start;
+}
+
+.user-pay-warning {
+  display: inline-flex;
+  align-items: center;
+  color: #F37021;
+}
+
+.user-pay-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #F37021;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.food-listing-table {
+  min-width: 1180px;
+}
+
+.food-listing-table th:nth-child(2),
+.food-listing-table td:nth-child(2),
+.food-listing-table th:nth-child(3),
+.food-listing-table td:nth-child(3) {
+  min-width: 11rem;
+}
+
+.food-listing-table th:nth-child(4),
+.food-listing-table td:nth-child(4) {
+  min-width: 8rem;
+}
+
+.food-listing-table th:nth-child(8),
+.food-listing-table td:nth-child(8) {
+  min-width: 9.5rem;
+  width: 9.5rem;
 }
 
 .sr-only {

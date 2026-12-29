@@ -77,6 +77,7 @@ export function OrderListingPage() {
         }),
         remarks: line.remarks,
         weight_kg: line.weight_kg ?? null,
+        weight_unit: line.weight_unit ?? null,
       };
     });
   }

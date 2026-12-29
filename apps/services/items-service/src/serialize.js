@@ -29,6 +29,7 @@ export function serializeItem(row, optionIds = []) {
     option_ids: optionIds,
     weights_enabled: Boolean(row.weights_enabled),
     weight_kg: row.weights_enabled ? weightKg : null,
+    weight_unit: row.weights_enabled ? row.weight_unit || "kg" : null,
     is_active: Boolean(row.is_active),
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
@@ -66,6 +67,7 @@ export function serializeOrderItem(row) {
     selected_options: options,
     remarks: row.remarks || "",
     weight_kg: row.weight_kg === null || row.weight_kg === undefined ? null : Number(row.weight_kg),
+    weight_unit: row.weight_kg === null || row.weight_kg === undefined ? null : row.weight_unit || "kg",
   };
 }
 

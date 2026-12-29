@@ -33,7 +33,7 @@ import { fileToCompressedDataUrl } from "@/utils/image";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
 import { paginate } from "@/utils/pagination";
-import { itemNameWithWeight, stripWeightSuffix } from "@/utils/weight";
+import { formatWeightSuffix, itemNameWithWeight, stripWeightSuffix } from "@/utils/weight";
 
 type PendingDelete =
   | { type: "item"; id: string }
@@ -108,6 +108,7 @@ export function MenuSetupPage() {
       option_ids: draft.option_ids,
       weights_enabled: draft.weights_enabled,
       weight_kg: draft.weights_enabled ? Number(draft.weight_kg) : null,
+      weight_unit: draft.weights_enabled ? draft.weight_unit : null,
       is_active: true,
     };
     await withMenuError(async () => {
@@ -134,6 +135,7 @@ export function MenuSetupPage() {
         option_ids: patch.option_ids ?? item.option_ids,
         weights_enabled: patch.weights_enabled ?? item.weights_enabled,
         weight_kg: patch.weight_kg === undefined ? item.weight_kg : patch.weight_kg,
+        weight_unit: patch.weight_unit === undefined ? item.weight_unit : patch.weight_unit,
         is_active: item.is_active,
       });
       await afterSave();
@@ -141,7 +143,7 @@ export function MenuSetupPage() {
   }
 
   async function saveEnglishName(item: MenuItem, next: string) {
-    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null);
+    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null, item.weight_unit);
     if (!hasAtLeastOneName(name, chineseName(item))) {
       setNotice({ tone: "error", message: translate("menu.needNames") });
       return;
@@ -150,7 +152,7 @@ export function MenuSetupPage() {
   }
 
   async function saveChineseName(item: MenuItem, next: string) {
-    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null);
+    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null, item.weight_unit);
     if (!hasAtLeastOneName(englishName(item), name)) {
       setNotice({ tone: "error", message: translate("menu.needNames") });
       return;
@@ -158,9 +160,14 @@ export function MenuSetupPage() {
     await patchItem(item, { name_zh: name });
   }
 
-  async function saveWeight(item: MenuItem, enabled: boolean, rawWeight: string) {
+  async function saveWeight(
+    item: MenuItem,
+    enabled: boolean,
+    rawWeight: string,
+    unit: "kg" | "只" = item.weight_unit === "只" ? "只" : "kg",
+  ) {
     if (!enabled) {
-      await patchItem(item, { weights_enabled: false, weight_kg: null });
+      await patchItem(item, { weights_enabled: false, weight_kg: null, weight_unit: null });
       return;
     }
     const weightKg = Number(rawWeight);
@@ -168,7 +175,7 @@ export function MenuSetupPage() {
       setNotice({ tone: "error", message: translate("menu.needWeights") });
       return;
     }
-    await patchItem(item, { weights_enabled: true, weight_kg: weightKg });
+    await patchItem(item, { weights_enabled: true, weight_kg: weightKg, weight_unit: unit });
   }
 
   async function savePrice(item: MenuItem, next: string) {
@@ -270,7 +277,7 @@ export function MenuSetupPage() {
                 <th>{translate("menu.category")}</th>
                 <th>{translate("menu.price")}</th>
                 <th>{translate("menu.optionalRequests")}</th>
-                <th>{translate("menu.weights")}</th>
+                <th>{translate("menu.weightSize")}</th>
                 <th>{translate("listing.actions")}</th>
               </tr>
             </thead>
@@ -290,7 +297,7 @@ export function MenuSetupPage() {
                       <DishVisual
                         image={item.image}
                         imageUrl={item.image_url}
-                        label={itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null)}
+                        label={itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)}
                       />
                     </button>
                   </td>
@@ -299,9 +306,10 @@ export function MenuSetupPage() {
                       value={englishName(item)}
                       displayValue={
                         englishName(item)
-                          ? itemNameWithWeight(englishName(item), item.weights_enabled ? item.weight_kg : null)
+                          ? itemNameWithWeight(englishName(item), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)
                           : ""
                       }
+                      suffix={item.weights_enabled ? formatWeightSuffix(item.weight_kg, item.weight_unit, locale) : ""}
                       ariaLabel={translate("menu.englishName")}
                       onSave={(next) => saveEnglishName(item, next)}
                     />
@@ -311,9 +319,10 @@ export function MenuSetupPage() {
                       value={chineseName(item)}
                       displayValue={
                         chineseName(item)
-                          ? itemNameWithWeight(chineseName(item), item.weights_enabled ? item.weight_kg : null)
+                          ? itemNameWithWeight(chineseName(item), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)
                           : ""
                       }
+                      suffix={item.weights_enabled ? formatWeightSuffix(item.weight_kg, item.weight_unit, locale) : ""}
                       ariaLabel={translate("menu.chineseName")}
                       onSave={(next) => saveChineseName(item, next)}
                     />
@@ -354,10 +363,12 @@ export function MenuSetupPage() {
                       compact
                       enabled={Boolean(item.weights_enabled)}
                       weightKg={item.weight_kg == null ? "" : String(item.weight_kg)}
+                      unit={item.weight_unit === "只" ? "只" : "kg"}
                       onEnabled={(enabled) => {
                         if (!enabled) void saveWeight(item, false, "");
                       }}
                       onChange={(weightKg) => void saveWeight(item, true, weightKg)}
+                      onUnitChange={(unit) => void saveWeight(item, true, item.weight_kg == null ? "" : String(item.weight_kg), unit)}
                     />
                   </td>
                   <td>

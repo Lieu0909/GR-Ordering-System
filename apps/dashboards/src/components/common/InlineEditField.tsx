@@ -6,12 +6,13 @@ import { resolveInlineEditAction, shouldCommitInlineEdit } from "@/utils/inlineE
 type Props = {
   value: string;
   displayValue?: string;
+  suffix?: string;
   ariaLabel: string;
   inputMode?: "text" | "decimal";
   onSave: (next: string) => Promise<void> | void;
 };
 
-export function InlineEditField({ value, displayValue, ariaLabel, inputMode = "text", onSave }: Props) {
+export function InlineEditField({ value, displayValue, suffix, ariaLabel, inputMode = "text", onSave }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const skipBlur = useRef(false);
@@ -54,30 +55,33 @@ export function InlineEditField({ value, displayValue, ariaLabel, inputMode = "t
   }
 
   return (
-    <input
-      ref={inputRef}
-      className="inline-edit-input"
-      value={draft}
-      inputMode={inputMode}
-      aria-label={ariaLabel}
-      onChange={(event) => setDraft(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          void finish("enter");
-        }
-        if (event.key === "Escape") {
-          event.preventDefault();
-          void finish("escape");
-        }
-      }}
-      onBlur={() => {
-        if (skipBlur.current) {
-          skipBlur.current = false;
-          return;
-        }
-        void finish("blur");
-      }}
-    />
+    <span className="inline-edit-with-suffix">
+      <input
+        ref={inputRef}
+        className="inline-edit-input"
+        value={draft}
+        inputMode={inputMode}
+        aria-label={ariaLabel}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void finish("enter");
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            void finish("escape");
+          }
+        }}
+        onBlur={() => {
+          if (skipBlur.current) {
+            skipBlur.current = false;
+            return;
+          }
+          void finish("blur");
+        }}
+      />
+      {suffix ? <span className="inline-edit-suffix">{suffix}</span> : null}
+    </span>
   );
 }

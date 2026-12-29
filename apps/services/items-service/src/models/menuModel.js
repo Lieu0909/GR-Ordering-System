@@ -66,6 +66,7 @@ export async function insertItem(db, row) {
     row.image_url,
     row.weights_enabled,
     row.weight_kg,
+    row.weight_unit,
     row.is_active,
   ]);
   return result.rows[0];
@@ -85,6 +86,7 @@ export async function updateItem(db, id, row) {
     row.image_url,
     row.weights_enabled,
     row.weight_kg,
+    row.weight_unit,
     row.is_active,
   ]);
   return result.rows[0] ?? null;

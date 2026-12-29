@@ -94,6 +94,7 @@ export async function replaceOrderItems(db, orderId, items) {
       JSON.stringify(item.selected_options ?? []),
       item.remarks,
       item.weight_kg,
+      item.weight_unit,
     ]);
     inserted.push(result.rows[0]);
   }

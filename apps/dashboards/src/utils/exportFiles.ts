@@ -106,8 +106,8 @@ export function formatExportDateRange(fromDateTime?: string, toDateTime?: string
   return from || to;
 }
 
-function orderExportText(row: ReportRow) {
-  return formatOrderExport(row.items?.length ? row.items : []) || row.order;
+function orderExportText(row: ReportRow, locale: Locale) {
+  return formatOrderExport(row.items?.length ? row.items : [], locale) || row.order;
 }
 
 function bytesToBase64(bytes: Uint8Array) {
@@ -173,7 +173,7 @@ export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportO
       receipt: row.receipt_id,
       date: row.pickup_date,
       time: row.pickup_time,
-      order: orderExportText(row),
+      order: orderExportText(row, options.locale),
       sum: Number(row.sum_total.toFixed(2)),
       payment: paymentLabel(labels, row.payment_status),
       status: statusLabel(labels, row.status),
@@ -194,8 +194,13 @@ export async function downloadExcel(rows: ReportRow[], options: ReportExportOpti
   );
 }
 
-function drawOrderCell(doc: jsPDF, row: ReportRow, cell: { x: number; y: number; width: number; height: number }) {
-  const lines = flattenOrderLines(row.items?.length ? row.items : []);
+function drawOrderCell(
+  doc: jsPDF,
+  row: ReportRow,
+  cell: { x: number; y: number; width: number; height: number },
+  locale: Locale,
+) {
+  const lines = flattenOrderLines(row.items?.length ? row.items : [], locale);
   const paddingX = 2;
   const paddingY = 3.2;
   let cursorY = cell.y + paddingY;
@@ -259,7 +264,7 @@ export async function buildPdfDocument(rows: ReportRow[], options: ReportExportO
       row.receipt_id,
       row.pickup_date,
       row.pickup_time,
-      orderExportText(row),
+      orderExportText(row, options.locale),
       row.sum_total.toFixed(2),
       paymentLabel(labels, row.payment_status),
       statusLabel(labels, row.status),
@@ -267,14 +272,14 @@ export async function buildPdfDocument(rows: ReportRow[], options: ReportExportO
     showHead: "everyPage",
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index === 3) {
-        data.cell.styles.minCellHeight = Math.max(10, flattenOrderLines(rows[data.row.index]?.items ?? []).length * 4.4);
+        data.cell.styles.minCellHeight = Math.max(10, flattenOrderLines(rows[data.row.index]?.items ?? [], options.locale).length * 4.4);
         data.cell.text = [""];
       }
     },
     didDrawCell: (data) => {
       if (data.section === "body" && data.column.index === 3) {
         const row = rows[data.row.index];
-        if (row) drawOrderCell(doc, row, data.cell);
+        if (row) drawOrderCell(doc, row, data.cell, options.locale);
       }
     },
     didDrawPage: () => {

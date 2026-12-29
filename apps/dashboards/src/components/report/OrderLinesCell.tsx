@@ -11,8 +11,8 @@ type Props = {
 };
 
 export function OrderLinesCell({ lines, expanded, onToggle }: Props) {
-  const { translate } = useApp();
-  const flat = flattenOrderLines(lines);
+  const { locale, translate } = useApp();
+  const flat = flattenOrderLines(lines, locale);
   const canExpand = flat.length > REPORT_PREVIEW_LINES;
   const visible = canExpand && !expanded ? flat.slice(0, REPORT_PREVIEW_LINES) : flat;
   const hiddenCount = flat.length - REPORT_PREVIEW_LINES;

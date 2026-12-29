@@ -29,6 +29,7 @@ function normalizeOrder(order: PreOrder | (PickupFields & Partial<PreOrder>)): P
       selected_options: item.selected_options ?? [],
       remarks: item.remarks ?? "",
       weight_kg: item.weight_kg === null || item.weight_kg === undefined ? null : Number(item.weight_kg),
+      weight_unit: item.weight_kg === null || item.weight_kg === undefined ? null : item.weight_unit === "只" ? "只" : "kg",
     })),
   };
 }

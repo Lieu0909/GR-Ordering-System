@@ -16,7 +16,7 @@ type Props = {
 
 export function DishCard({ item, quantity, onAdd, onQty }: Props) {
   const { locale, translate } = useApp();
-  const name = itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null);
+  const name = itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale);
   const description = locale === "zh" ? item.description_zh || item.description : item.description;
   const priceLabel = formatMoney(item.price);
 
