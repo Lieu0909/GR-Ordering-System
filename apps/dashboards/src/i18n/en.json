@@ -201,6 +201,16 @@
     "needPickup": "Pick up date and time are required.",
     "needPay": "User Pay cannot be less than Sum Total."
   },
+  "datetime": {
+    "placeholder": "Select date and time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "today": "Today",
+    "clear": "Clear",
+    "done": "Done",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
   "pager": {
     "page": "Page {page} of {pages}",
     "size": "Per page",
