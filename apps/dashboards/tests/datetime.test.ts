@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  calendarMonthCells,
   comparePickupAt,
+  composeDateTimeLocalValue,
+  formatDateTimePickerDisplay,
   formatUtcToLocalDate,
   formatUtcToLocalDateTime,
   formatUtcToLocalTime,
@@ -9,6 +12,7 @@ import {
   localDateFromDateTimeInput,
   localDateTimeInputToUtcIso,
   migrateStoredOrder,
+  parseDateTimeLocalValue,
   resolvePickupAt,
   utcIsoToLocalDateTimeInput,
 } from "../src/utils/date.ts";
@@ -68,4 +72,28 @@ test("receipt ids keep the local pickup calendar date", () => {
   const utc = localDateTimeInputToUtcIso(local);
   assert.equal(formatReceiptId(100000, localDateFromDateTimeInput(local)), "O100000-20261228");
   assert.equal(formatUtcToLocalDate(utc), "2026-12-28");
+});
+
+test("custom DateTimePicker values stay in the local YYYY-MM-DDTHH:mm contract", () => {
+  const composed = composeDateTimeLocalValue(2026, 12, 29, "09", "05");
+  assert.equal(composed, "2026-12-29T09:05");
+  assert.deepEqual(parseDateTimeLocalValue(composed), {
+    year: 2026,
+    month: 12,
+    day: 29,
+    hour: "09",
+    minute: "05",
+  });
+  assert.equal(localDateTimeInputToUtcIso(composed).endsWith("Z"), true);
+  assert.match(formatDateTimePickerDisplay(composed, "en"), /2026/);
+  assert.equal(formatDateTimePickerDisplay("", "en"), "");
+});
+
+test("calendar month cells pad the selected week start", () => {
+  const sundayStart = calendarMonthCells(2026, 12, 0);
+  const mondayStart = calendarMonthCells(2026, 12, 1);
+  assert.equal(sundayStart.length % 7, 0);
+  assert.equal(mondayStart.length % 7, 0);
+  assert.equal(sundayStart.filter(Boolean).length, 31);
+  assert.equal(mondayStart[0], null);
 });

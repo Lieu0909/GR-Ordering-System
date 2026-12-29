@@ -34,8 +34,8 @@
   - Controlled by `Setting > Pre-Order` mode:
     - **Auto Generate:** System auto-generates starting from `100000` in format `O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, etc. Mobile field is not required in auto-generate mode.
     - **Manual Input:** User manually enters Receipt ID.
-- **Pick Up Date & Time (`取餐日期与时间`):** a single `DateTimePicker` (`datetime-local`)
-  - The picker is a shared styled `DateTimePicker` (calendar/clock icon, rounded border, Hermès orange focus ring, Light/Dark `color-scheme`).
+- **Pick Up Date & Time (`取餐日期与时间`):** a single custom `DateTimePicker`
+  - The picker is a shared popover with a calendar grid, hour and minute selects, and Today / Clear / Done actions. Empty fields show a translated placeholder instead of the native `mm/dd/yyyy` mask. On narrow screens it opens as a bottom sheet. Light Mode is white and Dark Mode is black, with Hermès orange accents. The value stays `YYYY-MM-DDTHH:mm` so UTC `pickup_at` storage is unchanged.
   - The picker shows the staff member's local date and time.
   - On save, the local value is converted to UTC and stored as `pickup_at` (`TIMESTAMPTZ` / ISO-8601 ending in `Z`, for example `"2026-12-28T03:30:00.000Z"`).
   - On edit, stored UTC `pickup_at` is converted back to the local timezone for the DateTimePicker.
@@ -61,7 +61,7 @@
 - Full **CRUD** for:
   - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()` using the display name. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
   - Menu Items (name, category, price, picture, active status). **Create New Item** uses the shared modal with body padding of at least `p-3`, a subtle scrollbar, and a **Categories** dropdown sorted by `sortByAlphabetOrPinyin()`. Saved `category_id` is used by the report category filter. Create Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
-  - Existing items are edited **inline** on the listing: click English name, Chinese name, or price to edit; **Enter** saves; **blur** (clicking elsewhere or tapping away on mobile) also saves; **Escape** cancels. Category is a row dropdown. Click the picture to upload a new image. Delete stays on the row. There is no Edit button. Successful saves show `Saved successfully`.
+  - Existing items are edited **inline** on the listing: click English name, Chinese name, or price to edit; **Enter** saves; **blur** (clicking elsewhere or tapping away on mobile) also saves; **Escape** cancels. Category is a row dropdown. Optional requests use a compact `OptionalRequestsSelect` on each row and save on change. Click the picture to upload a new image. Delete stays on the row. There is no Edit button. Successful saves show `Saved successfully`. The menu listing paginates with the shared right-aligned Pagination bar.
   - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. Defaults are pre-seeded in local store.
 - **Bilingual names:** For menu items, categories, and optional requests, **at least one** of Chinese name / English name is required; the other is optional. Show an inline error only when both are empty. Display uses `getDisplayName(entity, language)`: current UI language first, then the other language if that name is blank. Seed data may keep both names; at least one sample item (`例汤`) has only a Chinese name.
 

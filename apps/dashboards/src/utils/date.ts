@@ -38,6 +38,58 @@ export function formatDisplayTime(time: string): string {
   return time.slice(0, 5);
 }
 
+export function parseDateTimeLocalValue(value: string): {
+  year: number;
+  month: number;
+  day: number;
+  hour: string;
+  minute: string;
+} | null {
+  const match = LOCAL_DATE_TIME_RE.exec(value.trim());
+  if (!match) return null;
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+    hour: match[4],
+    minute: match[5],
+  };
+}
+
+export function composeDateTimeLocalValue(
+  year: number,
+  month: number,
+  day: number,
+  hour: string,
+  minute: string,
+): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
+}
+
+export function formatDateTimePickerDisplay(value: string, locale: string): string {
+  const parsed = parseDateTimeLocalValue(value);
+  if (!parsed) return "";
+  const date = new Date(parsed.year, parsed.month - 1, parsed.day, Number(parsed.hour), Number(parsed.minute));
+  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: locale !== "zh",
+  }).format(date);
+}
+
+export function calendarMonthCells(year: number, month: number, weekStartsOn: 0 | 1 = 0): Array<number | null> {
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const offset = (firstDay - weekStartsOn + 7) % 7;
+  const days = new Date(year, month, 0).getDate();
+  const cells: Array<number | null> = Array.from({ length: offset }, () => null);
+  for (let day = 1; day <= days; day += 1) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
 function parseLocalDateTime(value: string): Date | null {
   const match = LOCAL_DATE_TIME_RE.exec(value.trim());
   if (!match) return null;

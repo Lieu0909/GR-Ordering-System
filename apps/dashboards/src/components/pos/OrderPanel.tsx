@@ -56,7 +56,7 @@ export function OrderPanel({
     <aside className="order-panel">
       <div className="order-panel-top">
         <div className="order-panel-head">
-          <div>
+          <div className="order-panel-title">
             <p className="order-panel-label">
               <ClipboardList className="order-panel-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
               {translate("pos.order")}

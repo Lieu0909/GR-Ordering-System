@@ -1,64 +1,284 @@
 "use client";
 
-import { CalendarClock } from "lucide-react";
-import { useId, useRef } from "react";
+import { CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
+import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { useApp } from "@/context/AppContext";
+import {
+  calendarMonthCells,
+  composeDateTimeLocalValue,
+  formatDateTimePickerDisplay,
+  nowDateTimeLocal,
+  parseDateTimeLocalValue,
+} from "@/utils/date";
 
 type Props = {
   value: string;
   onChange: (value: string) => void;
   label?: string;
   id?: string;
-  required?: boolean;
   disabled?: boolean;
 };
 
-export function DateTimePicker({ value, onChange, label, id, required, disabled }: Props) {
+const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+
+export function DateTimePicker({ value, onChange, label, id, disabled }: Props) {
+  const { locale, translate } = useApp();
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const parsed = parseDateTimeLocalValue(value);
+  const now = parseDateTimeLocalValue(nowDateTimeLocal())!;
+  const [viewYear, setViewYear] = useState(parsed?.year ?? now.year);
+  const [viewMonth, setViewMonth] = useState(parsed?.month ?? now.month);
+  const [draftDay, setDraftDay] = useState(parsed?.day ?? now.day);
+  const [draftHour, setDraftHour] = useState(parsed?.hour ?? now.hour);
+  const [draftMinute, setDraftMinute] = useState(parsed?.minute ?? now.minute);
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 320 });
 
-  function openPicker() {
-    const input = inputRef.current;
-    if (!input || disabled) return;
-    input.focus();
-    try {
-      input.showPicker?.();
-    } catch {
-      // Some browsers only allow showPicker from a direct input click.
+  const weekStartsOn = locale === "zh" ? 1 : 0;
+  const cells = useMemo(() => calendarMonthCells(viewYear, viewMonth, weekStartsOn), [viewYear, viewMonth, weekStartsOn]);
+  const weekdays = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", { weekday: "short" });
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(2026, 10, 1 + ((index + weekStartsOn) % 7));
+      return formatter.format(date);
+    });
+  }, [locale, weekStartsOn]);
+
+  const display = formatDateTimePickerDisplay(value, locale);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const next = parseDateTimeLocalValue(value) ?? parseDateTimeLocalValue(nowDateTimeLocal())!;
+    setViewYear(next.year);
+    setViewMonth(next.month);
+    setDraftDay(next.day);
+    setDraftHour(next.hour);
+    setDraftMinute(next.minute);
+  }, [open, value]);
+
+  useLayoutEffect(() => {
+    if (!open || mobile || !triggerRef.current) return;
+    function place() {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(340, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+      const estimatedHeight = 430;
+      const below = rect.bottom + 8;
+      const top = below + estimatedHeight > window.innerHeight - 8 ? Math.max(8, rect.top - estimatedHeight - 8) : below;
+      setCoords({ top, left, width });
     }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, mobile]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    function onPointer(event: MouseEvent) {
+      const target = event.target as Node;
+      if (!popoverRef.current?.contains(target) && !triggerRef.current?.contains(target)) setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
+    };
+  }, [open]);
+
+  function commit(day = draftDay, hour = draftHour, minute = draftMinute) {
+    onChange(composeDateTimeLocalValue(viewYear, viewMonth, day, hour, minute));
   }
+
+  function shiftMonth(delta: number) {
+    const next = new Date(viewYear, viewMonth - 1 + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth() + 1);
+  }
+
+  function chooseDay(day: number) {
+    setDraftDay(day);
+    commit(day, draftHour, draftMinute);
+  }
+
+  const popover =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div className={`datetime-popover-layer ${mobile ? "is-mobile" : ""}`}>
+            <button className="datetime-popover-backdrop" type="button" aria-label={translate("modal.close")} onClick={() => setOpen(false)} />
+            <div
+              ref={popoverRef}
+              className={`datetime-popover ${mobile ? "is-sheet" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={inputId}
+              style={mobile ? undefined : { top: coords.top, left: coords.left, width: coords.width }}
+            >
+              <div className="datetime-popover-head">
+                <button type="button" className="datetime-nav-btn" onClick={() => shiftMonth(-1)} aria-label={translate("datetime.prevMonth")}>
+                  <ChevronLeft size={18} />
+                </button>
+                <strong>
+                  {new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", { month: "long", year: "numeric" }).format(
+                    new Date(viewYear, viewMonth - 1, 1),
+                  )}
+                </strong>
+                <button type="button" className="datetime-nav-btn" onClick={() => shiftMonth(1)} aria-label={translate("datetime.nextMonth")}>
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+              <div className="datetime-weekdays">
+                {weekdays.map((day) => (
+                  <span key={day}>{day}</span>
+                ))}
+              </div>
+              <div className="datetime-days">
+                {cells.map((day, index) =>
+                  day ? (
+                    <button
+                      key={`${viewYear}-${viewMonth}-${day}`}
+                      type="button"
+                      className={`datetime-day ${day === draftDay ? "is-selected" : ""}`}
+                      onClick={() => chooseDay(day)}
+                    >
+                      {day}
+                    </button>
+                  ) : (
+                    <span key={`empty-${index}`} />
+                  ),
+                )}
+              </div>
+              <div className="datetime-time">
+                <label>
+                  {translate("datetime.hour")}
+                  <select
+                    value={draftHour}
+                    onChange={(event) => {
+                      setDraftHour(event.target.value);
+                      commit(draftDay, event.target.value, draftMinute);
+                    }}
+                  >
+                    {HOURS.map((hour) => (
+                      <option key={hour} value={hour}>
+                        {hour}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {translate("datetime.minute")}
+                  <select
+                    value={draftMinute}
+                    onChange={(event) => {
+                      setDraftMinute(event.target.value);
+                      commit(draftDay, draftHour, event.target.value);
+                    }}
+                  >
+                    {MINUTES.map((minute) => (
+                      <option key={minute} value={minute}>
+                        {minute}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="datetime-popover-actions">
+                <ButtonSecondary
+                  type="button"
+                  onClick={() => {
+                    const stamp = nowDateTimeLocal();
+                    onChange(stamp);
+                    setOpen(false);
+                  }}
+                >
+                  {translate("datetime.today")}
+                </ButtonSecondary>
+                <ButtonSecondary
+                  type="button"
+                  onClick={() => {
+                    onChange("");
+                    setOpen(false);
+                  }}
+                >
+                  {translate("datetime.clear")}
+                </ButtonSecondary>
+                <ButtonPrimary
+                  type="button"
+                  onClick={() => {
+                    commit();
+                    setOpen(false);
+                  }}
+                >
+                  {translate("datetime.done")}
+                </ButtonPrimary>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   const field = (
     <span className="datetime-picker">
-      <input
-        ref={inputRef}
-        id={inputId}
-        className="datetime-picker-input"
-        type="datetime-local"
-        value={value}
-        required={required}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      />
       <button
-        className="datetime-picker-icon"
+        ref={triggerRef}
+        id={inputId}
+        className="datetime-picker-input datetime-picker-trigger"
         type="button"
-        tabIndex={-1}
         disabled={disabled}
-        aria-label={label}
-        onClick={openPicker}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
       >
+        <span className={display ? "" : "datetime-picker-placeholder"}>
+          {display || translate("datetime.placeholder")}
+        </span>
         <CalendarClock size={18} strokeWidth={1.8} aria-hidden="true" />
       </button>
+      {popover}
     </span>
   );
 
   if (!label) return field;
 
   return (
-    <label className="datetime-picker-field" htmlFor={inputId}>
-      {label}
+    <div className="datetime-picker-field">
+      <label htmlFor={inputId}>{label}</label>
       {field}
-    </label>
+    </div>
   );
 }

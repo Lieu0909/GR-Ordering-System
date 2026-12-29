@@ -14,19 +14,23 @@ import {
 } from "@/api/menu";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { InlineEditField } from "@/components/common/InlineEditField";
+import { PaginationBar } from "@/components/common/PaginationBar";
 import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoriesModal } from "@/components/menu/CategoriesModal";
 import { MenuItemModal, type MenuItemDraft } from "@/components/menu/MenuItemModal";
 import { OptionalRequestsModal } from "@/components/menu/OptionalRequestsModal";
+import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
 import { DishVisual } from "@/components/pos/DishVisual";
+import { DEFAULT_PAGE_SIZE } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { fileToCompressedDataUrl } from "@/utils/image";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
+import { paginate } from "@/utils/pagination";
 
 type PendingDelete =
   | { type: "item"; id: string }
@@ -42,6 +46,8 @@ export function MenuSetupPage() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const uploadItemId = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -68,6 +74,8 @@ export function MenuSetupPage() {
       { locale },
     );
   }, [items, categoryId, query, locale]);
+
+  const paged = paginate(visibleItems, page, pageSize);
 
   async function afterSave(message = translate("toast.savedSuccessfully")) {
     await refreshMenu();
@@ -106,7 +114,7 @@ export function MenuSetupPage() {
       price: patch.price ?? item.price,
       image: patch.image ?? item.image,
       image_url: patch.image_url ?? item.image_url,
-      option_ids: item.option_ids,
+      option_ids: patch.option_ids ?? item.option_ids,
       is_active: item.is_active,
     });
     await afterSave();
@@ -174,8 +182,22 @@ export function MenuSetupPage() {
         </div>
 
         <div className="menu-toolbar">
-          <SearchField value={query} onChange={setQuery} placeholder={translate("menu.searchItems")} />
-          <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} aria-label={translate("menu.category")}>
+          <SearchField
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
+            placeholder={translate("menu.searchItems")}
+          />
+          <select
+            value={categoryId}
+            onChange={(event) => {
+              setCategoryId(event.target.value);
+              setPage(1);
+            }}
+            aria-label={translate("menu.category")}
+          >
             <option value="all">{translate("menu.allCategories")}</option>
             {sortedCategories.map((category) => (
               <option key={category.id} value={category.id}>
@@ -205,11 +227,12 @@ export function MenuSetupPage() {
                 <th>{translate("menu.chineseName")}</th>
                 <th>{translate("menu.category")}</th>
                 <th>{translate("menu.price")}</th>
+                <th>{translate("menu.optionalRequests")}</th>
                 <th>{translate("listing.actions")}</th>
               </tr>
             </thead>
             <tbody>
-              {visibleItems.map((item) => (
+              {paged.rows.map((item) => (
                 <tr key={item.id}>
                   <td>
                     <button
@@ -262,6 +285,14 @@ export function MenuSetupPage() {
                     />
                   </td>
                   <td>
+                    <OptionalRequestsSelect
+                      compact
+                      options={options}
+                      value={item.option_ids ?? []}
+                      onChange={(option_ids) => void patchItem(item, { option_ids })}
+                    />
+                  </td>
+                  <td>
                     <div className="row-actions">
                       <button
                         className="icon-btn danger"
@@ -279,6 +310,16 @@ export function MenuSetupPage() {
           </table>
           {visibleItems.length === 0 ? <p className="muted">{translate("menu.emptyItems")}</p> : null}
         </div>
+        <PaginationBar
+          page={paged.page}
+          pageSize={paged.page_size}
+          total={paged.total}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </section>
 
       <MenuItemModal
