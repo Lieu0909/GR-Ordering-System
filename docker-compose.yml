@@ -47,12 +47,26 @@ services:
       retries: 8
       start_period: 20s
 
-  dashboards:
+  company-dashboard:
     build:
       context: .
-      dockerfile: apps/dashboards/Dockerfile
+      dockerfile: apps/dashboards/company-dashboard/Dockerfile
     ports:
       - "2000:2000"
+    environment:
+      NODE_ENV: production
+      POS_API_URL: http://services:8002
+    depends_on:
+      services:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboards/admin-dashboard/Dockerfile
+    ports:
+      - "2001:2001"
     environment:
       NODE_ENV: production
       POS_API_URL: http://services:8002

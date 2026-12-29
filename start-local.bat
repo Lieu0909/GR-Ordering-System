@@ -62,9 +62,11 @@ if errorlevel 1 (
 )
 
 echo.
-echo App is ready at http://localhost:2000
+echo Company dashboard is ready at http://localhost:2000
+echo Admin dashboard is ready at http://localhost:2001
 echo.
 start "" http://localhost:2000
+start "" http://localhost:2001
 pause
 exit /b 0
 

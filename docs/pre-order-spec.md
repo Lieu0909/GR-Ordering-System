@@ -102,7 +102,7 @@
 - **Setting > General (`/setting/general`):**
   - **Color Theme:** `Light` / `Dark`
   - **Language:** `Chinese (zh)` / `English (en)`
-  - **Rebranding:** every UI color lives in `apps/dashboards/src/styles/colorPalette.ts`. CSS variables are generated from that file and injected by the root layout. Components, PDF/Excel exports, and the viewport `themeColor` read those semantic names (`success-color`, `error-color`, `warning-color`, `info-color`, header, button, and surface tokens). To rebrand, change the values in `colorPalette.ts` and keep the names. Then update `public/manifest.json`, `public/icon.svg`, and `app/icon.svg` so the PWA theme, background, and icon match `theme-color`, `background-color`, `accent-soft-color`, and `text-color`. Do not add new raw hex colors in `src/components`; `tests/color-palette.test.ts` flags them.
+  - **Rebranding:** every UI color lives in `apps/dashboards/company-dashboard/src/styles/colorPalette.ts`. CSS variables are generated from that file and injected by the root layout. Components, PDF/Excel exports, and the viewport `themeColor` read those semantic names (`success-color`, `error-color`, `warning-color`, `info-color`, header, button, and surface tokens). To rebrand, change the values in `colorPalette.ts` and keep the names. Then update `public/manifest.json`, `public/icon.svg`, and `app/icon.svg` so the PWA theme, background, and icon match `theme-color`, `background-color`, `accent-soft-color`, and `text-color`. Do not add new raw hex colors in `src/components`; `tests/color-palette.test.ts` flags them.
 - **Setting > Pre-Order (`/setting/pre-order`):**
   - **Receipt ID Mode:** `Auto Generate Receipt Id` (`O100000-<date>`, `O100001-<date>`, ...; no mobile required) vs. `Manual Input Receipt Id`
   - **Self Payment Confirm:** `Enabled` / `Disabled` toggle (controls whether Save prompts for `Paid` / `Unpaid`)
@@ -127,15 +127,16 @@ Button hierarchy:
 ## 3. Monorepo & Code Architecture
 
 Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
-- **Workspace:** `npm workspaces` (`apps/*`) + **Turbo** (`turbo.json`)
-- **Docker Compose:** Exposes only the frontend (`:2000`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind the Next.js BFF proxy (`/v1/[[...path]]`).
+- **Workspace:** `npm workspaces` (`apps/services`, `apps/dashboards/*`) + **Turbo** (`turbo.json`)
+- **Docker Compose:** Exposes the company dashboard (`:2000`) and admin dashboard (`:2001`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind each Next.js BFF proxy (`/v1/[[...path]]`).
 
-Phase 2 backend items are implemented in `apps/services`. The frontend in `apps/dashboards` talks to that API through `/v1`. Dummy seed data is not loaded.
+Phase 2 backend items are implemented in `apps/services`. The company dashboard in `apps/dashboards/company-dashboard` and GR POS Management in `apps/dashboards/admin-dashboard` talk to that API through `/v1`. Dummy seed data is not loaded.
 
 ```text
 grsphere-ordering/
 ├── apps/
-│   ├── dashboards/                         # Next.js / React + PWA (Phone & Laptop)
+│   ├── dashboards/company-dashboard/       # Shop Next.js / React + PWA on :2000
+│   ├── dashboards/admin-dashboard/         # GR POS Management on :2001
 │   │   ├── public/
 │   │   │   ├── manifest.json               # PWA manifest (老香港油鸡)
 │   │   │   └── sw.js                       # Service worker

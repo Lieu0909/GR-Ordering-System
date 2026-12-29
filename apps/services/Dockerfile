@@ -4,7 +4,8 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY apps/services/package.json ./apps/services/package.json
-COPY apps/dashboards/package.json ./apps/dashboards/package.json
+COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
+COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
 RUN npm ci --omit=dev --workspace=@gr/services
 
 COPY apps/services ./apps/services
