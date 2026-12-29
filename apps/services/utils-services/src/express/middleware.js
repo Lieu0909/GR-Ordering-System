@@ -24,6 +24,10 @@ export function ExpressErrorHandler(error, _req, res, _next) {
     res.status(409).json({ detail: "Receipt ID is already used" });
     return;
   }
+  if (error?.code === "22P02") {
+    res.status(400).json({ detail: "Invalid id" });
+    return;
+  }
 
   const status = Number(error.status || error.statusCode || 500);
   const detail =

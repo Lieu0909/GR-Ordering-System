@@ -51,6 +51,31 @@ test("POS APIs reject anonymous access", integration, async () => {
   assert.equal(menu.status, 401);
 });
 
+test("invalid UUID path params return 400 instead of a database error", integration, async () => {
+  const shop = await bootstrapShop(app, { name: "UUID Shop", superAdminName: "Owner" });
+  const badOrder = await request(app).get("/v1/orders/1").set("Cookie", shop.cookie);
+  assert.equal(badOrder.status, 400);
+
+  const missingOrder = await request(app)
+    .get("/v1/orders/134b7e0e-e1cb-4738-9440-b05b54df3770")
+    .set("Cookie", shop.cookie);
+  assert.equal(missingOrder.status, 404);
+
+  const badCompany = await request(app)
+    .get("/v1/platform/companies/1/employees")
+    .set("Cookie", shop.platformCookie);
+  assert.equal(badCompany.status, 400);
+});
+
+test("company and platform sessions cannot use each other's APIs", integration, async () => {
+  const shop = await bootstrapShop(app, { name: "Session Split Shop", superAdminName: "Owner" });
+  const platformWithShopCookie = await request(app).get("/v1/platform/me").set("Cookie", shop.cookie);
+  assert.equal(platformWithShopCookie.status, 401);
+
+  const shopWithPlatformCookie = await request(app).get("/v1/auth/me").set("Cookie", shop.platformCookie);
+  assert.equal(shopWithPlatformCookie.status, 401);
+});
+
 test("platform creates a company and super admin with a one-time password", integration, async () => {
   await app.locals.authService.ensurePlatformAdmin();
   const login = await request(app).post("/v1/platform/login").send({

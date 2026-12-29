@@ -2,12 +2,15 @@ import { httpError } from "./express/middleware.js";
 
 export { httpError };
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function parseId(value, label = "id") {
   const raw = String(value ?? "").trim();
-  if (!/^\d+$/.test(raw)) {
+  if (!UUID_PATTERN.test(raw)) {
     throw httpError(400, `Invalid ${label}`);
   }
-  return raw;
+  return raw.toLowerCase();
 }
 
 export function optionalText(value) {

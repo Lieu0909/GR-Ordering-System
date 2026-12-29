@@ -60,7 +60,7 @@ export function getSettings(defaultPort = 8002) {
     databaseUrl,
     corsOrigins:
       process.env.CORS_ORIGINS ||
-      "http://localhost:2000,http://127.0.0.1:2000,http://localhost:2001,http://127.0.0.1:2001",
+      "http://localhost:2000,http://127.0.0.1:2000",
     authSecret: localOrRequiredSecret("AUTH_SECRET"),
     platformAdminUsername: localOrRequiredValue("PLATFORM_ADMIN_USERNAME"),
     platformAdminPassword: localOrRequiredSecret("PLATFORM_ADMIN_PASSWORD"),

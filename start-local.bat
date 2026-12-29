@@ -51,7 +51,7 @@ if defined MISSING (
 )
 
 echo Building and starting the local stack...
-docker compose up --build -d --wait
+docker compose up --build -d --wait --remove-orphans
 if errorlevel 1 (
   echo.
   echo Failed to start the Docker Compose stack.
@@ -63,10 +63,10 @@ if errorlevel 1 (
 
 echo.
 echo Company dashboard is ready at http://localhost:2000
-echo Admin dashboard is ready at http://localhost:2001
+echo Admin dashboard is ready at http://localhost:2000/admin/login
 echo.
 start "" http://localhost:2000
-start "" http://localhost:2001
+start "" http://localhost:2000/admin/login
 pause
 exit /b 0
 

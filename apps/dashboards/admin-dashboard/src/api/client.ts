@@ -1,4 +1,4 @@
-const API_BASE = "/v1";
+const API_BASE = "/admin/v1";
 
 function urlFor(path: string, params?: Record<string, string>) {
   const resource = path.startsWith("/") ? path : `/${path}`;
