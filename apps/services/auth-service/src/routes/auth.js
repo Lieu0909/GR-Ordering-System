@@ -67,6 +67,12 @@ export function createPlatformRouter(controller, middleware) {
     asyncHandler(controller.platformMe),
   );
   router.get(
+    "/platform/metrics",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.platformMetrics),
+  );
+  router.get(
     "/platform/companies",
     middleware.attachPlatformAuth,
     middleware.requirePlatformAuth,
@@ -77,6 +83,42 @@ export function createPlatformRouter(controller, middleware) {
     middleware.attachPlatformAuth,
     middleware.requirePlatformAuth,
     asyncHandler(controller.createCompany),
+  );
+  router.get(
+    "/platform/companies/:id",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.getCompany),
+  );
+  router.put(
+    "/platform/companies/:id",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.updateCompany),
+  );
+  router.get(
+    "/platform/employees",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.listPlatformEmployees),
+  );
+  router.post(
+    "/platform/employees",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.createPlatformEmployee),
+  );
+  router.put(
+    "/platform/employees/:id",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.updatePlatformEmployee),
+  );
+  router.post(
+    "/platform/employees/:id/reset-password",
+    middleware.attachPlatformAuth,
+    middleware.requirePlatformAuth,
+    asyncHandler(controller.resetPlatformEmployeePassword),
   );
   router.post(
     "/platform/companies/:id/super-admin",

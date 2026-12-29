@@ -1,33 +1,71 @@
 {
   "header": {
-    "logout": "Log out"
+    "logout": "Log out",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "auth": {
     "password": "Password",
     "signIn": "Sign in"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "companyManagement": "Company Management",
+    "company": "Company",
+    "employee": "Employee",
+    "menu": "Menu"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "invited": "Invited"
+  },
+  "metrics": {
+    "thisWeek": "New this week",
+    "thisMonth": "New this month"
   },
   "platform": {
     "title": "GR POS Management System",
     "loginTitle": "Platform login",
     "username": "Username",
     "createCompany": "Create company",
+    "editCompany": "Edit company",
+    "saveCompany": "Save company",
     "companyName": "Company name",
-    "logo": "Logo URL",
+    "companyId": "Company ID",
+    "logo": "Logo",
+    "defaultLogo": "Default logo",
+    "uen": "UEN",
     "description": "Description",
+    "status": "Status",
     "superAdminName": "Super Admin name",
-    "superAdminPic": "Super Admin profile picture",
-    "created": "Company created. Give the owner these credentials once.",
+    "created": "Give these credentials once.",
+    "saved": "Company saved.",
+    "companyCode": "Company code",
+    "employeeId": "Employee ID",
     "companies": "Companies",
-    "code": "Code",
     "employees": "Employees",
     "createSuperAdmin": "Create Super Admin",
     "noCompanies": "No companies yet.",
-    "viewEmployees": "View employees",
-    "hideEmployees": "Hide employees",
+    "edit": "Edit",
+    "createEmployee": "Create employee",
+    "editEmployee": "Edit employee",
+    "saveEmployee": "Save employee",
+    "employeeName": "Name",
+    "profilePic": "Profile picture",
+    "defaultAvatar": "Default avatar",
+    "group": "Group",
+    "filterCompany": "Filter by company",
+    "allCompanies": "All companies",
+    "chooseCompany": "Choose a company",
+    "resetPassword": "Set temporary password",
+    "tempPassword": "Temporary password",
     "demoAccount": "Demo account",
     "markDemo": "Mark as demo",
-    "unmarkDemo": "Remove demo",
-    "noEmployees": "No employees in this company yet.",
-    "demoUpdated": "Demo flag updated."
+    "unmarkDemo": "Remove demo"
   }
 }

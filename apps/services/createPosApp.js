@@ -44,7 +44,12 @@ export function createV1Router({
   v1.use(createPlatformRouter(authController, middleware));
 
   const shop = Router();
-  shop.use(middleware.attachShopAuth, middleware.requireShopAuth, middleware.requirePasswordChanged);
+  shop.use(
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requireActiveEmployee,
+  );
   shop.use(createItemsRouter({ db, auditLogService, middleware }));
   shop.use("/enquiries", createEnquiryRouter({ db, settings }));
   shop.use(

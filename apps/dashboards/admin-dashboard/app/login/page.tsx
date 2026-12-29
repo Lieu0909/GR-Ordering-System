@@ -1,5 +1,5 @@
-import { PlatformApp } from "@/components/platform/PlatformApp";
+import { LoginForm } from "@/components/platform/LoginForm";
 
 export default function AdminLoginPage() {
-  return <PlatformApp />;
+  return <LoginForm />;
 }

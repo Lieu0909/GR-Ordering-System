@@ -1,3 +1,3 @@
-SELECT id, code, name, logo, description, status, created_at, updated_at
+SELECT id, code, name, logo, description, uen, status, created_at, updated_at
 FROM companies
 WHERE id = $1
