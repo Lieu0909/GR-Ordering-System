@@ -7,8 +7,11 @@ import {
   createCompanySuperAdmin,
   getPlatformMe,
   listCompanies,
+  listCompanyEmployees,
   loginPlatform,
   logoutPlatform,
+  setEmployeeDemo,
+  type PlatformEmployee,
   type ShopCompany,
 } from "@/api/auth";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
@@ -34,6 +37,8 @@ export function PlatformApp() {
   const [superAdminPic, setSuperAdminPic] = useState("");
   const [credentials, setCredentials] = useState("");
   const [loading, setLoading] = useState(false);
+  const [openCompanyId, setOpenCompanyId] = useState("");
+  const [employeesByCompany, setEmployeesByCompany] = useState<Record<string, PlatformEmployee[]>>({});
 
   async function refreshCompanies() {
     const data = await listCompanies();
@@ -191,6 +196,62 @@ export function PlatformApp() {
               <span>
                 {translate("platform.employees")}: {company.employee_count}
               </span>
+              <button
+                className="chip-btn"
+                type="button"
+                onClick={() => {
+                  if (openCompanyId === company.id) {
+                    setOpenCompanyId("");
+                    return;
+                  }
+                  void listCompanyEmployees(company.id)
+                    .then((data) => {
+                      setEmployeesByCompany((current) => ({ ...current, [company.id]: data.employees }));
+                      setOpenCompanyId(company.id);
+                    })
+                    .catch((err) => setError(err instanceof Error ? err.message : "Unable to load employees"));
+                }}
+              >
+                {openCompanyId === company.id ? translate("platform.hideEmployees") : translate("platform.viewEmployees")}
+              </button>
+              {openCompanyId === company.id ? (
+                <ul className="employee-list">
+                  {(employeesByCompany[company.id] || []).length === 0 ? (
+                    <li>{translate("platform.noEmployees")}</li>
+                  ) : null}
+                  {(employeesByCompany[company.id] || []).map((employee) => (
+                    <li key={employee.id}>
+                      <strong>
+                        {employee.employee_id} · {employee.name}
+                      </strong>
+                      <span>
+                        {employee.group_code} · {employee.status}
+                        {employee.is_demo ? ` · ${translate("platform.demoAccount")}` : ""}
+                      </span>
+                      <button
+                        className="chip-btn"
+                        type="button"
+                        onClick={() => {
+                          void setEmployeeDemo(company.id, employee.id, !employee.is_demo)
+                            .then((updated) => {
+                              setEmployeesByCompany((current) => ({
+                                ...current,
+                                [company.id]: (current[company.id] || []).map((row) =>
+                                  row.id === updated.id ? { ...row, is_demo: updated.is_demo } : row,
+                                ),
+                              }));
+                            })
+                            .catch((err) =>
+                              setError(err instanceof Error ? err.message : "Unable to update demo flag"),
+                            );
+                        }}
+                      >
+                        {employee.is_demo ? translate("platform.unmarkDemo") : translate("platform.markDemo")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {company.employee_count === 0 ? (
                 <button
                   className="chip-btn"

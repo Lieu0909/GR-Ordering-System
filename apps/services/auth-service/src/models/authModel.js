@@ -123,6 +123,11 @@ export async function updateEmployeePassword(db, id, companyId, passwordHash) {
   return result.rows[0] ?? null;
 }
 
+export async function updateEmployeeIsDemo(db, id, companyId, isDemo) {
+  const result = await db.query(await readQuery("update_employee_is_demo.sql"), [id, companyId, Boolean(isDemo)]);
+  return result.rows[0] ?? null;
+}
+
 export async function recordEmployeeLoginFailure(db, id, maxFailures, lockMinutes) {
   const result = await db.query(await readQuery("record_employee_login_failure.sql"), [
     id,

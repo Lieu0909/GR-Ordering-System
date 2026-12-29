@@ -21,6 +21,13 @@
     "code": "Code",
     "employees": "Employees",
     "createSuperAdmin": "Create Super Admin",
-    "noCompanies": "No companies yet."
+    "noCompanies": "No companies yet.",
+    "viewEmployees": "View employees",
+    "hideEmployees": "Hide employees",
+    "demoAccount": "Demo account",
+    "markDemo": "Mark as demo",
+    "unmarkDemo": "Remove demo",
+    "noEmployees": "No employees in this company yet.",
+    "demoUpdated": "Demo flag updated."
   }
 }

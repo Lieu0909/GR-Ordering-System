@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginShop } from "@/api/auth";
+import { markDemoLogin } from "@/utils/demoSession";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { useAuth } from "@/context/AuthContext";
@@ -24,6 +25,7 @@ export function LoginPage() {
     setError("");
     try {
       const session = await loginShop({ company_code: companyCode, employee_id: employeeId, password });
+      if (session.user?.is_demo) markDemoLogin();
       await refresh();
       router.replace(session.must_change_password ? "/change-password" : "/dashboard");
     } catch (err) {

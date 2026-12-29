@@ -19,6 +19,9 @@ RUN test -f items-service/src/queries/list_categories.sql \
  && test -f auth-service/src/queries/select_user_by_username.sql \
  && test -f auth-service/src/queries/insert_company.sql \
  && test -f utils-services/src/db/migrations/008_company_auth.sql \
+ && test -f utils-services/src/db/migrations/009_employee_is_demo.sql \
+ && test -f utils-services/src/db/migrations/010_enquiries.sql \
+ && test -f enquiry-service/src/queries/insert_enquiry.sql \
  && test -f utils-services/src/db/queries/insert_audit_log.sql \
  && test -f utils-services/src/db/migrations/001_init.sql
 

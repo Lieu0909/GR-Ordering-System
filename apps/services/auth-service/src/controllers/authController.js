@@ -63,5 +63,13 @@ export function createAuthController(authService) {
         await authService.createSuperAdminForCompany(req.params.id, req.body ?? {}, requestMeta(req)),
       );
     },
+    async listCompanyEmployees(req, res) {
+      res.json(await authService.listCompanyEmployeesForPlatform(req.params.id));
+    },
+    async setEmployeeDemo(req, res) {
+      res.json(
+        await authService.setEmployeeDemo(req.params.id, req.params.employeeId, req.body ?? {}, requestMeta(req)),
+      );
+    },
   };
 }

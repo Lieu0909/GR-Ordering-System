@@ -19,6 +19,7 @@ export type ShopUser = {
   group_code: string;
   status: string;
   must_change_password: boolean;
+  is_demo: boolean;
   permissions: Permission[];
 };
 
@@ -64,6 +65,7 @@ export type EmployeeRow = {
   profile_pic: string;
   group_code: string;
   status: string;
+  is_demo?: boolean;
 };
 
 export async function listEmployees() {

@@ -21,6 +21,13 @@
     "code": "代码",
     "employees": "员工数",
     "createSuperAdmin": "创建超级管理员",
-    "noCompanies": "暂无公司。"
+    "noCompanies": "暂无公司。",
+    "viewEmployees": "查看员工",
+    "hideEmployees": "收起员工",
+    "demoAccount": "演示账号",
+    "markDemo": "设为演示账号",
+    "unmarkDemo": "取消演示账号",
+    "noEmployees": "该公司暂无员工。",
+    "demoUpdated": "演示标记已更新。"
   }
 }

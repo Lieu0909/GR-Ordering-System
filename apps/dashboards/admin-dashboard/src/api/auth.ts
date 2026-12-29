@@ -40,6 +40,28 @@ export async function createCompany(body: {
   }>("/platform/companies", "post", body);
 }
 
+export type PlatformEmployee = {
+  id: string;
+  employee_id: number;
+  name: string;
+  group_code: string;
+  status: string;
+  is_demo: boolean;
+};
+
+export async function listCompanyEmployees(companyId: string) {
+  return getJson<{
+    company: ShopCompany;
+    employees: PlatformEmployee[];
+  }>(`/platform/companies/${companyId}/employees`);
+}
+
+export async function setEmployeeDemo(companyId: string, employeeId: string, isDemo: boolean) {
+  return sendJson<PlatformEmployee>(`/platform/companies/${companyId}/employees/${employeeId}`, "put", {
+    is_demo: isDemo,
+  });
+}
+
 export async function createCompanySuperAdmin(
   id: string,
   body: { super_admin_name: string; super_admin_profile_pic?: string },

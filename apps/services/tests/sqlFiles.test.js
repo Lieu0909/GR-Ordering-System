@@ -16,6 +16,7 @@ test("domain services keep SQL in .sql files", async () => {
   const itemQueries = await sqlFiles("items-service/src/queries");
   const reportQueries = await sqlFiles("report-service/src/queries");
   const authQueries = await sqlFiles("auth-service/src/queries");
+  const enquiryQueries = await sqlFiles("enquiry-service/src/queries");
   const utilQueries = await sqlFiles("utils-services/src/db/queries");
 
   assert.ok(itemQueries.includes("list_categories.sql"));
@@ -23,6 +24,8 @@ test("domain services keep SQL in .sql files", async () => {
   assert.ok(itemQueries.includes("get_app_settings.sql"));
   assert.ok(reportQueries.includes("get_all_order_report.sql"));
   assert.ok(authQueries.includes("select_user_by_username.sql"));
+  assert.ok(authQueries.includes("update_employee_is_demo.sql"));
+  assert.ok(enquiryQueries.includes("insert_enquiry.sql"));
   assert.ok(utilQueries.includes("insert_audit_log.sql"));
 
   const readItemQuery = createReadQuery(path.join(servicesRoot, "items-service/src/queries"));
