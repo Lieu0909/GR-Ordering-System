@@ -1,5 +1,5 @@
-const CACHE_NAME = "gr-ordering-v2";
-const PRECACHE = ["/", "/pre-order/new", "/pre-order", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "gdigital-pos-v1";
+const PRECACHE = ["/", "/pre-order/new", "/pre-order", "/manifest.json", "/gdigital-pos-logo.png", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)));

@@ -7,7 +7,7 @@
  * `bg-button-primary`, `colorPalette.light["accent-color"]`, and so on).
  *
  * Rebrand: edit the values below, keep the names, then update
- * `public/manifest.json` and `public/icon.svg` to match `theme-color`,
+ * `public/manifest.json` and the PWA icons to match `theme-color`,
  * `background-color`, `accent-soft-color`, and `text-color`.
  */
 

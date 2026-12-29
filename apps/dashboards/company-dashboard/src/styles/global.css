@@ -122,6 +122,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-width: 0;
 }
 
+.app-logo,
+.company-brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+.company-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.company-brand-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.98rem;
+}
+
+.sidebar-brand-copy {
+  min-width: 0;
+}
+
+.sidebar-brand-copy strong {
+  line-height: 1.25;
+  font-size: 0.92rem;
+}
+
 .icon-btn.sidebar-collapse-btn {
   flex: 0 0 auto;
   width: 36px;
@@ -143,6 +177,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--accent);
   color: var(--accent-text-color);
   font-weight: 700;
+  flex: 0 0 auto;
 }
 
 .sidebar-brand small, .muted, .nav-group p { color: var(--muted); }
@@ -203,9 +238,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: 0 0 auto;
 }
 
-.app-header .search-field,
 .menu-toolbar .search-field {
   flex: 1 1 auto;
+}
+
+.app-header .header-actions {
+  margin-left: auto;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 .search-field input, .order-panel input, .order-panel textarea, .inline-form input, .inline-form select, .menu-row input, .filter-row input, .filter-row select, .pager select, td select {
@@ -1674,10 +1714,17 @@ th button {
     padding: 0.55rem 0.7rem;
     flex-wrap: nowrap;
   }
-  .app-header .search-field {
+  .app-header .company-brand {
     flex: 1 1 auto;
-    min-width: 0;
-    padding: 0.4rem 0.7rem;
+  }
+  .app-header .company-brand-logo,
+  .app-header .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .app-header .company-brand-name {
+    font-size: 0.86rem;
   }
   .header-actions {
     flex: 0 0 auto;
@@ -1687,6 +1734,9 @@ th button {
   .health-pill, .chip-btn {
     padding: 0.28rem 0.5rem;
     font-size: 0.75rem;
+  }
+  .header-user {
+    display: none;
   }
   .page-heading {
     flex-wrap: wrap;
@@ -1842,8 +1892,8 @@ th button {
   .order-panel-fields {
     grid-template-columns: 1fr;
   }
-  .app-header .search-field input {
-    font-size: 0.85rem;
+  .app-header .health-pill {
+    display: none;
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "shopName": "老香港油鸡",
-  "appTitle": "GR Ordering System",
+  "appTitle": "GDigital POS System",
   "tagline": "Pre-order desk for the shop floor",
   "nav": {
     "preOrder": "Pre-Order",
@@ -20,7 +20,6 @@
     "groupReport": "Report"
   },
   "header": {
-    "search": "Search orders or dishes",
     "themeLight": "Light",
     "themeDark": "Dark",
     "language": "Language",
@@ -141,6 +140,7 @@
   },
   "report": {
     "title": "Pre-Order Report",
+    "search": "Search receipt, items, or remarks",
     "receiptId": "Receipt Id",
     "pickupDate": "Pick Up Date",
     "pickupTime": "Pick Up Time",

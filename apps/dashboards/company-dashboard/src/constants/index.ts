@@ -1,4 +1,6 @@
 export const SHOP_NAME = "老香港油鸡";
+export const APP_NAME = "GDigital POS System";
+export const APP_LOGO_SRC = "/gdigital-pos-logo.png";
 export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
 
 export const DEFAULT_PAGE_SIZE = 20;

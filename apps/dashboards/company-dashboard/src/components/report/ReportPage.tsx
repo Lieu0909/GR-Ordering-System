@@ -9,6 +9,7 @@ import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { LoadError } from "@/components/common/LoadError";
 import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { SearchField } from "@/components/common/SearchField";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Tabs } from "@/components/common/Tabs";
 import { PageBody } from "@/components/layout/PageBody";
@@ -48,7 +49,7 @@ export function ReportPage() {
   const [categoryMetrics, setCategoryMetrics] = useState<ReportMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const query = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
   const sortedCategories = useMemo(
     () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
@@ -218,6 +219,7 @@ export function ReportPage() {
             </ButtonPrimary>
           </div>
         </div>
+        <SearchField value={query} onChange={setQuery} placeholder={translate("report.search")} />
         <div className="report-toolbar-row">
           <Tabs
             tabs={REPORT_TABS.map((entry) => ({
