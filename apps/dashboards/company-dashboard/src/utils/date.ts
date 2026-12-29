@@ -47,6 +47,12 @@ export function nowDateTimeLocal(date = new Date()): string {
   return `${todayIso(date)}T${nowTime(date)}`;
 }
 
+export const NEW_YEAR_EVE_DATE = "2027-02-05";
+
+export function newYearEveDateTimeLocal(date = new Date()): string {
+  return `${NEW_YEAR_EVE_DATE}T${nowTime(date)}`;
+}
+
 export function localDateFromDateTimeInput(value: string): string {
   return value.trim().slice(0, 10);
 }
@@ -87,17 +93,32 @@ export function composeDateTimeLocalValue(
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
 }
 
+export type Meridiem = "AM" | "PM";
+
+export function hour24ToHour12(hour24: string): { hour12: string; period: Meridiem } {
+  const hour = Number(hour24);
+  return {
+    hour12: String(hour % 12 === 0 ? 12 : hour % 12),
+    period: hour >= 12 ? "PM" : "AM",
+  };
+}
+
+export function hour12ToHour24(hour12: string, period: Meridiem): string {
+  const hour = Number(hour12) % 12;
+  return String(period === "PM" ? hour + 12 : hour).padStart(2, "0");
+}
+
 export function formatDateTimePickerDisplay(value: string, locale: string): string {
   const parsed = parseDateTimeLocalValue(value);
   if (!parsed) return "";
   const date = new Date(parsed.year, parsed.month - 1, parsed.day, Number(parsed.hour), Number(parsed.minute));
-  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", {
+  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: locale !== "zh",
+    hour12: true,
   }).format(date);
 }
 

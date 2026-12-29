@@ -29,6 +29,7 @@ type Props = {
   onSave: (id: string, draft: NamedListDraft) => Promise<void>;
   onCreate: (draft: NamedListDraft) => Promise<void>;
   onDelete: (row: NamedListRow) => void;
+  createBlockedMessage?: string;
 };
 
 function rowFromItem(row: NamedListRow): NamedListDraft {
@@ -47,6 +48,7 @@ export function NamedListModal({
   onSave,
   onCreate,
   onDelete,
+  createBlockedMessage,
 }: Props) {
   const { locale, translate, setNotice } = useApp();
   const newEnglishRef = useRef<HTMLInputElement>(null);
@@ -95,6 +97,10 @@ export function NamedListModal({
   }
 
   async function saveNew() {
+    if (createBlockedMessage) {
+      setError(createBlockedMessage);
+      return;
+    }
     const nameEn = newRow.name_en.trim();
     const nameZh = newRow.name_zh.trim();
     if (!hasAtLeastOneName(nameEn, nameZh)) {
@@ -119,7 +125,12 @@ export function NamedListModal({
       <div className="flex justify-end">
         <ButtonPrimary
           type="button"
+          disabled={Boolean(createBlockedMessage)}
           onClick={() => {
+            if (createBlockedMessage) {
+              setError(createBlockedMessage);
+              return;
+            }
             setAdding(true);
             setNewRow({ name_en: "", name_zh: "" });
           }}
@@ -214,7 +225,7 @@ export function NamedListModal({
           </div>
         ) : null}
       </div>
-      {error ? <p className="form-error">{error}</p> : null}
+      {error || createBlockedMessage ? <p className="form-error">{error || createBlockedMessage}</p> : null}
     </BaseModal>
   );
 }

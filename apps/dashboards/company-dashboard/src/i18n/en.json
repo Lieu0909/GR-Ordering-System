@@ -77,6 +77,7 @@
     "title": "Order Listing",
     "search": "Search receipt, items, or remarks",
     "newOrder": "New Order",
+    "demoOrderLimit": "Demo accounts can create up to {count} orders.",
     "archived": "Show archived",
     "edit": "Edit",
     "delete": "Delete",
@@ -136,7 +137,10 @@
     "weightKg": "Weight/Size",
     "addWeight": "Add weight",
     "needWeights": "Enter a weight/size greater than 0.",
-    "deleteCategoryWithItems": "This category still has {count} dishes. Move or delete those dishes first."
+    "deleteCategoryWithItems": "This category still has {count} dishes. Move or delete those dishes first.",
+    "demoCategoryLimit": "Demo accounts can create up to {count} categories.",
+    "demoItemLimit": "Demo accounts can create up to {count} menu items.",
+    "demoOptionLimit": "Demo accounts can create up to {count} optional requests."
   },
   "report": {
     "title": "Pre-Order Report",
@@ -295,7 +299,11 @@
     "placeholder": "Select date and time",
     "hour": "Hour",
     "minute": "Minute",
+    "period": "AM/PM",
+    "am": "AM",
+    "pm": "PM",
     "today": "Today",
+    "newYearEve": "New Year Eve (5 Feb)",
     "clear": "Clear",
     "done": "Done",
     "prevMonth": "Previous month",
@@ -350,6 +358,7 @@
     "aboutTrustTitle": "Building Software Is Easy. Building Trust Is Not.",
     "aboutTrustLead": "Building software is easy. What is truly rare is software that is secure, reliable and worthy of trust.",
     "aboutTrustBody": "When it comes to your digital future, choose reliability.",
+    "aboutFurtherLead": "Ideas are just the start. What lasts is technology built to grow without friction.",
     "aboutFurtherBody": "Together, let's turn your passion into simpler, worry-free solutions that grow with you into a wider future.",
     "closing": "Together, Let's Go Further.",
     "copyright": "© 2026 GDigital"

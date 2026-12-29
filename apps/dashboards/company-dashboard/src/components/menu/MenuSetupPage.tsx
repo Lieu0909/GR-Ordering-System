@@ -27,9 +27,11 @@ import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationM
 import { DishVisual } from "@/components/pos/DishVisual";
 import { DEFAULT_PAGE_SIZE } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { fileToCompressedDataUrl } from "@/utils/image";
+import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached } from "@/utils/demoSession";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
 import { paginate } from "@/utils/pagination";
@@ -43,6 +45,8 @@ type PendingDelete =
 
 export function MenuSetupPage() {
   const { categories, items, options, locale, refreshMenu, translate, setNotice } = useApp();
+  const { user } = useAuth();
+  const demoItemLimitReached = isDemoCreateLimitReached(user, items.length);
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -111,6 +115,10 @@ export function MenuSetupPage() {
       weight_unit: draft.weights_enabled ? draft.weight_unit : null,
       is_active: true,
     };
+    if (demoItemLimitReached) {
+      setNotice({ tone: "error", message: translate("menu.demoItemLimit", { count: DEMO_MENU_CREATE_LIMIT }) });
+      return;
+    }
     await withMenuError(async () => {
       await createMenu(payload);
       setItemModalOpen(false);
@@ -223,7 +231,16 @@ export function MenuSetupPage() {
               className="add-icon-btn"
               type="button"
               aria-label={translate("menu.createItem")}
-              onClick={() => setItemModalOpen(true)}
+              onClick={() => {
+                if (demoItemLimitReached) {
+                  setNotice({
+                    tone: "error",
+                    message: translate("menu.demoItemLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+                  });
+                  return;
+                }
+                setItemModalOpen(true);
+              }}
             >
               +
             </button>
@@ -527,6 +544,9 @@ export function MenuSetupPage() {
           });
         }}
         onCreate={async (draft) => {
+          if (isDemoCreateLimitReached(user, categories.length)) {
+            throw new Error(translate("menu.demoCategoryLimit", { count: DEMO_MENU_CREATE_LIMIT }));
+          }
           await withMenuError(async () => {
             await createCategory({
               name: draft.name_en || draft.name_zh,
@@ -555,6 +575,9 @@ export function MenuSetupPage() {
           });
         }}
         onCreate={async (draft) => {
+          if (isDemoCreateLimitReached(user, options.length)) {
+            throw new Error(translate("menu.demoOptionLimit", { count: DEMO_MENU_CREATE_LIMIT }));
+          }
           await withMenuError(async () => {
             await createOption({
               name: draft.name_en || draft.name_zh,

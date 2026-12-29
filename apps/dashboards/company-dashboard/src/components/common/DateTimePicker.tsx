@@ -10,8 +10,12 @@ import {
   calendarMonthCells,
   composeDateTimeLocalValue,
   formatDateTimePickerDisplay,
+  hour12ToHour24,
+  hour24ToHour12,
+  newYearEveDateTimeLocal,
   nowDateTimeLocal,
   parseDateTimeLocalValue,
+  type Meridiem,
 } from "@/utils/date";
 
 type Props = {
@@ -20,12 +24,14 @@ type Props = {
   label?: string;
   id?: string;
   disabled?: boolean;
+  shortcut?: "today" | "newYearEve";
 };
 
-const HOURS = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
+const HOURS_12 = Array.from({ length: 12 }, (_, index) => String(index + 1));
 const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+const PERIODS: Meridiem[] = ["AM", "PM"];
 
-export function DateTimePicker({ value, onChange, label, id, disabled }: Props) {
+export function DateTimePicker({ value, onChange, label, id, disabled, shortcut = "today" }: Props) {
   const { locale, translate } = useApp();
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -53,6 +59,7 @@ export function DateTimePicker({ value, onChange, label, id, disabled }: Props) 
   }, [locale, weekStartsOn]);
 
   const display = formatDateTimePickerDisplay(value, locale);
+  const draftHour12 = hour24ToHour12(draftHour);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 640px)");
@@ -77,7 +84,7 @@ export function DateTimePicker({ value, onChange, label, id, disabled }: Props) 
     function place() {
       const rect = triggerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(340, window.innerWidth - 16);
+      const width = Math.min(380, window.innerWidth - 16);
       const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
       const estimatedHeight = 430;
       const below = rect.bottom + 8;
@@ -180,13 +187,14 @@ export function DateTimePicker({ value, onChange, label, id, disabled }: Props) 
                 <label>
                   {translate("datetime.hour")}
                   <select
-                    value={draftHour}
+                    value={draftHour12.hour12}
                     onChange={(event) => {
-                      setDraftHour(event.target.value);
-                      commit(draftDay, event.target.value, draftMinute);
+                      const nextHour = hour12ToHour24(event.target.value, draftHour12.period);
+                      setDraftHour(nextHour);
+                      commit(draftDay, nextHour, draftMinute);
                     }}
                   >
-                    {HOURS.map((hour) => (
+                    {HOURS_12.map((hour) => (
                       <option key={hour} value={hour}>
                         {hour}
                       </option>
@@ -209,17 +217,35 @@ export function DateTimePicker({ value, onChange, label, id, disabled }: Props) 
                     ))}
                   </select>
                 </label>
+                <label>
+                  {translate("datetime.period")}
+                  <select
+                    value={draftHour12.period}
+                    onChange={(event) => {
+                      const nextHour = hour12ToHour24(draftHour12.hour12, event.target.value as Meridiem);
+                      setDraftHour(nextHour);
+                      commit(draftDay, nextHour, draftMinute);
+                    }}
+                  >
+                    {PERIODS.map((period) => (
+                      <option key={period} value={period}>
+                        {translate(`datetime.${period.toLowerCase()}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
               <div className="datetime-popover-actions">
                 <ButtonSecondary
                   type="button"
+                  className="datetime-shortcut-btn"
                   onClick={() => {
-                    const stamp = nowDateTimeLocal();
+                    const stamp = shortcut === "newYearEve" ? newYearEveDateTimeLocal() : nowDateTimeLocal();
                     onChange(stamp);
                     setOpen(false);
                   }}
                 >
-                  {translate("datetime.today")}
+                  {translate(shortcut === "newYearEve" ? "datetime.newYearEve" : "datetime.today")}
                 </ButtonSecondary>
                 <ButtonSecondary
                   type="button"

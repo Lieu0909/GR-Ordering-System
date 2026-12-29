@@ -76,6 +76,15 @@ function stripNames(names, weightKg, unit) {
   };
 }
 
+export const DEMO_MENU_CREATE_LIMIT = 10;
+
+function assertDemoMenuCreateLimit(isDemo, count, label) {
+  if (!isDemo) return;
+  if (Number(count) >= DEMO_MENU_CREATE_LIMIT) {
+    throw httpError(403, `Demo accounts can create up to ${DEMO_MENU_CREATE_LIMIT} ${label}.`);
+  }
+}
+
 export function createMenuService(db, auditLogService) {
   return {
     async listMenu(companyId) {
@@ -93,8 +102,9 @@ export function createMenuService(db, auditLogService) {
       };
     },
 
-    async createCategory(companyId, body, meta) {
+    async createCategory(companyId, body, meta, isDemo = false) {
       const names = bilingualNames(body);
+      assertDemoMenuCreateLimit(isDemo, await menuModel.countCategories(db, companyId), "categories");
       const row = await menuModel.insertCategory(db, companyId, {
         ...names,
         sort_order: Number.parseInt(body.sort_order ?? 0, 10) || 0,
@@ -152,7 +162,7 @@ export function createMenuService(db, auditLogService) {
       return { ok: true };
     },
 
-    async createItem(companyId, body, meta) {
+    async createItem(companyId, body, meta, isDemo = false) {
       const weight = resolveWeight(body, false, null, "kg");
       const names = stripNames(bilingualNames(body), weight.weight_kg, weight.weight_unit);
       const categoryId = parseId(body.category_id, "category id");
@@ -160,6 +170,7 @@ export function createMenuService(db, auditLogService) {
         throw httpError(400, "Category not found");
       }
       const optionIds = parseOptionIds(body.option_ids);
+      assertDemoMenuCreateLimit(isDemo, await menuModel.countItems(db, companyId), "menu items");
       const created = await withTransaction(db, async (client) => {
         await assertOptionsExist(client, companyId, optionIds);
         const row = await menuModel.insertItem(client, companyId, {
@@ -253,8 +264,9 @@ export function createMenuService(db, auditLogService) {
       return { ok: true };
     },
 
-    async createOption(companyId, body, meta) {
+    async createOption(companyId, body, meta, isDemo = false) {
       const names = bilingualNames(body);
+      assertDemoMenuCreateLimit(isDemo, await menuModel.countOptions(db, companyId), "optional requests");
       const row = await menuModel.insertOption(db, companyId, {
         ...names,
         is_active: parseBoolean(body.is_active, true),

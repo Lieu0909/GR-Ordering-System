@@ -95,6 +95,7 @@ export function OrderPanel({
           </label>
           <DateTimePicker
             label={translate("pos.pickupDateTime")}
+            shortcut="newYearEve"
             value={draft.pickup_datetime}
             onChange={(pickup_datetime) => {
               const patch: Partial<OrderDraft> = { pickup_datetime };

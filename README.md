@@ -172,6 +172,8 @@ Only **GR POS Management** (`http://localhost:2000/admin`) can mark a company em
 
 After a demo employee signs in, a welcome popup appears 3 seconds later. Closing it leaves a floating **Talk to GDigital** button for that browser session. Non-demo employees never see the popup or the button.
 
+Demo accounts can create up to **10 categories**, **10 menu items**, **10 optional requests**, and **10 orders**. The API rejects an 11th create with `403`. Editing and deleting existing records still works.
+
 The GDigital name card reads the display name and profile picture path from [`apps/dashboards/company-dashboard/src/config/gdigitalNameCard.ts`](apps/dashboards/company-dashboard/src/config/gdigitalNameCard.ts). Replace `PLACEHOLDER_NAME_CARD_NAME` and `PLACEHOLDER_PROFILE_PICTURE_PATH` when those assets are ready. Until then the card shows a neutral avatar.
 
 GDigital enquiry submissions go to `POST /v1/enquiries`. The API validates the name, phone, and remarks, rate-limits by IP, stores every enquiry in the `enquiries` table, and emails the recipient only when all SMTP variables are set. User input is escaped in the email body.

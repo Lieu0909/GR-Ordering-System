@@ -183,8 +183,14 @@ export function createOrderService(db, auditLogService) {
       return { receipt_id: `${RECEIPT_PREFIX}${nextValue}-${date.replaceAll("-", "")}` };
     },
 
-    async create(companyId, body, meta) {
+    async create(companyId, body, meta, isDemo = false) {
       const created = await withTransaction(db, async (client) => {
+        if (isDemo) {
+          const orderCount = await orderModel.countCompanyOrders(client, companyId);
+          if (Number(orderCount) >= 10) {
+            throw httpError(403, "Demo accounts can create up to 10 orders.");
+          }
+        }
         const pickupAt = parsePickupAt(body.pickup_at);
         const mode = await orderModel.getReceiptIdMode(client, companyId);
         let receiptId = optionalText(body.receipt_id);

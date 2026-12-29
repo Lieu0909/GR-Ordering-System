@@ -5,6 +5,9 @@ import {
   comparePickupAt,
   composeDateTimeLocalValue,
   formatDateTimePickerDisplay,
+  hour12ToHour24,
+  hour24ToHour12,
+  newYearEveDateTimeLocal,
   formatUtcToLocalDate,
   formatUtcToLocalDateTime,
   formatUtcToLocalTime,
@@ -85,7 +88,19 @@ test("custom DateTimePicker values stay in the local YYYY-MM-DDTHH:mm contract",
   });
   assert.equal(localDateTimeInputToUtcIso(composed).endsWith("Z"), true);
   assert.match(formatDateTimePickerDisplay(composed, "en"), /2026/);
+  assert.match(formatDateTimePickerDisplay(composed, "en"), /AM|PM/);
+  assert.match(formatDateTimePickerDisplay("2026-12-29T21:05", "en"), /PM/);
+  assert.match(formatDateTimePickerDisplay(composed, "zh"), /上午|下午/);
   assert.equal(formatDateTimePickerDisplay("", "en"), "");
+  assert.deepEqual(hour24ToHour12("00"), { hour12: "12", period: "AM" });
+  assert.deepEqual(hour24ToHour12("09"), { hour12: "9", period: "AM" });
+  assert.deepEqual(hour24ToHour12("12"), { hour12: "12", period: "PM" });
+  assert.deepEqual(hour24ToHour12("21"), { hour12: "9", period: "PM" });
+  assert.equal(hour12ToHour24("12", "AM"), "00");
+  assert.equal(hour12ToHour24("9", "AM"), "09");
+  assert.equal(hour12ToHour24("12", "PM"), "12");
+  assert.equal(hour12ToHour24("9", "PM"), "21");
+  assert.match(newYearEveDateTimeLocal(new Date("2026-12-29T13:30:00+08:00")), /^2027-02-05T\d{2}:\d{2}$/);
 });
 
 test("calendar month cells pad the selected week start", () => {

@@ -34,6 +34,16 @@ function normalizeOrder(order: PreOrder | (PickupFields & Partial<PreOrder>)): P
   };
 }
 
+export async function countCompanyOrders() {
+  const listed = await listOrder({
+    status: "ALL",
+    include_archived: true,
+    page: 1,
+    page_size: 1,
+  });
+  return listed.total;
+}
+
 export async function listOrder(query: OrderListQuery = {}) {
   const live = await getJson<Paginated<PreOrder>>("/orders", {
     ...(query.status ? { status: query.status } : {}),

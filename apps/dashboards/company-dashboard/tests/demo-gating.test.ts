@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hasCustomNameCardPhoto, nameCardDisplayName } from "../src/config/gdigitalNameCard.ts";
 import {
+  DEMO_MENU_CREATE_LIMIT,
+  isDemoCreateLimitReached,
   isDemoUser,
   welcomeDelayRemaining,
   DEMO_WELCOME_DELAY_MS,
@@ -12,6 +14,19 @@ test("demo UI is gated to is_demo employees only", () => {
   assert.equal(isDemoUser(null), false);
   assert.equal(isDemoUser({ is_demo: false }), false);
   assert.equal(isDemoUser({ is_demo: true }), true);
+});
+
+test("demo accounts can create up to 10 menu records of each kind", () => {
+  assert.equal(DEMO_MENU_CREATE_LIMIT, 10);
+  assert.equal(isDemoCreateLimitReached({ is_demo: true }, 9), false);
+  assert.equal(isDemoCreateLimitReached({ is_demo: true }, 10), true);
+  assert.equal(isDemoCreateLimitReached({ is_demo: false }, 10), false);
+  assert.equal(isDemoCreateLimitReached(null, 10), false);
+  assert.equal(t("en", "menu.demoItemLimit", { count: 10 }), "Demo accounts can create up to 10 menu items.");
+  assert.equal(t("zh", "menu.demoCategoryLimit", { count: 10 }), "演示账号最多只能创建 10 个分类。");
+  assert.equal(t("en", "menu.demoOptionLimit", { count: 10 }), "Demo accounts can create up to 10 optional requests.");
+  assert.equal(t("en", "listing.demoOrderLimit", { count: 10 }), "Demo accounts can create up to 10 orders.");
+  assert.equal(t("zh", "listing.demoOrderLimit", { count: 10 }), "演示账号最多只能创建 10 笔订单。");
 });
 
 test("welcome popup waits 3 seconds after login", () => {

@@ -20,6 +20,10 @@ test("domain services keep SQL in .sql files", async () => {
   const utilQueries = await sqlFiles("utils-services/src/db/queries");
 
   assert.ok(itemQueries.includes("list_categories.sql"));
+  assert.ok(itemQueries.includes("count_categories.sql"));
+  assert.ok(itemQueries.includes("count_items.sql"));
+  assert.ok(itemQueries.includes("count_company_orders.sql"));
+  assert.ok(itemQueries.includes("count_options.sql"));
   assert.ok(itemQueries.includes("insert_order.sql"));
   assert.ok(itemQueries.includes("get_app_settings.sql"));
   assert.ok(reportQueries.includes("get_all_order_report.sql"));

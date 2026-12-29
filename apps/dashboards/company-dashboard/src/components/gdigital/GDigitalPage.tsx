@@ -437,9 +437,10 @@ export function GDigitalPage({ onClose }: Props) {
             </div>
 
             <div className="gdigital-about-content">
-              <p className="gdigital-about-lead">
-                {translate("gdigital.aboutFurtherBody")}
+            <p className="gdigital-about-lead">
+            {translate("gdigital.aboutFurtherLead")}
               </p>
+              <p>{translate("gdigital.aboutFurtherBody")}</p>
             </div>
 
             <div className="gdigital-about-decoration" />

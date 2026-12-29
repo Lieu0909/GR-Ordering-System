@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { deleteOrder, listOrder, updateOrderStatus } from "@/api/order";
+import { useRouter, useSearchParams } from "next/navigation";
+import { countCompanyOrders, deleteOrder, listOrder, updateOrderStatus } from "@/api/order";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { LoadError } from "@/components/common/LoadError";
@@ -17,14 +17,18 @@ import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationM
 import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import type { OrderStatus, PreOrder, ReportOrderLine } from "@/types";
 import { formatUtcToShopDateTime } from "@/utils/date";
+import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached, isDemoUser } from "@/utils/demoSession";
 import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 
 export function OrderListingPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { items, options, locale, translate, setNotice } = useApp();
+  const { user } = useAuth();
   const [tab, setTab] = useState<OrderStatus>("PRE_ORDER");
   const [archived, setArchived] = useState(false);
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -92,6 +96,28 @@ export function OrderListingPage() {
     }
   }
 
+  async function openNewOrder() {
+    if (isDemoUser(user)) {
+      try {
+        const orderCount = await countCompanyOrders();
+        if (isDemoCreateLimitReached(user, orderCount)) {
+          setNotice({
+            tone: "error",
+            message: translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+          });
+          return;
+        }
+      } catch (err) {
+        setNotice({
+          tone: "error",
+          message: err instanceof Error ? err.message : translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+        });
+        return;
+      }
+    }
+    router.push(ROUTES.preOrderNew);
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) return;
     try {
@@ -109,9 +135,9 @@ export function OrderListingPage() {
       <section className={`panel listing-panel ${!error && rows.length === 0 ? "is-empty" : ""}`}>
         <div className="page-heading">
           <PageTitle>{translate("listing.title")}</PageTitle>
-          <Link href={ROUTES.preOrderNew}>
-            <ButtonPrimary type="button">{translate("listing.newOrder")}</ButtonPrimary>
-          </Link>
+          <ButtonPrimary type="button" onClick={() => void openNewOrder()}>
+            {translate("listing.newOrder")}
+          </ButtonPrimary>
         </div>
         <Tabs
           tabs={LISTING_TABS.map((status) => ({ id: status, label: translate(`status.${status}`) }))}

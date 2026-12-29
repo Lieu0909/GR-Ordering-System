@@ -12,7 +12,9 @@ export function createOrderController(orderService) {
       res.json(await orderService.get(req.auth.companyId, req.params.id));
     },
     async create(req, res) {
-      res.status(201).json(await orderService.create(req.auth.companyId, req.body ?? {}, requestMeta(req)));
+      res.status(201).json(
+        await orderService.create(req.auth.companyId, req.body ?? {}, requestMeta(req), Boolean(req.auth.isDemo)),
+      );
     },
     async update(req, res) {
       res.json(await orderService.update(req.auth.companyId, req.params.id, req.body ?? {}, requestMeta(req)));

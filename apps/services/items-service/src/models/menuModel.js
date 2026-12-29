@@ -5,6 +5,11 @@ export async function listCategories(db, companyId) {
   return result.rows;
 }
 
+export async function countCategories(db, companyId) {
+  const result = await db.query(await readQuery("count_categories.sql"), [companyId]);
+  return result.rows[0].count;
+}
+
 export async function getCategory(db, id, companyId) {
   const result = await db.query(await readQuery("get_category.sql"), [id, companyId]);
   return result.rows[0] ?? null;
@@ -48,6 +53,11 @@ export async function deleteCategory(db, id, companyId) {
 export async function listItems(db, companyId) {
   const result = await db.query(await readQuery("list_items.sql"), [companyId]);
   return result.rows;
+}
+
+export async function countItems(db, companyId) {
+  const result = await db.query(await readQuery("count_items.sql"), [companyId]);
+  return result.rows[0].count;
 }
 
 export async function getItem(db, id, companyId) {
@@ -104,6 +114,11 @@ export async function deleteItem(db, id, companyId) {
 export async function listOptions(db, companyId) {
   const result = await db.query(await readQuery("list_options.sql"), [companyId]);
   return result.rows;
+}
+
+export async function countOptions(db, companyId) {
+  const result = await db.query(await readQuery("count_options.sql"), [companyId]);
+  return result.rows[0].count;
 }
 
 export async function getOption(db, id, companyId) {

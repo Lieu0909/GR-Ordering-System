@@ -13,9 +13,12 @@ import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationM
 import { CategoryPills } from "@/components/pos/CategoryPills";
 import { DishCard } from "@/components/pos/DishCard";
 import { OrderPanel } from "@/components/pos/OrderPanel";
+import { countCompanyOrders } from "@/api/order";
 import { ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { useOrderForm } from "@/hooks/useOrderForm";
+import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached, isDemoUser } from "@/utils/demoSession";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import { getDisplayName } from "@/utils/menu";
 
@@ -23,6 +26,7 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { categories, items, options, settings, locale, translate, setNotice } = useApp();
+  const { user } = useAuth();
   const form = useOrderForm(orderId);
   const [categoryId, setCategoryId] = useState("all");
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
@@ -74,6 +78,28 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
     setNotice({ tone: "error", message: error });
   }
 
+  async function openNewOrder() {
+    if (isDemoUser(user)) {
+      try {
+        const orderCount = await countCompanyOrders();
+        if (isDemoCreateLimitReached(user, orderCount)) {
+          setNotice({
+            tone: "error",
+            message: translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+          });
+          return;
+        }
+      } catch (err) {
+        setNotice({
+          tone: "error",
+          message: err instanceof Error ? err.message : translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+        });
+        return;
+      }
+    }
+    router.push(ROUTES.preOrderNew);
+  }
+
   function requestSave() {
     const error = form.validate();
     if (error === "DUPLICATE_RECEIPT") {
@@ -119,12 +145,11 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
           <div className="page-heading">
             <div>
               <PageTitle>{translate("pos.title")}</PageTitle>
-              <p className="muted">{translate("pos.breadcrumb")}</p>
             </div>
             <div className="heading-actions">
-              <Link href={ROUTES.preOrderNew}>
-                <ButtonPrimary type="button">+ {translate("pos.newOrder")}</ButtonPrimary>
-              </Link>
+              <ButtonPrimary type="button" onClick={() => void openNewOrder()}>
+                + {translate("pos.newOrder")}
+              </ButtonPrimary>
               <Link href={ROUTES.preOrder}>
                 <ButtonSecondary type="button">{translate("pos.listing")}</ButtonSecondary>
               </Link>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { addOrder, getOrder, peekNextReceiptId, updateOrder } from "@/api/order";
+import { addOrder, countCompanyOrders, getOrder, peekNextReceiptId, updateOrder } from "@/api/order";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import type { MenuItem, OrderDraft, OrderItem, PaymentStatus } from "@/types";
 import {
   localDateFromDateTimeInput,
@@ -14,6 +15,7 @@ import { createId } from "@/utils/id";
 import { getDisplayName } from "@/utils/menu";
 import { changeDue, lineTotal, parseMoney, sumItems, userPayIssue } from "@/utils/money";
 import { stripWeightSuffix } from "@/utils/weight";
+import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached } from "@/utils/demoSession";
 
 const emptyDraft = (): OrderDraft => ({
   receipt_id: "",
@@ -27,6 +29,7 @@ const emptyDraft = (): OrderDraft => ({
 
 export function useOrderForm(orderId?: string) {
   const { settings, setNotice, translate } = useApp();
+  const { user } = useAuth();
   const [draft, setDraft] = useState<OrderDraft>(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -145,6 +148,13 @@ export function useOrderForm(orderId?: string) {
         await updateOrder(draft.id, payload);
         setNotice({ tone: "success", message: translate("toast.updated") });
       } else {
+        if (isDemoCreateLimitReached(user, await countCompanyOrders())) {
+          setNotice({
+            tone: "error",
+            message: translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+          });
+          return false;
+        }
         await addOrder(payload);
         setNotice({ tone: "success", message: translate("toast.saved") });
       }
@@ -153,6 +163,13 @@ export function useOrderForm(orderId?: string) {
       const message = error instanceof Error ? error.message : "Save failed";
       if (/already used|duplicate/i.test(message)) {
         return "DUPLICATE_RECEIPT";
+      }
+      if (/up to 10 orders/i.test(message)) {
+        setNotice({
+          tone: "error",
+          message: translate("listing.demoOrderLimit", { count: DEMO_MENU_CREATE_LIMIT }),
+        });
+        return false;
       }
       setNotice({ tone: "error", message });
       return false;

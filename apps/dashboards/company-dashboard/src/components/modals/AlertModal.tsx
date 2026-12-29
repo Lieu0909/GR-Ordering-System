@@ -1,8 +1,22 @@
+
 "use client";
 
-import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+
+import {
+  CheckCircle2,
+  CircleAlert,
+  Info,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+
 import { useApp } from "@/context/AppContext";
-import { toneStroke } from "@/styles/colorPalette";
 
 export type AlertTone = "success" | "error" | "warning" | "info";
 export type AlertButtonTone = AlertTone | "danger" | "secondary";
@@ -21,79 +35,75 @@ type AlertButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   tone?: AlertButtonTone;
 };
 
-function gradientId(rawId: string) {
-  return `alert-tone-${rawId.replace(/:/g, "")}`;
-}
+const ALERT_ICONS = {
+  success: CheckCircle2,
+  error: CircleAlert,
+  warning: TriangleAlert,
+  info: Info,
+} satisfies Record<AlertTone, typeof Info>;
 
 function AlertIcon({ tone }: { tone: AlertTone }) {
-  const rawId = useId();
-  const id = gradientId(rawId);
-  const colors = toneStroke(tone);
+  const Icon = ALERT_ICONS[tone];
 
   return (
-    <svg className="alert-modal-icon" viewBox="0 0 88 88" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={colors.from} />
-          <stop offset="100%" stopColor={colors.to} />
-        </linearGradient>
-      </defs>
-      <circle cx="44" cy="44" r="38" fill="none" stroke={`url(#${id})`} strokeWidth="3.2" />
-      {tone === "success" ? (
-        <path
-          d="M27.5 45.5 38.5 56.5 61 32.5"
-          fill="none"
-          stroke={`url(#${id})`}
-          strokeWidth="3.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : null}
-      {tone === "error" ? (
-        <>
-          <path d="M32 32 56 56" fill="none" stroke={`url(#${id})`} strokeWidth="3.6" strokeLinecap="round" />
-          <path d="M56 32 32 56" fill="none" stroke={`url(#${id})`} strokeWidth="3.6" strokeLinecap="round" />
-        </>
-      ) : null}
-      {tone === "warning" ? (
-        <>
-          <path d="M44 24.5v27" fill="none" stroke={`url(#${id})`} strokeWidth="3.8" strokeLinecap="round" />
-          <circle cx="44" cy="62" r="2.8" fill={`url(#${id})`} />
-        </>
-      ) : null}
-      {tone === "info" ? (
-        <>
-          <circle cx="44" cy="30.5" r="2.4" fill={`url(#${id})`} />
-          <path d="M44 39v23" fill="none" stroke={`url(#${id})`} strokeWidth="3.6" strokeLinecap="round" />
-        </>
-      ) : null}
-    </svg>
+    <div className="alert-modal-icon-wrap" data-tone={tone}>
+      <Icon
+        className="alert-modal-icon"
+        size={32}
+        strokeWidth={1.8}
+        aria-hidden="true"
+      />
+    </div>
   );
 }
 
-export function AlertButton({ children, tone = "warning", className = "", type = "button", ...props }: AlertButtonProps) {
+export function AlertButton({
+  children,
+  tone = "warning",
+  className = "",
+  type = "button",
+  ...props
+}: AlertButtonProps) {
   return (
-    <button type={type} className={`alert-modal-btn alert-modal-btn-${tone} ${className}`.trim()} {...props}>
+    <button
+      type={type}
+      className={`alert-modal-btn alert-modal-btn-${tone} ${className}`.trim()}
+      {...props}
+    >
       {children}
     </button>
   );
 }
 
-export function AlertModal({ open, tone, title, body, footer, onClose }: AlertModalProps) {
+export function AlertModal({
+  open,
+  tone,
+  title,
+  body,
+  footer,
+  onClose,
+}: AlertModalProps) {
   const { translate } = useApp();
+
   const titleId = useId();
   const bodyId = useId();
 
   useEffect(() => {
     if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
     }
-    window.addEventListener("keydown", onKey);
+
     const previousOverflow = document.body.style.overflow;
+
+    window.addEventListener("keydown", onKeyDown);
     document.body.style.overflow = "hidden";
+
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [open, onClose]);
@@ -101,33 +111,52 @@ export function AlertModal({ open, tone, title, body, footer, onClose }: AlertMo
   if (!open) return null;
 
   return (
-    <div className="alert-modal-backdrop" role="presentation" onClick={onClose}>
+    <div
+      className="alert-modal-backdrop"
+      role="presentation"
+      onClick={onClose}
+    >
       <div
         className="alert-modal-card"
+        data-tone={tone}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={body ? bodyId : undefined}
         onClick={(event) => event.stopPropagation()}
       >
+        {/* Close button */}
         <button
           type="button"
           className="alert-modal-close"
           aria-label={translate("modal.close")}
           onClick={onClose}
         >
-          ×
+          <X size={18} strokeWidth={2} />
         </button>
+
+        {/* Alert icon */}
         <AlertIcon tone={tone} />
-        <h2 id={titleId} className="alert-modal-title">
-          {title}
-        </h2>
-        {body ? (
-          <p id={bodyId} className="alert-modal-body">
-            {body}
-          </p>
-        ) : null}
-        {footer ? <div className="alert-modal-actions">{footer}</div> : null}
+
+        {/* Centered content */}
+        <div className="alert-modal-content">
+          <h2 id={titleId} className="alert-modal-title">
+            {title}
+          </h2>
+
+          {body && (
+            <p id={bodyId} className="alert-modal-body">
+              {body}
+            </p>
+          )}
+        </div>
+
+        {/* Footer actions */}
+        {footer && (
+          <div className="alert-modal-actions">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -2,8 +2,17 @@ export const DEMO_WELCOME_DELAY_MS = 3000;
 export const DEMO_WELCOME_DISMISSED_KEY = "gdigital.demo.welcomeDismissed";
 export const DEMO_LOGIN_AT_KEY = "gdigital.demo.loginAt";
 
+export const DEMO_MENU_CREATE_LIMIT = 10;
+
 export function isDemoUser(user: { is_demo?: boolean } | null | undefined) {
   return Boolean(user?.is_demo);
+}
+
+export function isDemoCreateLimitReached(
+  user: { is_demo?: boolean } | null | undefined,
+  count: number,
+) {
+  return isDemoUser(user) && count >= DEMO_MENU_CREATE_LIMIT;
 }
 
 export function markDemoLogin(now = Date.now()) {

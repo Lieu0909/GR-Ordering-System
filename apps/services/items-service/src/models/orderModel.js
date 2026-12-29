@@ -104,6 +104,11 @@ export async function replaceOrderItems(db, orderId, companyId, items) {
   return inserted;
 }
 
+export async function countCompanyOrders(db, companyId) {
+  const result = await db.query(await readQuery("count_company_orders.sql"), [companyId]);
+  return result.rows[0]?.count ?? 0;
+}
+
 export async function countOrders(db, whereSql, values) {
   const result = await db.query(
     applyQueryTokens(await readQuery("count_orders.sql"), { where: whereSql }),
