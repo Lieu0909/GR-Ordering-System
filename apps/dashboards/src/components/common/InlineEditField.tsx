@@ -33,9 +33,16 @@ export function InlineEditField({ value, displayValue, ariaLabel, inputMode = "t
       return;
     }
     const next = draft.trim();
-    setEditing(false);
-    if (!shouldCommitInlineEdit(next, value)) return;
-    await onSave(next);
+    if (!shouldCommitInlineEdit(next, value)) {
+      setEditing(false);
+      return;
+    }
+    try {
+      await onSave(next);
+      setEditing(false);
+    } catch {
+      setEditing(true);
+    }
   }
 
   if (!editing) {

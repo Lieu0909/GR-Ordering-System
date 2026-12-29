@@ -9,8 +9,8 @@
     "build": "mkdir -p dist && node --check main.js && cp main.js dist/main.js",
     "lint": "eslint .",
     "test": "node --test ./tests/*.js",
-    "migrate": "node src/shared/db/migrate.js",
-    "seed": "node src/shared/db/seed.js",
+    "migrate": "node utils-services/src/db/migrate.js",
+    "reset-db": "node utils-services/src/db/reset.js",
     "clean": "rm -rf coverage dist"
   },
   "dependencies": {

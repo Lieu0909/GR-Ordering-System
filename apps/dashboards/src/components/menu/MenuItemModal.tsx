@@ -107,6 +107,8 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         name_zh: nameZh,
         price: price.toFixed(2),
       });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setSaving(false);
     }

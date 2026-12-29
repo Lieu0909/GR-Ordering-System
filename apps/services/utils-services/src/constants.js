@@ -1,4 +1,6 @@
 export const SHOP_NAME = "老香港油鸡";
+export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
+export const JSON_BODY_LIMIT = "8mb";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;

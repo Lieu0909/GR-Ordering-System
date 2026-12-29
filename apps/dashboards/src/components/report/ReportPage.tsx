@@ -1,39 +1,53 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { buildReportRows, filterOrdersForReport, summarize } from "@/api/report";
+import { exportReport, getReport, type ReportMetric, type ReportTotals } from "@/api/report";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { DateTimePicker } from "@/components/common/DateTimePicker";
+import { LoadError } from "@/components/common/LoadError";
+import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { Tabs } from "@/components/common/Tabs";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoryFilterSelect } from "@/components/report/CategoryFilterSelect";
 import { OrderLinesCell } from "@/components/report/OrderLinesCell";
+import { ReportSummaryModal, type SummaryCategory } from "@/components/report/ReportSummaryModal";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
-import type { OrderStatus, ReportSortBy, SortDir } from "@/types";
+import type { OrderStatus, ReportRow, ReportSortBy, SortDir } from "@/types";
+import { detectQuickRange, shopRangeForPreset, type QuickRange } from "@/utils/date";
 import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
 import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 import { countOrderLines, formatOrderExport } from "@/utils/orderLines";
-import { paginate } from "@/utils/pagination";
-import { aggregateCategoryQuantities, aggregateMenuItemQuantities } from "@/utils/reportMetrics";
+
+const REPORT_TABS: Array<OrderStatus | "ALL"> = ["ALL", ...LISTING_TABS];
 
 export function ReportPage() {
   const searchParams = useSearchParams();
-  const { categories, items, options, orders, locale, translate } = useApp();
+  const { categories, items, options, locale, translate, setNotice } = useApp();
+  const defaultRange = shopRangeForPreset("this_month");
   const [categoryId, setCategoryId] = useState("");
-  const [fromDateTime, setFromDateTime] = useState("");
-  const [toDateTime, setToDateTime] = useState("");
+  const [fromDateTime, setFromDateTime] = useState(defaultRange.from);
+  const [toDateTime, setToDateTime] = useState(defaultRange.to);
+  const [quickRange, setQuickRange] = useState<QuickRange>("this_month");
   const [status, setStatus] = useState<OrderStatus | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<ReportSortBy>("pickup");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [rows, setRows] = useState<ReportRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totals, setTotals] = useState<ReportTotals>({ orders: 0, sum: 0, paid: 0, unpaid: 0 });
+  const [itemMetrics, setItemMetrics] = useState<ReportMetric[]>([]);
+  const [categoryMetrics, setCategoryMetrics] = useState<ReportMetric[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const query = searchParams.get("q") ?? "";
 
   const sortedCategories = useMemo(
@@ -47,59 +61,105 @@ export function ReportPage() {
       from_datetime: fromDateTime || undefined,
       to_datetime: toDateTime || undefined,
       status,
+      search: query || undefined,
       sort_by: sortBy,
       sort_dir: sortDir,
       page,
       page_size: pageSize,
     }),
-    [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, page, pageSize],
+    [categoryId, fromDateTime, toDateTime, status, query, sortBy, sortDir, page, pageSize],
   );
 
-  const filteredOrders = useMemo(() => filterOrdersForReport(filters, orders), [filters, orders]);
-
-  const rows = useMemo(() => {
-    const built = buildReportRows(filters, orders).map((row) => {
-      const order = orders.find((entry) => entry.id === row.id);
-      const lines = (order?.items ?? []).map((line) => {
-        const menuItem = items.find((item) => item.id === line.menu_item_id);
-        return {
-          name: menuItem ? getDisplayName(menuItem, locale) : line.item_name,
-          quantity: line.quantity,
-          options: line.selected_options.map((optionName) => {
-            const option = options.find((entry) => entry.name === optionName);
-            return option ? getDisplayName(option, locale) : optionName;
-          }),
-          remarks: line.remarks,
-        };
-      });
-      return { ...row, items: lines.length ? lines : row.items, order: formatOrderExport(lines.length ? lines : row.items) };
-    });
-    if (!query) return built;
-    return built.filter((row) => `${row.receipt_id} ${row.order}`.toLowerCase().includes(query.toLowerCase()));
-  }, [filters, query, orders, items, options, locale]);
-
-  const metricOrders = useMemo(() => {
-    if (!query) return filteredOrders;
-    const visibleIds = new Set(rows.map((row) => row.id));
-    return filteredOrders.filter((order) => visibleIds.has(order.id));
-  }, [filteredOrders, query, rows]);
-
-  const paged = paginate(rows, page, pageSize);
-  const totals = summarize(rows);
-  const categoryMetrics = useMemo(
-    () => aggregateCategoryQuantities(metricOrders, items, categories, locale),
-    [metricOrders, items, categories, locale],
+  const localizeRows = useCallback(
+    (source: ReportRow[]) =>
+      source.map((row) => {
+        const lines = (row.items ?? []).map((line) => {
+          const menuItem = items.find((item) => item.id === (line as { menu_item_id?: string }).menu_item_id);
+          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string };
+          return {
+            name: menuItem
+              ? getDisplayName(menuItem, locale)
+              : locale === "zh"
+                ? named.item_name_zh || named.name || named.item_name_en || named.item_name || ""
+                : named.item_name_en || named.name || named.item_name_zh || named.item_name || "",
+            quantity: named.quantity,
+            options: (named.options ?? named.selected_options ?? []).map((optionName) => {
+              const option = options.find(
+                (entry) => entry.name === optionName || entry.name_en === optionName || entry.name_zh === optionName,
+              );
+              return option ? getDisplayName(option, locale) : optionName;
+            }),
+            remarks: named.remarks ?? "",
+          };
+        });
+        return { ...row, items: lines, order: formatOrderExport(lines) };
+      }),
+    [items, locale, options],
   );
-  const itemMetrics = useMemo(
-    () => aggregateMenuItemQuantities(metricOrders, items, locale),
-    [metricOrders, items, locale],
-  );
-  const expandableIds = rows.filter((row) => countOrderLines(row.items) > 4).map((row) => row.id);
-  const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.includes(id));
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      const result = await getReport(filters);
+      setRows(localizeRows(result.rows));
+      setTotal(result.total);
+      setTotals(result.totals);
+      setItemMetrics(result.metrics.items);
+      setCategoryMetrics(result.metrics.categories);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load report");
+    }
+  }, [filters, localizeRows]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   useEffect(() => {
     setPage(1);
   }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, pageSize, query]);
+
+  const summaryGroups: SummaryCategory[] = useMemo(() => {
+    const grouped = categoryMetrics.map((category) => ({
+      id: category.id,
+      name_en: category.name_en,
+      name_zh: category.name_zh,
+      quantity: category.quantity,
+      items: itemMetrics
+        .filter((item) => item.category_id === category.id)
+        .map((item) => ({
+          id: item.id,
+          name_en: item.name_en,
+          name_zh: item.name_zh,
+          quantity: item.quantity,
+        })),
+    }));
+    const uncategorized = itemMetrics.filter((item) => !item.category_id);
+    if (uncategorized.length) {
+      grouped.push({
+        id: "uncategorized",
+        name_en: "Other",
+        name_zh: "其他",
+        quantity: uncategorized.reduce((sum, item) => sum + item.quantity, 0),
+        items: uncategorized.map((item) => ({
+          id: item.id,
+          name_en: item.name_en,
+          name_zh: item.name_zh,
+          quantity: item.quantity,
+        })),
+      });
+    }
+    return grouped;
+  }, [categoryMetrics, itemMetrics]);
+
+  const expandableIds = rows.filter((row) => countOrderLines(row.items) > 4).map((row) => row.id);
+  const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.includes(id));
+
+  function applyRange(nextFrom: string, nextTo: string, preset?: QuickRange) {
+    setFromDateTime(nextFrom);
+    setToDateTime(nextTo);
+    setQuickRange(preset ?? detectQuickRange(nextFrom, nextTo));
+  }
 
   function toggleSort(next: ReportSortBy) {
     if (sortBy === next) setSortDir((current) => (current === "asc" ? "desc" : "asc"));
@@ -109,12 +169,15 @@ export function ReportPage() {
     }
   }
 
-  function toggleRow(id: string) {
-    setExpandedIds((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
-  }
-
-  function toggleAll() {
-    setExpandedIds(allExpanded ? [] : expandableIds);
+  async function exportRows(kind: "excel" | "pdf") {
+    try {
+      const result = await exportReport({ ...filters, page: 1, page_size: 50 });
+      const exported = localizeRows(result.rows);
+      if (kind === "excel") downloadExcel(exported);
+      else downloadPdf(exported);
+    } catch (err) {
+      setNotice({ tone: "error", message: err instanceof Error ? err.message : "Export failed" });
+    }
   }
 
   const categoryFilter = (
@@ -125,76 +188,83 @@ export function ReportPage() {
     <PageBody>
       <section className="panel">
         <div className="page-heading">
-          <h1>{translate("report.title")}</h1>
+          <PageTitle>{translate("report.title")}</PageTitle>
           <div className="heading-actions">
-            <ButtonSecondary type="button" onClick={() => downloadExcel(rows)}>
+            <ButtonSecondary type="button" onClick={() => void exportRows("excel")}>
               {translate("report.exportExcel")}
             </ButtonSecondary>
-            <ButtonPrimary type="button" onClick={() => downloadPdf(rows)}>
+            <ButtonPrimary type="button" onClick={() => void exportRows("pdf")}>
               {translate("report.exportPdf")}
             </ButtonPrimary>
           </div>
         </div>
-        <div className="tab-row">
-          <button className={status === "ALL" ? "is-active" : ""} type="button" onClick={() => setStatus("ALL")}>
-            {translate("report.allStatuses")}
-          </button>
-          {LISTING_TABS.map((entry) => (
-            <button key={entry} className={status === entry ? "is-active" : ""} type="button" onClick={() => setStatus(entry)}>
-              {translate(`status.${entry}`)}
-            </button>
-          ))}
-        </div>
-        <div className="filter-row">
+        <Tabs
+          tabs={REPORT_TABS.map((entry) => ({
+            id: entry,
+            label: entry === "ALL" ? translate("report.allStatuses") : translate(`status.${entry}`),
+          }))}
+          value={status}
+          onChange={setStatus}
+        />
+        <div className="filter-row report-filter-row">
+          <label>
+            {translate("report.quickRange")}
+            <select
+              value={quickRange}
+              onChange={(event) => {
+                const next = event.target.value as QuickRange;
+                if (next === "custom") {
+                  setQuickRange("custom");
+                  return;
+                }
+                const range = shopRangeForPreset(next);
+                applyRange(range.from, range.to, next);
+              }}
+            >
+              <option value="today">{translate("report.today")}</option>
+              <option value="tomorrow">{translate("report.tomorrow")}</option>
+              <option value="this_week">{translate("report.thisWeek")}</option>
+              <option value="this_month">{translate("report.thisMonth")}</option>
+              <option value="custom">{translate("report.custom")}</option>
+            </select>
+          </label>
           <DateTimePicker
             label={translate("report.fromDateTime")}
             value={fromDateTime}
-            onChange={setFromDateTime}
+            onChange={(value) => applyRange(value, toDateTime)}
           />
           <DateTimePicker
             label={translate("report.toDateTime")}
             value={toDateTime}
-            onChange={setToDateTime}
+            onChange={(value) => applyRange(fromDateTime, value)}
           />
         </div>
         <div className="report-metrics">
-          <div className="report-metric-cards">
-            <article className="report-metric-card">
-              <small>{translate("report.totalOrders")}</small>
-              <strong>{totals.orders}</strong>
-            </article>
-            <article className="report-metric-card">
-              <small>{translate("report.totalSum")}</small>
-              <strong>{formatMoney(totals.sum)}</strong>
-            </article>
-            <article className="report-metric-card">
-              <small>{translate("report.paidCount")}</small>
-              <strong>{totals.paid}</strong>
-            </article>
-            <article className="report-metric-card">
-              <small>{translate("report.unpaidCount")}</small>
-              <strong>{totals.unpaid}</strong>
-            </article>
+          <div className="report-metric-toolbar">
+            <div className="report-metric-cards">
+              <article className="report-metric-card">
+                <small>{translate("report.totalOrders")}</small>
+                <strong>{totals.orders}</strong>
+              </article>
+              <article className="report-metric-card">
+                <small>{translate("report.totalSum")}</small>
+                <strong>{formatMoney(totals.sum)}</strong>
+              </article>
+              <article className="report-metric-card">
+                <small>{translate("report.paidCount")}</small>
+                <strong>{totals.paid}</strong>
+              </article>
+              <article className="report-metric-card">
+                <small>{translate("report.unpaidCount")}</small>
+                <strong>{totals.unpaid}</strong>
+              </article>
+            </div>
+            <ButtonSecondary type="button" onClick={() => setSummaryOpen(true)}>
+              {translate("report.summary")}
+            </ButtonSecondary>
           </div>
-          {categoryMetrics.length > 0 ? (
-            <div className="report-metric-chips" aria-label={translate("report.categoryMetrics")}>
-              {categoryMetrics.map((metric) => (
-                <span key={metric.id} className="report-metric-chip">
-                  {metric.name} × {metric.quantity}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          {itemMetrics.length > 0 ? (
-            <div className="report-metric-chips" aria-label={translate("report.itemMetrics")}>
-              {itemMetrics.map((metric) => (
-                <span key={metric.id} className="report-metric-chip">
-                  {metric.name} × {metric.quantity}
-                </span>
-              ))}
-            </div>
-          ) : null}
         </div>
+        {error ? <LoadError message={error} onRetry={() => void load()} /> : null}
         <div className="mobile-only report-mobile-filter">
           <label className="order-col-filter">
             {translate("report.category")}
@@ -203,7 +273,7 @@ export function ReportPage() {
         </div>
         {expandableIds.length > 0 ? (
           <div className="report-toolbar">
-            <ButtonSecondary type="button" onClick={toggleAll}>
+            <ButtonSecondary type="button" onClick={() => setExpandedIds(allExpanded ? [] : expandableIds)}>
               {allExpanded ? translate("report.collapseAll") : translate("report.expandAll")}
             </ButtonSecondary>
           </div>
@@ -239,7 +309,7 @@ export function ReportPage() {
               </tr>
             </thead>
             <tbody>
-              {paged.rows.map((row) => (
+              {rows.map((row) => (
                 <tr key={row.id}>
                   <td>{row.receipt_id}</td>
                   <td>{row.pickup_date}</td>
@@ -248,7 +318,11 @@ export function ReportPage() {
                     <OrderLinesCell
                       lines={row.items}
                       expanded={expandedIds.includes(row.id)}
-                      onToggle={() => toggleRow(row.id)}
+                      onToggle={() =>
+                        setExpandedIds((current) =>
+                          current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id],
+                        )
+                      }
                     />
                   </td>
                   <td>{formatMoney(row.sum_total)}</td>
@@ -264,7 +338,7 @@ export function ReportPage() {
           </table>
         </div>
         <div className="stack-cards mobile-only">
-          {paged.rows.map((row) => (
+          {rows.map((row) => (
             <article key={row.id} className="stack-card">
               <strong>{row.receipt_id}</strong>
               <p>
@@ -273,7 +347,11 @@ export function ReportPage() {
               <OrderLinesCell
                 lines={row.items}
                 expanded={expandedIds.includes(row.id)}
-                onToggle={() => toggleRow(row.id)}
+                onToggle={() =>
+                  setExpandedIds((current) =>
+                    current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id],
+                  )
+                }
               />
               <p>{formatMoney(row.sum_total)}</p>
               <StatusBadge value={row.payment_status} />
@@ -281,15 +359,16 @@ export function ReportPage() {
             </article>
           ))}
         </div>
-        {paged.rows.length === 0 ? <p className="muted">{translate("report.empty")}</p> : null}
+        {!error && rows.length === 0 ? <p className="muted">{translate("report.empty")}</p> : null}
         <PaginationBar
-          page={paged.page}
-          pageSize={paged.page_size}
-          total={paged.total}
+          page={page}
+          pageSize={pageSize}
+          total={total}
           onPageChange={setPage}
           onPageSizeChange={setPageSize}
         />
       </section>
+      <ReportSummaryModal open={summaryOpen} groups={summaryGroups} onClose={() => setSummaryOpen(false)} />
     </PageBody>
   );
 }

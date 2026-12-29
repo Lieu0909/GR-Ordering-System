@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/common/PageTitle";
 import { PageBody } from "@/components/layout/PageBody";
 import { useApp } from "@/context/AppContext";
 
@@ -7,14 +8,18 @@ export function PreOrderSettingsPage() {
   const { settings, saveSettings, translate, setNotice } = useApp();
 
   async function update(patch: { receipt_id_mode?: "AUTO" | "MANUAL"; self_payment_confirm?: boolean }) {
-    await saveSettings(patch);
-    setNotice({ tone: "success", message: translate("settings.saved") });
+    try {
+      await saveSettings(patch);
+      setNotice({ tone: "success", message: translate("settings.saved") });
+    } catch (error) {
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Unable to save settings" });
+    }
   }
 
   return (
     <PageBody>
       <section className="panel settings-panel">
-        <h1>{translate("settings.preOrderTitle")}</h1>
+        <PageTitle>{translate("settings.preOrderTitle")}</PageTitle>
         <fieldset>
           <legend>{translate("settings.receiptMode")}</legend>
           <label>

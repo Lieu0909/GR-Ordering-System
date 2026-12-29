@@ -14,6 +14,7 @@ import {
 } from "@/api/menu";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { InlineEditField } from "@/components/common/InlineEditField";
+import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
@@ -82,6 +83,15 @@ export function MenuSetupPage() {
     setNotice({ tone: "success", message });
   }
 
+  async function withMenuError(work: () => Promise<void>) {
+    try {
+      await work();
+    } catch (error) {
+      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Request failed" });
+      throw error;
+    }
+  }
+
   async function saveItem(draft: MenuItemDraft) {
     const payload = {
       name: draft.name_en || draft.name_zh,
@@ -91,33 +101,37 @@ export function MenuSetupPage() {
       description: draft.name_en || draft.name_zh,
       description_zh: draft.name_zh || draft.name_en,
       price: Number.parseFloat(draft.price) || 0,
-      image: draft.image || "soy-chicken",
+      image: draft.image || "",
       image_url: draft.image_url,
       option_ids: draft.option_ids,
       is_active: true,
     };
-    await createMenu(payload);
-    setItemModalOpen(false);
-    await afterSave();
+    await withMenuError(async () => {
+      await createMenu(payload);
+      setItemModalOpen(false);
+      await afterSave();
+    });
   }
 
   async function patchItem(item: MenuItem, patch: Partial<MenuItem>) {
     const nameEn = patch.name_en ?? englishName(item);
     const nameZh = patch.name_zh ?? chineseName(item);
-    await updateMenu(item.id, {
-      name: nameEn || nameZh,
-      name_en: nameEn,
-      name_zh: nameZh,
-      category_id: patch.category_id ?? item.category_id,
-      description: nameEn || item.description,
-      description_zh: nameZh || item.description_zh,
-      price: patch.price ?? item.price,
-      image: patch.image ?? item.image,
-      image_url: patch.image_url ?? item.image_url,
-      option_ids: patch.option_ids ?? item.option_ids,
-      is_active: item.is_active,
+    await withMenuError(async () => {
+      await updateMenu(item.id, {
+        name: nameEn || nameZh,
+        name_en: nameEn,
+        name_zh: nameZh,
+        category_id: patch.category_id ?? item.category_id,
+        description: nameEn || item.description,
+        description_zh: nameZh || item.description_zh,
+        price: patch.price ?? item.price,
+        image: patch.image ?? item.image,
+        image_url: patch.image_url ?? item.image_url,
+        option_ids: patch.option_ids ?? item.option_ids,
+        is_active: item.is_active,
+      });
+      await afterSave();
     });
-    await afterSave();
   }
 
   async function saveEnglishName(item: MenuItem, next: string) {
@@ -158,11 +172,18 @@ export function MenuSetupPage() {
       ? translate("menu.deleteCategoryWithItems", { count: itemCountByCategory[pending.category.id] ?? 0 })
       : translate("modal.deleteBody");
 
+  const emptyMessage =
+    categories.length === 0
+      ? translate("menu.emptyStart")
+      : items.length === 0
+        ? translate("menu.emptyItemsStart")
+        : translate("menu.emptyItems");
+
   return (
     <PageBody>
       <section className="panel menu-listing-panel">
         <div className="page-heading menu-listing-heading">
-          <h1>{translate("menu.foodListing")}</h1>
+          <PageTitle>{translate("menu.foodListing")}</PageTitle>
           <div className="heading-actions">
             <ButtonSecondary type="button" onClick={() => setCategoriesOpen(true)}>
               {translate("menu.categoriesButton")}
@@ -308,7 +329,7 @@ export function MenuSetupPage() {
               ))}
             </tbody>
           </table>
-          {visibleItems.length === 0 ? <p className="muted">{translate("menu.emptyItems")}</p> : null}
+          {visibleItems.length === 0 ? <p className="muted">{emptyMessage}</p> : null}
         </div>
         <PaginationBar
           page={paged.page}
@@ -335,22 +356,26 @@ export function MenuSetupPage() {
         categories={categories}
         onClose={() => setCategoriesOpen(false)}
         onSave={async (id, draft) => {
-          await updateCategory(id, {
-            name: draft.name_en || draft.name_zh,
-            name_en: draft.name_en,
-            name_zh: draft.name_zh,
+          await withMenuError(async () => {
+            await updateCategory(id, {
+              name: draft.name_en || draft.name_zh,
+              name_en: draft.name_en,
+              name_zh: draft.name_zh,
+            });
+            await refreshMenu();
           });
-          await refreshMenu();
         }}
         onCreate={async (draft) => {
-          await createCategory({
-            name: draft.name_en || draft.name_zh,
-            name_en: draft.name_en,
-            name_zh: draft.name_zh,
-            sort_order: categories.length + 1,
-            is_active: true,
+          await withMenuError(async () => {
+            await createCategory({
+              name: draft.name_en || draft.name_zh,
+              name_en: draft.name_en,
+              name_zh: draft.name_zh,
+              sort_order: categories.length + 1,
+              is_active: true,
+            });
+            await refreshMenu();
           });
-          await refreshMenu();
         }}
         onDelete={(category) => setPending({ type: "category", category })}
       />
@@ -359,21 +384,25 @@ export function MenuSetupPage() {
         options={options}
         onClose={() => setOptionsOpen(false)}
         onSave={async (id, draft) => {
-          await updateOption(id, {
-            name: draft.name_en || draft.name_zh,
-            name_en: draft.name_en,
-            name_zh: draft.name_zh,
+          await withMenuError(async () => {
+            await updateOption(id, {
+              name: draft.name_en || draft.name_zh,
+              name_en: draft.name_en,
+              name_zh: draft.name_zh,
+            });
+            await refreshMenu();
           });
-          await refreshMenu();
         }}
         onCreate={async (draft) => {
-          await createOption({
-            name: draft.name_en || draft.name_zh,
-            name_en: draft.name_en,
-            name_zh: draft.name_zh,
-            is_active: true,
+          await withMenuError(async () => {
+            await createOption({
+              name: draft.name_en || draft.name_zh,
+              name_en: draft.name_en,
+              name_zh: draft.name_zh,
+              is_active: true,
+            });
+            await refreshMenu();
           });
-          await refreshMenu();
         }}
         onDelete={(option) => setPending({ type: "option", option })}
       />
@@ -385,11 +414,15 @@ export function MenuSetupPage() {
         confirmVariant="danger"
         onConfirm={async () => {
           if (!pending) return;
-          if (pending.type === "category") await deleteCategory(pending.category.id);
-          if (pending.type === "item") await deleteMenu(pending.id);
-          if (pending.type === "option") await deleteOption(pending.option.id);
-          setPending(null);
-          await afterSave(translate("toast.deleted"));
+          try {
+            if (pending.type === "category") await deleteCategory(pending.category.id);
+            if (pending.type === "item") await deleteMenu(pending.id);
+            if (pending.type === "option") await deleteOption(pending.option.id);
+            setPending(null);
+            await afterSave(translate("toast.menuDeleted"));
+          } catch (error) {
+            setNotice({ tone: "error", message: error instanceof Error ? error.message : "Delete failed" });
+          }
         }}
         onClose={() => setPending(null)}
       />

@@ -47,14 +47,14 @@ export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
         <button
           className="chip-btn"
           type="button"
-          onClick={() => saveSettings({ theme: theme === "light" ? "dark" : "light" })}
+          onClick={() => void saveSettings({ theme: theme === "light" ? "dark" : "light" }).catch(() => undefined)}
         >
           {theme === "light" ? translate("header.themeDark") : translate("header.themeLight")}
         </button>
         <button
           className="chip-btn"
           type="button"
-          onClick={() => saveSettings({ language: locale === "zh" ? "en" : "zh" })}
+          onClick={() => void saveSettings({ language: locale === "zh" ? "en" : "zh" }).catch(() => undefined)}
         >
           {locale === "zh" ? "EN" : "中文"}
         </button>

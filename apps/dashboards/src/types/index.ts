@@ -41,7 +41,10 @@ export type MenuOption = {
 export type OrderItem = {
   id: string;
   menu_item_id: string;
+  category_id?: string;
   item_name: string;
+  item_name_en?: string;
+  item_name_zh?: string;
   quantity: number;
   unit_price: number;
   line_total: number;
@@ -96,6 +99,7 @@ export type ReportFilters = {
   from_datetime?: string;
   to_datetime?: string;
   status?: OrderStatus | "ALL";
+  search?: string;
   sort_by: ReportSortBy;
   sort_dir: SortDir;
   page: number;

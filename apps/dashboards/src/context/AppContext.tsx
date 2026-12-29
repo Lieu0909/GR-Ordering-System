@@ -11,7 +11,6 @@ import {
 } from "react";
 import { listMenu } from "@/api/menu";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
-import { listAllOrders } from "@/api/order";
 import { getSettings, updateSettings } from "@/api/setting";
 import { DEFAULT_SETTINGS } from "@/constants";
 import type {
@@ -21,7 +20,6 @@ import type {
   MenuItem,
   MenuOption,
   NotificationTone,
-  PreOrder,
   Theme,
 } from "@/types";
 import { t } from "@/utils/i18n";
@@ -31,17 +29,17 @@ type Notice = { tone: NotificationTone; message: string } | null;
 
 type AppContextValue = {
   ready: boolean;
+  loadError: string | null;
   settings: AppSettings;
   locale: Locale;
   theme: Theme;
   categories: MenuCategory[];
   items: MenuItem[];
   options: MenuOption[];
-  orders: PreOrder[];
   notice: Notice;
   translate: (path: string, vars?: Record<string, string | number>) => string;
   refreshMenu: () => Promise<void>;
-  refreshOrders: () => Promise<void>;
+  reload: () => Promise<void>;
   saveSettings: (patch: Partial<AppSettings>) => Promise<void>;
   setNotice: (notice: Notice) => void;
 };
@@ -50,11 +48,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>({ ...DEFAULT_SETTINGS });
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [options, setOptions] = useState<MenuOption[]>([]);
-  const [orders, setOrders] = useState<PreOrder[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
 
   const refreshMenu = useCallback(async () => {
@@ -64,23 +62,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setOptions(menu.options);
   }, []);
 
-  const refreshOrders = useCallback(async () => {
-    setOrders(await listAllOrders());
-  }, []);
+  const reload = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const nextSettings = await getSettings();
+      setSettings(nextSettings);
+      await refreshMenu();
+      setReady(true);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Unable to load shop data");
+      setReady(true);
+    }
+  }, [refreshMenu]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const nextSettings = await getSettings();
-      if (cancelled) return;
-      setSettings(nextSettings);
-      await Promise.all([refreshMenu(), refreshOrders()]);
-      if (!cancelled) setReady(true);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshMenu, refreshOrders]);
+    void reload();
+  }, [reload]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -100,30 +97,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       ready,
+      loadError,
       settings,
       locale: settings.language,
       theme: settings.theme,
       categories: sortedCategories,
       items,
       options,
-      orders,
       notice,
       translate: (path, vars) => t(settings.language, path, vars),
       refreshMenu,
-      refreshOrders,
+      reload,
       saveSettings: saveSettingsPatch,
       setNotice,
     }),
     [
       ready,
+      loadError,
       settings,
       sortedCategories,
       items,
       options,
-      orders,
       notice,
       refreshMenu,
-      refreshOrders,
+      reload,
       saveSettingsPatch,
     ],
   );

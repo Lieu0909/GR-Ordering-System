@@ -62,8 +62,10 @@
   - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()` using the display name. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
   - Menu Items (name, category, price, picture, active status). **Create New Item** uses the shared modal with body padding of at least `p-3`, a subtle scrollbar, and a **Categories** dropdown sorted by `sortByAlphabetOrPinyin()`. Saved `category_id` is used by the report category filter. Create Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
   - Existing items are edited **inline** on the listing: click English name, Chinese name, or price to edit; **Enter** saves; **blur** (clicking elsewhere or tapping away on mobile) also saves; **Escape** cancels. Category is a row dropdown. Optional requests use a compact `OptionalRequestsSelect` on each row and save on change. Click the picture to upload a new image. Delete stays on the row. There is no Edit button. Successful saves show `Saved successfully`. The menu listing paginates with the shared right-aligned Pagination bar.
-  - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. Defaults are pre-seeded in local store.
-- **Bilingual names:** For menu items, categories, and optional requests, **at least one** of Chinese name / English name is required; the other is optional. Show an inline error only when both are empty. Display uses `getDisplayName(entity, language)`: current UI language first, then the other language if that name is blank. Seed data may keep both names; at least one sample item (`例汤`) has only a Chinese name.
+  - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. The shop starts empty; staff add their own choices.
+  - Deleting a menu item succeeds even when past orders used it. Order lines keep the stored item name and price (`ON DELETE SET NULL` on `menu_item_id`).
+  - Deleting a category that still has items is refused with a clear message. Move or delete those dishes first.
+- **Bilingual names:** For menu items, categories, and optional requests, **at least one** of Chinese name / English name is required; the other is optional. Show an inline error only when both are empty. Display uses `getDisplayName(entity, language)`: current UI language first, then the other language if that name is blank.
 
 ### 2.4 Pre-Order Report (`/pre-order/report`)
 - **Report Table Columns:**
@@ -74,9 +76,10 @@
   - Sum (`asc`, `desc`)
 - **Filtering:**
   - Food Category is a dropdown on the **Order** (`订单`) column header (dynamic from the menu, sorted with `sortByAlphabetOrPinyin()`, plus **All**). The Order cell still shows 4 inline lines and expands when there are more than 4 lines.
-  - Date **and time** range (`from` – `to`) using the shared `DateTimePicker`. Compare against UTC `pickup_at` converted to local time.
+  - Date **and time** range (`from` – `to`) using the shared `DateTimePicker`, aligned to the right end. Default is the first moment of the current shop month through the last moment of that month in `Asia/Kuala_Lumpur`. A quick-range dropdown offers Today, Tomorrow, This week, This month, and Custom.
   - Status tabs (`All`, `Pre-Order`, `Taken`, `Cancelled`)
-- **Metrics:** Above the table, show total orders, total sum, and total quantity per category and per menu item for the currently filtered orders (for example `油鸡 × 42`, `例汤 × 2`). Metrics follow the active date/time, category, and status filters.
+- **Metrics:** Above the table, keep compact headline totals (orders, total amount, paid, unpaid). A **Summary** button at the right end opens a modal with quantities grouped by category; each category expands to show its items.
+- **Order lines:** Listing and report Order cells show each item on its own line with a bullet (`•`). Up to 4 lines show inline; more than 4 are expandable.
 - **Export:**
   - Export to **Excel (`.xlsx`)**
   - Export to **PDF (`.pdf`)**
@@ -115,6 +118,8 @@ Button hierarchy:
 Reuses the **`Lieu0909/GRsphere`** monorepo + MVC layout:
 - **Workspace:** `npm workspaces` (`apps/*`) + **Turbo** (`turbo.json`)
 - **Docker Compose:** Exposes only the frontend (`:2000`); Express backend (`:8002`) and PostgreSQL (`:5432`) stay internal behind the Next.js BFF proxy (`/v1/[[...path]]`).
+
+Phase 2 backend items are implemented in `apps/services`. The frontend in `apps/dashboards` talks to that API through `/v1`. Dummy seed data is not loaded.
 
 ```text
 grsphere-ordering/
@@ -167,7 +172,7 @@ grsphere-ordering/
 │       │       ├── registry.js             # Maps reportId -> query module (e.g. GET_ALL_ORDER_REPORT: getAllOrderReport)
 │       │       └── queries/
 │       │           └── getAllOrderReport.js
-├── docker-compose.yml                      # web (:2000), api (internal :8002), postgres (internal :5432)
+├── docker-compose.yml                      # dashboards (:2000), services (internal :8002), postgres (internal :5432)
 ├── turbo.json
 └── package.json
 ```

@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import request from "supertest";
+import { createAuditLogService } from "../utils-services/src/auditLogService.js";
+import { migrate } from "../utils-services/src/db/migrate.js";
+import { createPool } from "../utils-services/src/db/pool.js";
+import { resetBusinessData } from "../utils-services/src/db/reset.js";
+import { registry as reportRegistry } from "../report-service/src/reports/registry.js";
+import { createApp } from "../src/shared/express/app.js";
+
+const databaseUrl =
+  process.env.TEST_DATABASE_URL ||
+  process.env.DATABASE_URL ||
+  "postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering_test";
+
+const pool = createPool(databaseUrl);
+await migrate(pool);
+await resetBusinessData(pool);
+
+const app = createApp({
+  db: pool,
+  auditLogService: createAuditLogService(pool),
+  settings: { corsOrigins: "http://localhost:2000" },
+  reportRegistry,
+});
+
+test.after(async () => {
+  await pool.end();
+});
+
+test("menu starts empty and supports bilingual CRUD", async () => {
+  const empty = await request(app).get("/v1/menu");
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.body.categories, []);
+  assert.deepEqual(empty.body.items, []);
+  assert.deepEqual(empty.body.options, []);
+
+  const missingName = await request(app).post("/v1/menu/categories").send({ name_en: "", name_zh: "" });
+  assert.equal(missingName.status, 400);
+
+  const category = await request(app).post("/v1/menu/categories").send({
+    name_en: "Chicken",
+    name_zh: "油鸡",
+    sort_order: 1,
+  });
+  assert.equal(category.status, 201);
+  assert.equal(category.body.name_zh, "油鸡");
+
+  const option = await request(app).post("/v1/menu/options").send({
+    name_en: "Less soy sauce",
+    name_zh: "少酱油",
+  });
+  assert.equal(option.status, 201);
+
+  const item = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_zh: "例汤",
+    price: 4,
+    option_ids: [option.body.id],
+    image_url: "data:image/jpeg;base64,abc",
+  });
+  assert.equal(item.status, 201);
+  assert.equal(item.body.name_en, "");
+  assert.equal(item.body.name_zh, "例汤");
+  assert.deepEqual(item.body.option_ids, [option.body.id]);
+
+  const blocked = await request(app).delete(`/v1/menu/categories/${category.body.id}`);
+  assert.equal(blocked.status, 409);
+  assert.match(blocked.body.detail, /still has/);
+});
+
+test("orders calculate totals, reject duplicates, and keep lines after item delete", async () => {
+  const menu = await request(app).get("/v1/menu");
+  const item = menu.body.items[0];
+  const pickup = "2026-12-29T03:30:00.000Z";
+
+  const created = await request(app).post("/v1/orders").send({
+    receipt_id: "O100000-20261229",
+    pickup_at: pickup,
+    user_pay: 10,
+    payment_status: "PAID",
+    items: [{ menu_item_id: item.id, quantity: 2, selected_options: ["少酱油"] }],
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.sum_total, 8);
+  assert.equal(created.body.change_amount, 2);
+  assert.equal(created.body.items[0].unit_price, 4);
+  assert.equal(created.body.items[0].item_name_zh, "例汤");
+
+  const duplicate = await request(app).post("/v1/orders").send({
+    receipt_id: "O100000-20261229",
+    pickup_at: pickup,
+    items: [{ menu_item_id: item.id, quantity: 1 }],
+  });
+  assert.equal(duplicate.status, 409);
+
+  const listed = await request(app).get("/v1/orders").query({ status: "PRE_ORDER", page: 1, page_size: 20 });
+  assert.equal(listed.status, 200);
+  assert.equal(listed.body.total, 1);
+
+  const status = await request(app).patch(`/v1/orders/${created.body.id}/status`).send({ status: "TAKEN" });
+  assert.equal(status.status, 200);
+  assert.equal(status.body.status, "TAKEN");
+
+  const deletedItem = await request(app).delete(`/v1/menu/items/${item.id}`);
+  assert.equal(deletedItem.status, 200);
+
+  const kept = await request(app).get(`/v1/orders/${created.body.id}`);
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.items[0].item_name_zh, "例汤");
+  assert.equal(kept.body.items[0].unit_price, 4);
+  assert.equal(kept.body.items[0].menu_item_id, "");
+});
+
+test("reports filter by shop timezone, paginate, export all rows, and write audit logs", async () => {
+  const category = await request(app).post("/v1/menu/categories").send({ name_en: "Rice", name_zh: "饭" });
+  const item = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Chicken Rice",
+    name_zh: "鸡饭",
+    price: 7.5,
+  });
+
+  await request(app).post("/v1/orders").send({
+    receipt_id: "O100010-20261229",
+    pickup_at: "2026-12-28T16:30:00.000Z",
+    payment_status: "UNPAID",
+    items: [{ menu_item_id: item.body.id, quantity: 3 }],
+  });
+
+  const report = await request(app).get("/v1/reports").query({
+    report_id: "GET_ALL_ORDER_REPORT",
+    from_datetime: "2026-12-29T00:00",
+    to_datetime: "2026-12-29T23:59",
+    sort_by: "pickup",
+    sort_dir: "desc",
+    page: 1,
+    page_size: 20,
+  });
+  assert.equal(report.status, 200);
+  assert.ok(report.body.rows.some((row) => row.receipt_id === "O100010-20261229"));
+  assert.equal(report.body.rows.find((row) => row.receipt_id === "O100010-20261229").pickup_date, "2026-12-29");
+  assert.ok(report.body.totals.orders >= 1);
+  assert.ok(report.body.metrics.items.some((metric) => metric.quantity >= 3));
+
+  const exported = await request(app).get("/v1/reports/export").query({
+    report_id: "GET_ALL_ORDER_REPORT",
+    from_datetime: "2026-12-01T00:00",
+    to_datetime: "2026-12-31T23:59",
+  });
+  assert.equal(exported.status, 200);
+  assert.equal(exported.body.rows.length, exported.body.total);
+
+  const settings = await request(app).put("/v1/settings").send({ language: "en", theme: "dark" });
+  assert.equal(settings.status, 200);
+  assert.equal(settings.body.language, "en");
+
+  const audit = await request(app).get("/v1/audit-logs").query({ page: 1, page_size: 50 });
+  assert.equal(audit.status, 200);
+  assert.ok(audit.body.rows.some((row) => row.action === "REPORT_EXPORT"));
+  assert.ok(audit.body.rows.some((row) => row.action === "SETTING_CHANGE"));
+  assert.ok(audit.body.rows.some((row) => row.entity_type === "menu_item" && row.action === "DELETE"));
+});
+
+test("invalid input returns 4xx", async () => {
+  const badPage = await request(app).get("/v1/orders").query({ status: "NOPE" });
+  assert.equal(badPage.status, 400);
+  const badReport = await request(app).get("/v1/reports").query({ report_id: "DROP TABLE" });
+  assert.equal(badReport.status, 400);
+});

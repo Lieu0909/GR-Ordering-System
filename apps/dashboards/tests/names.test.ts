@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SAMPLE_ITEMS } from "../src/data/sampleData.ts";
+import { FIXTURE_ITEMS } from "./fixtures.ts";
 import { sortByAlphabetOrPinyin } from "../src/lib/sort.ts";
 import { getDisplayName, hasAtLeastOneName, hydrateMenuItem } from "../src/utils/menu.ts";
 
@@ -25,8 +25,8 @@ test("getDisplayName prefers the current language and falls back to the other na
   assert.equal(getDisplayName(englishOnly, "en"), "House Special");
 });
 
-test("seed data includes a Chinese-only menu item", () => {
-  const soup = SAMPLE_ITEMS.find((item) => item.id === "item_daily_soup");
+test("fixture data includes a Chinese-only menu item", () => {
+  const soup = FIXTURE_ITEMS.find((item) => item.id === "22");
   assert.ok(soup);
   assert.equal(soup?.name_en, "");
   assert.equal(soup?.name_zh, "例汤");
@@ -35,15 +35,15 @@ test("seed data includes a Chinese-only menu item", () => {
 
 test("hydrate keeps a blank optional name instead of copying the other language", () => {
   const hydrated = hydrateMenuItem({
-    id: "item_daily_soup",
-    category_id: "cat_rice",
+    id: "22",
+    category_id: "2",
     name: "例汤",
     name_en: "",
     name_zh: "例汤",
     description: "",
     description_zh: "每日例汤。",
     price: 4,
-    image: "steamed-rice",
+    image: "",
     is_active: true,
   });
   assert.equal(hydrated.name_en, "");

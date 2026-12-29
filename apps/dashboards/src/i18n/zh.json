@@ -60,6 +60,7 @@
     "save": "保存",
     "emptyCart": "点击菜品上的 + 开始点单。",
     "noDishes": "没有符合搜索的菜品。",
+    "emptyMenu": "暂无菜品。请先到预订菜单添加分类和菜品。",
     "manualReceipt": "请输入单据编号",
     "autoReceipt": "自动生成"
   },
@@ -110,13 +111,15 @@
     "createItem": "新增菜品",
     "editItem": "编辑菜品",
     "uploadPicture": "上传图片",
-    "uploadHint": "点击或拖放图片。在接通上传前会保存在本地。",
+    "uploadHint": "点击或拖放图片。图片会随菜品一起保存。",
     "searchItems": "搜索英文或中文名称",
     "emptyItems": "没有符合搜索的菜品。",
+    "emptyStart": "暂无分类。请先打开分类并添加第一个分类，然后再新增菜品。",
+    "emptyItemsStart": "暂无菜品。点击 + 添加第一道菜。",
     "needNames": "请至少填写中文名称或英文名称。",
     "needPrice": "请输入有效价格。",
     "needCategory": "请选择分类。",
-    "deleteCategoryWithItems": "此分类仍有 {count} 道菜。删除后这些菜品也会一并移除。"
+    "deleteCategoryWithItems": "此分类仍有 {count} 道菜。请先移动或删除这些菜品。"
   },
   "report": {
     "title": "预订单报表",
@@ -147,7 +150,17 @@
     "collapseAll": "全部收起",
     "itemCount": "{count} 项",
     "moreLines": "+{count} 更多",
-    "showLess": "收起"
+    "showLess": "收起",
+    "summary": "汇总",
+    "quickRange": "快捷范围",
+    "today": "今天",
+    "tomorrow": "明天",
+    "thisWeek": "本周",
+    "thisMonth": "本月",
+    "custom": "自定义"
+  },
+  "common": {
+    "retry": "重试"
   },
   "settings": {
     "generalTitle": "设置 · 常规",
@@ -193,6 +206,7 @@
     "saved": "订单已保存",
     "updated": "订单已更新",
     "deleted": "订单已删除",
+    "menuDeleted": "已删除",
     "statusUpdated": "状态已更新",
     "menuSaved": "菜单已保存",
     "savedSuccessfully": "保存成功",

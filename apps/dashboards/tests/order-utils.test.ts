@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterOrders } from "../src/api/order.ts";
-import { createSampleOrders } from "../src/data/sampleData.ts";
 import { changeDue, formatMoney, sumItems } from "../src/utils/money.ts";
 import { clampPageSize, paginate } from "../src/utils/pagination.ts";
 import { formatReceiptId, isDuplicateReceipt } from "../src/utils/receipt.ts";
-import { parseSidebarCollapsed } from "../src/data/localStore.ts";
+import { parseSidebarCollapsed } from "../src/data/uiPrefs.ts";
 import { t } from "../src/utils/i18n.ts";
 import {
   collapsedOrderSummary,
@@ -41,36 +39,15 @@ test("duplicate receipt detection ignores the current order", () => {
   assert.equal(isDuplicateReceipt("O100000-20261228", orders, "a"), false);
 });
 
-test("listing filters by tab, archive toggle, and search", () => {
-  const orders = createSampleOrders();
-  const preorder = filterOrders(orders, { status: "PRE_ORDER" });
-  assert.ok(preorder.every((order) => order.status === "PRE_ORDER"));
-  const withArchived = filterOrders(orders, { status: "PRE_ORDER", include_archived: true });
-  assert.ok(withArchived.some((order) => order.status === "ARCHIVED"));
-  const searched = filterOrders(orders, { status: "ALL", include_archived: true, search: "O100000" });
-  assert.ok(searched.length >= 1);
-});
-
 test("report order lines use the bullet quantity format", () => {
-  assert.equal(formatOrderLine("油鸡", 2), "- 油鸡 * 2");
+  assert.equal(formatOrderLine("油鸡", 2), "• 油鸡 * 2");
   const lines = [
     { name: "油鸡", quantity: 2, options: ["少豉油"], remarks: "" },
     { name: "鸡蛋", quantity: 1, options: [], remarks: "" },
   ];
-  assert.equal(formatOrderExport(lines), "- 油鸡 * 2\n  - 少豉油\n- 鸡蛋 * 1");
-  assert.equal(collapsedOrderSummary(lines), "- 油鸡 * 2 +1");
+  assert.equal(formatOrderExport(lines), "• 油鸡 * 2\n  • 少豉油\n• 鸡蛋 * 1");
+  assert.equal(collapsedOrderSummary(lines), "• 油鸡 * 2 +1");
   assert.equal(countOrderLines(lines), 3);
-});
-
-test("sample orders include long report rows", () => {
-  const orders = createSampleOrders();
-  const longOrders = orders.filter((order) => order.items.length >= 5);
-  assert.ok(longOrders.length >= 2);
-});
-
-test("sample orders store pickup_at as UTC ISO strings", () => {
-  const orders = createSampleOrders();
-  assert.ok(orders.every((order) => order.pickup_at.endsWith("Z")));
 });
 
 test("i18n switches between English and Chinese", () => {

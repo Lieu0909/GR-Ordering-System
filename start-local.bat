@@ -43,17 +43,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Seeding the starter menu...
-docker compose exec -T api npm run seed
-if errorlevel 1 (
-  echo.
-  echo Failed to seed the starter menu.
-  echo The stack is running. Fix the error above, then run start-local.bat again.
-  echo.
-  pause
-  exit /b 1
-)
-
 echo.
 echo App is ready at http://localhost:2000
 echo.

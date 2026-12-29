@@ -1,99 +1,67 @@
-import { deleteJson, getJson, sendJson, tryLive } from "@/api/http";
-import {
-  loadCategories,
-  loadItems,
-  loadOptions,
-  saveCategories,
-  saveItems,
-  saveOptions,
-} from "@/data/localStore";
+import { deleteJson, getJson, sendJson } from "@/api/http";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
-import { createId } from "@/utils/id";
+import { hydrateMenuCategory, hydrateMenuItem, hydrateMenuOption } from "@/utils/menu";
 
-export async function listMenu() {
-  const live = await tryLive(() =>
-    getJson<{ categories: MenuCategory[]; items: MenuItem[]; options: MenuOption[] }>("/menu"),
-  );
-  if (live) return live;
+export type MenuPayload = {
+  categories: MenuCategory[];
+  items: MenuItem[];
+  options: MenuOption[];
+};
+
+function asStringId<T extends { id: string | number }>(row: T): T & { id: string } {
+  return { ...row, id: String(row.id) };
+}
+
+export async function listMenu(): Promise<MenuPayload> {
+  const live = await getJson<MenuPayload>("/menu");
   return {
-    categories: loadCategories(),
-    items: loadItems(),
-    options: loadOptions(),
+    categories: live.categories.map((category) => hydrateMenuCategory(asStringId(category))),
+    items: live.items.map((item) =>
+      hydrateMenuItem({
+        ...asStringId(item),
+        category_id: String(item.category_id),
+        option_ids: (item.option_ids ?? []).map(String),
+        price: Number(item.price),
+      }),
+    ),
+    options: live.options.map((option) => hydrateMenuOption(asStringId(option))),
   };
 }
 
 export async function createCategory(input: Omit<MenuCategory, "id">) {
-  const live = await tryLive(() => sendJson<MenuCategory>("/menu/categories", "post", input));
-  if (live) return live;
-  const category = { ...input, id: createId("cat") };
-  saveCategories([...loadCategories(), category]);
-  return category;
+  return hydrateMenuCategory(asStringId(await sendJson<MenuCategory>("/menu/categories", "post", input)));
 }
 
 export async function updateCategory(id: string, input: Partial<MenuCategory>) {
-  const live = await tryLive(() => sendJson<MenuCategory>(`/menu/categories/${id}`, "put", input));
-  if (live) return live;
-  const next = loadCategories().map((category) => (category.id === id ? { ...category, ...input } : category));
-  saveCategories(next);
-  return next.find((category) => category.id === id)!;
+  return hydrateMenuCategory(asStringId(await sendJson<MenuCategory>(`/menu/categories/${id}`, "put", input)));
 }
 
 export async function deleteCategory(id: string) {
-  const live = await tryLive(() => deleteJson<{ ok: boolean }>(`/menu/categories/${id}`));
-  if (live) return live;
-  saveCategories(loadCategories().filter((category) => category.id !== id));
-  saveItems(loadItems().filter((item) => item.category_id !== id));
-  return { ok: true };
+  return deleteJson<{ ok: boolean }>(`/menu/categories/${id}`);
 }
 
 export async function createMenu(input: Omit<MenuItem, "id">) {
-  const live = await tryLive(() => sendJson<MenuItem>("/menu/items", "post", input));
-  if (live) return live;
-  const item = { ...input, id: createId("item") };
-  saveItems([...loadItems(), item]);
-  return item;
+  const created = await sendJson<MenuItem>("/menu/items", "post", input);
+  return hydrateMenuItem({ ...asStringId(created), category_id: String(created.category_id), price: Number(created.price) });
 }
 
 export async function updateMenu(id: string, input: Partial<MenuItem>) {
-  const live = await tryLive(() => sendJson<MenuItem>(`/menu/items/${id}`, "put", input));
-  if (live) return live;
-  const next = loadItems().map((item) => (item.id === id ? { ...item, ...input } : item));
-  saveItems(next);
-  return next.find((item) => item.id === id)!;
+  const updated = await sendJson<MenuItem>(`/menu/items/${id}`, "put", input);
+  return hydrateMenuItem({ ...asStringId(updated), category_id: String(updated.category_id), price: Number(updated.price) });
 }
 
 export async function deleteMenu(id: string) {
-  const live = await tryLive(() => deleteJson<{ ok: boolean }>(`/menu/items/${id}`));
-  if (live) return live;
-  saveItems(loadItems().filter((item) => item.id !== id));
-  return { ok: true };
+  return deleteJson<{ ok: boolean }>(`/menu/items/${id}`);
 }
 
 export async function createOption(input: Omit<MenuOption, "id">) {
-  const live = await tryLive(() => sendJson<MenuOption>("/menu/options", "post", input));
-  if (live) return live;
-  const option = { ...input, id: createId("opt") };
-  saveOptions([...loadOptions(), option]);
-  return option;
+  return hydrateMenuOption(asStringId(await sendJson<MenuOption>("/menu/options", "post", input)));
 }
 
 export async function updateOption(id: string, input: Partial<MenuOption>) {
-  const live = await tryLive(() => sendJson<MenuOption>(`/menu/options/${id}`, "put", input));
-  if (live) return live;
-  const next = loadOptions().map((option) => (option.id === id ? { ...option, ...input } : option));
-  saveOptions(next);
-  return next.find((option) => option.id === id)!;
+  return hydrateMenuOption(asStringId(await sendJson<MenuOption>(`/menu/options/${id}`, "put", input)));
 }
 
 export async function deleteOption(id: string) {
-  const live = await tryLive(() => deleteJson<{ ok: boolean }>(`/menu/options/${id}`));
-  if (live) return live;
-  saveOptions(loadOptions().filter((option) => option.id !== id));
-  saveItems(
-    loadItems().map((item) => ({
-      ...item,
-      option_ids: (item.option_ids ?? []).filter((optionId) => optionId !== id),
-    })),
-  );
-  return { ok: true };
+  return deleteJson<{ ok: boolean }>(`/menu/options/${id}`);
 }
