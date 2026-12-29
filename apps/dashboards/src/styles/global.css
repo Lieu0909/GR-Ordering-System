@@ -1369,7 +1369,7 @@ th button {
 
 .inline-edit-with-suffix .inline-edit-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7.5rem;
 }
 
 .inline-edit-suffix {
@@ -1400,7 +1400,14 @@ th button {
 }
 
 .food-listing-table {
-  min-width: 1080px;
+  min-width: 1180px;
+}
+
+.food-listing-table th:nth-child(2),
+.food-listing-table td:nth-child(2),
+.food-listing-table th:nth-child(3),
+.food-listing-table td:nth-child(3) {
+  min-width: 11rem;
 }
 
 .food-listing-table th:nth-child(4),
