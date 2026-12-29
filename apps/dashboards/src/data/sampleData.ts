@@ -38,6 +38,7 @@ export const SAMPLE_ITEMS: MenuItem[] = [
   { id: "item_lemon", category_id: "cat_drinks", name: "Iced Lemon Tea", name_en: "Iced Lemon Tea", name_zh: "冻柠茶", description: "Iced tea with fresh lemon.", description_zh: "冻柠茶，清爽解渴。", price: 3, image: "lemon-tea", image_url: "", option_ids: [], is_active: true },
   { id: "item_hot_tea", category_id: "cat_drinks", name: "Hot Chinese Tea", name_en: "Hot Chinese Tea", name_zh: "热中国茶", description: "Hot Chinese tea.", description_zh: "热中国茶。", price: 1.5, image: "hot-tea", image_url: "", option_ids: [], is_active: true },
   { id: "item_iced_tea", category_id: "cat_drinks", name: "Iced Chinese Tea", name_en: "Iced Chinese Tea", name_zh: "冻中国茶", description: "Chilled Chinese tea.", description_zh: "冻中国茶。", price: 2, image: "iced-tea", image_url: "", option_ids: [], is_active: true },
+  { id: "item_daily_soup", category_id: "cat_rice", name: "例汤", name_en: "", name_zh: "例汤", description: "", description_zh: "每日例汤。", price: 4, image: "steamed-rice", image_url: "", option_ids: [], is_active: true },
 ];
 
 function itemById(id: string): MenuItem {
@@ -125,6 +126,7 @@ export function createSampleOrders(): PreOrder[] {
       makeItem("item_dry", 2),
       makeItem("item_lemon", 2),
     ]),
+    makeOrder(25, "PRE_ORDER", "PAID", 0, "09:40", [makeItem("item_daily_soup", 2)]),
     makeOrder(24, "PRE_ORDER", "UNPAID", 0, "10:45", [
       makeItem("item_soy", 2),
       makeItem("item_wing", 1, ["No Onion"]),
@@ -136,4 +138,4 @@ export function createSampleOrders(): PreOrder[] {
   ];
 }
 
-export const SAMPLE_RECEIPT_SEQ = 100024;
+export const SAMPLE_RECEIPT_SEQ = 100025;

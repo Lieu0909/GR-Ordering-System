@@ -2,7 +2,7 @@
 
 import { useApp } from "@/context/AppContext";
 import type { MenuCategory } from "@/types";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 
 type Props = {
   categories: MenuCategory[];
@@ -27,7 +27,7 @@ export function CategoryPills({ categories, activeId, onChange }: Props) {
             type="button"
             onClick={() => onChange(category.id)}
           >
-            {localizedName(locale, category)}
+            {getDisplayName(category, locale)}
           </button>
         ))}
     </div>

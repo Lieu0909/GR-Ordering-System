@@ -1,19 +1,35 @@
 import type { Locale, MenuCategory, MenuItem, MenuOption } from "@/types";
 import { isUploadedImage } from "@/utils/image";
 
-export function englishName(item: { name?: string; name_en?: string }): string {
-  return item.name_en?.trim() || item.name?.trim() || "";
+export type NamedEntity = {
+  name?: string;
+  name_en?: string;
+  name_zh?: string;
+};
+
+export function englishName(item: NamedEntity): string {
+  if (item.name_en !== undefined) return item.name_en.trim();
+  return item.name?.trim() || "";
 }
 
-export function chineseName(item: { name_zh?: string; name?: string; name_en?: string }): string {
-  return item.name_zh?.trim() || englishName(item);
+export function chineseName(item: NamedEntity): string {
+  return item.name_zh?.trim() || "";
 }
 
-export function localizedMenuName(
-  locale: Locale,
-  item: { name?: string; name_en?: string; name_zh?: string },
-): string {
-  return locale === "zh" ? chineseName(item) : englishName(item);
+export function hasAtLeastOneName(nameEn: string, nameZh: string): boolean {
+  return Boolean(nameEn.trim() || nameZh.trim());
+}
+
+export function getDisplayName(entity: NamedEntity, language: Locale): string {
+  const english = englishName(entity);
+  const chinese = chineseName(entity);
+  const legacy = entity.name?.trim() || "";
+  if (language === "zh") return chinese || english || legacy;
+  return english || chinese || legacy;
+}
+
+export function localizedMenuName(locale: Locale, item: NamedEntity): string {
+  return getDisplayName(item, locale);
 }
 
 export function menuItemImageSrc(item: Pick<MenuItem, "image" | "image_url">): string {
@@ -28,7 +44,7 @@ export function hydrateMenuItem(item: MenuItem, fallbackOptionIds: string[] = []
   const imageUrl = item.image_url || (isUploadedImage(item.image) ? item.image : "");
   return {
     ...item,
-    name: nameEn,
+    name: nameEn || nameZh || item.name?.trim() || "",
     name_en: nameEn,
     name_zh: nameZh,
     image: item.image || "soy-chicken",
@@ -42,7 +58,7 @@ export function hydrateMenuOption(option: MenuOption): MenuOption {
   const nameZh = chineseName(option);
   return {
     ...option,
-    name: nameEn,
+    name: nameEn || nameZh || option.name?.trim() || "",
     name_en: nameEn,
     name_zh: nameZh,
   };
@@ -60,7 +76,7 @@ export function hydrateMenuCategory(category: MenuCategory): MenuCategory {
   const nameZh = chineseName(category);
   return {
     ...category,
-    name: nameEn,
+    name: nameEn || nameZh || category.name?.trim() || "",
     name_en: nameEn,
     name_zh: nameZh,
   };

@@ -1,5 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, REPORT_ID } from "../../../utils-services/src/constants.js";
-import { applyQueryTokens, readQuery } from "../../../utils-services/src/db/readQuery.js";
+import { applyQueryTokens, createReadQuery } from "../../../utils-services/src/db/readQuery.js";
+
+const readQuery = createReadQuery(path.join(path.dirname(fileURLToPath(import.meta.url)), "../queries"));
 
 export const reportId = REPORT_ID.GET_ALL_ORDER_REPORT;
 
@@ -60,7 +64,14 @@ export async function run(db, params = {}) {
     );
   }
 
-  if (params.from_date) {
+  if (params.from_datetime) {
+    values.push(params.from_datetime);
+    filters.push(
+      applyQueryTokens(await readQuery("filter_all_order_report_from_datetime.sql"), {
+        from_param: `$${values.length}`,
+      }),
+    );
+  } else if (params.from_date) {
     values.push(params.from_date);
     filters.push(
       applyQueryTokens(await readQuery("filter_all_order_report_from_date.sql"), {
@@ -69,11 +80,27 @@ export async function run(db, params = {}) {
     );
   }
 
-  if (params.to_date) {
+  if (params.to_datetime) {
+    values.push(params.to_datetime);
+    filters.push(
+      applyQueryTokens(await readQuery("filter_all_order_report_to_datetime.sql"), {
+        to_param: `$${values.length}`,
+      }),
+    );
+  } else if (params.to_date) {
     values.push(params.to_date);
     filters.push(
       applyQueryTokens(await readQuery("filter_all_order_report_to_date.sql"), {
         to_param: `$${values.length}`,
+      }),
+    );
+  }
+
+  if (params.status) {
+    values.push(params.status);
+    filters.push(
+      applyQueryTokens(await readQuery("filter_all_order_report_status.sql"), {
+        status_param: `$${values.length}`,
       }),
     );
   }

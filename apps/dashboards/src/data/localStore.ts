@@ -74,8 +74,10 @@ export function loadItems(): MenuItem[] {
         fallbackOptionIds,
       );
     });
-    writeJson(STORAGE_KEYS.items, hydrated);
-    return hydrated;
+    const missing = SAMPLE_ITEMS.filter((sample) => !hydrated.some((item) => item.id === sample.id));
+    const next = missing.length ? [...hydrated, ...missing] : hydrated;
+    writeJson(STORAGE_KEYS.items, next);
+    return next;
   }
   writeJson(STORAGE_KEYS.items, SAMPLE_ITEMS);
   return SAMPLE_ITEMS;

@@ -24,7 +24,8 @@ import type {
   PreOrder,
   Theme,
 } from "@/types";
-import { localizedName, t } from "@/utils/i18n";
+import { t } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 
 type Notice = { tone: NotificationTone; message: string } | null;
 
@@ -92,7 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sortedCategories = useMemo(
-    () => sortByAlphabetOrPinyin(categories, (category) => localizedName(settings.language, category), { locale: settings.language }),
+    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, settings.language), { locale: settings.language }),
     [categories, settings.language],
   );
 

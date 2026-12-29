@@ -1,9 +1,10 @@
 "use client";
 
+import { MessageSquare, Trash2, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderItem } from "@/types";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 import { optionsForMenuItem } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 
@@ -18,7 +19,7 @@ type Props = {
 export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
   const { locale, translate, items } = useApp();
   const menuItem = items.find((entry) => entry.id === item.menu_item_id);
-  const displayName = menuItem ? localizedName(locale, menuItem) : item.item_name;
+  const displayName = menuItem ? getDisplayName(menuItem, locale) : item.item_name;
   const itemOptions = optionsForMenuItem(menuItem, options);
   const [open, setOpen] = useState(false);
 
@@ -26,13 +27,16 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
     <article className="cart-item">
       <div className="cart-item-top">
         <div>
-          <strong>{displayName}</strong>
+          <strong className="order-panel-label">
+            <UtensilsCrossed className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+            {displayName}
+          </strong>
           <p>
             {formatMoney(item.unit_price)} × {item.quantity} = {formatMoney(item.line_total)}
           </p>
         </div>
         <button className="icon-btn danger" type="button" onClick={onRemove} aria-label={translate("pos.removeItem")}>
-          ⌫
+          <Trash2 size={16} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </div>
       <div className="cart-item-bottom">
@@ -45,7 +49,8 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
             +
           </button>
         </div>
-        <button className="text-btn" type="button" onClick={() => setOpen((value) => !value)}>
+        <button className="text-btn order-panel-label" type="button" onClick={() => setOpen((value) => !value)}>
+          <MessageSquare size={15} strokeWidth={1.8} aria-hidden="true" />
           {translate("pos.addNotes")}
         </button>
       </div>
@@ -69,7 +74,7 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
                       })
                     }
                   >
-                    {localizedName(locale, option)}
+                    {getDisplayName(option, locale)}
                   </button>
                 );
               })}

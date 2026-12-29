@@ -81,7 +81,7 @@
   },
   "menu": {
     "title": "Pre-Order Menu",
-    "foodListing": "Food Listing",
+    "foodListing": "Pre-Order Menu",
     "categories": "Food Categories",
     "categoriesButton": "Categories",
     "categoriesManage": "Categories",
@@ -113,8 +113,9 @@
     "uploadHint": "Click or drop an image. It is stored locally until upload is wired.",
     "searchItems": "Search English or Chinese name",
     "emptyItems": "No dishes match this search.",
-    "needNames": "English Name and Chinese Name are required.",
+    "needNames": "Enter a Chinese name or an English name.",
     "needPrice": "Enter a valid price.",
+    "needCategory": "Select a category.",
     "deleteCategoryWithItems": "This category still has {count} dishes. Deleting it will also remove those dishes."
   },
   "report": {
@@ -130,6 +131,11 @@
     "allCategories": "All categories",
     "fromDate": "From",
     "toDate": "To",
+    "fromDateTime": "From date & time",
+    "toDateTime": "To date & time",
+    "allStatuses": "All",
+    "categoryMetrics": "Category quantities",
+    "itemMetrics": "Item quantities",
     "exportExcel": "Excel",
     "exportPdf": "PDF",
     "totalOrders": "Orders",

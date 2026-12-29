@@ -1,7 +1,19 @@
 "use client";
 
+import {
+  Banknote,
+  Calculator,
+  ClipboardList,
+  Coins,
+  Hash,
+  MessageSquare,
+  Save,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { CartItem } from "@/components/pos/CartItem";
 import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderDraft } from "@/types";
@@ -45,7 +57,10 @@ export function OrderPanel({
       <div className="order-panel-top">
         <div className="order-panel-head">
           <div>
-            <p>{translate("pos.order")}</p>
+            <p className="order-panel-label">
+              <ClipboardList className="order-panel-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+              {translate("pos.order")}
+            </p>
             <strong>{draft.receipt_id || "—"}</strong>
           </div>
           {onClose ? (
@@ -60,7 +75,10 @@ export function OrderPanel({
           ) : null}
         </div>
         <label>
-          {translate("pos.receiptId")}
+          <span className="order-panel-label">
+            <Hash className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+            {translate("pos.receiptId")}
+          </span>
           <input
             value={draft.receipt_id}
             readOnly={autoReceipt && !draft.id}
@@ -68,28 +86,28 @@ export function OrderPanel({
             onChange={(event) => onDraft({ receipt_id: event.target.value })}
           />
         </label>
-        <label>
-          {translate("pos.pickupDateTime")}
-          <input
-            className="datetime-picker"
-            type="datetime-local"
-            value={draft.pickup_datetime}
-            onChange={(event) => {
-              const pickup_datetime = event.target.value;
-              const patch: Partial<OrderDraft> = { pickup_datetime };
-              if (autoReceipt && !draft.id && pickup_datetime) {
-                const sequence = draft.receipt_id.match(/^O(\d+)-/i)?.[1];
-                if (sequence) {
-                  patch.receipt_id = formatReceiptId(Number(sequence), localDateFromDateTimeInput(pickup_datetime));
-                }
+        <DateTimePicker
+          label={translate("pos.pickupDateTime")}
+          value={draft.pickup_datetime}
+          onChange={(pickup_datetime) => {
+            const patch: Partial<OrderDraft> = { pickup_datetime };
+            if (autoReceipt && !draft.id && pickup_datetime) {
+              const sequence = draft.receipt_id.match(/^O(\d+)-/i)?.[1];
+              if (sequence) {
+                patch.receipt_id = formatReceiptId(Number(sequence), localDateFromDateTimeInput(pickup_datetime));
               }
-              onDraft(patch);
-            }}
-          />
-        </label>
+            }
+            onDraft(patch);
+          }}
+        />
       </div>
       <div className="cart-list">
-        {draft.items.length === 0 ? <p className="muted">{translate("pos.emptyCart")}</p> : null}
+        {draft.items.length === 0 ? (
+          <p className="muted order-panel-label">
+            <UtensilsCrossed className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+            {translate("pos.emptyCart")}
+          </p>
+        ) : null}
         {draft.items.map((item) => (
           <CartItem
             key={item.id}
@@ -101,18 +119,27 @@ export function OrderPanel({
           />
         ))}
         <label className="order-remarks">
-          {translate("pos.remarks")}
+          <span className="order-panel-label">
+            <MessageSquare className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+            {translate("pos.remarks")}
+          </span>
           <textarea value={draft.remarks} onChange={(event) => onDraft({ remarks: event.target.value })} />
         </label>
       </div>
       <div className="order-panel-footer">
         <dl className="totals">
           <div>
-            <dt>{translate("pos.sumTotal")}</dt>
+            <dt>
+              <Calculator className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+              {translate("pos.sumTotal")}
+            </dt>
             <dd>{formatMoney(sumTotal)}</dd>
           </div>
           <div>
-            <dt>{translate("pos.userPay")}</dt>
+            <dt>
+              <Banknote className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+              {translate("pos.userPay")}
+            </dt>
             <dd>
               <input
                 inputMode="decimal"
@@ -122,15 +149,20 @@ export function OrderPanel({
             </dd>
           </div>
           <div className="total-row">
-            <dt>{translate("pos.payBack")}</dt>
+            <dt>
+              <Coins className="order-panel-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+              {translate("pos.payBack")}
+            </dt>
             <dd>{payBack === null ? "—" : formatMoney(payBack)}</dd>
           </div>
         </dl>
         <div className="order-actions">
           <ButtonSecondary type="button" onClick={onCancel}>
+            <X size={16} strokeWidth={2} aria-hidden="true" />
             {translate("pos.cancel")}
           </ButtonSecondary>
           <ButtonPrimary type="button" onClick={onSave}>
+            <Save size={16} strokeWidth={2} aria-hidden="true" />
             {translate("pos.save")}
           </ButtonPrimary>
         </div>

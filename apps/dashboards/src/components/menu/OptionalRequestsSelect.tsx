@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuOption } from "@/types";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 
 type Props = {
   options: MenuOption[];
@@ -21,7 +21,7 @@ export function OptionalRequestsSelect({ options, value, onChange }: Props) {
     () =>
       sortByAlphabetOrPinyin(
         options.filter((option) => option.is_active),
-        (option) => localizedName(locale, option),
+        (option) => getDisplayName(option, locale),
         { locale },
       ),
     [options, locale],
@@ -86,7 +86,7 @@ export function OptionalRequestsSelect({ options, value, onChange }: Props) {
                     >
                       {checked ? "✓" : ""}
                     </span>
-                    {localizedName(locale, option)}
+                    {getDisplayName(option, locale)}
                   </button>
                 </li>
               );
@@ -110,7 +110,7 @@ export function OptionalRequestsSelect({ options, value, onChange }: Props) {
                 key={option.id}
                 className="rounded-full bg-[#FFF4EC] px-2 py-0.5 text-xs font-medium text-[#C25110] dark:bg-[#2A1A10] dark:text-[#F37021]"
               >
-                {localizedName(locale, option)}
+                {getDisplayName(option, locale)}
               </span>
             ))
           )}

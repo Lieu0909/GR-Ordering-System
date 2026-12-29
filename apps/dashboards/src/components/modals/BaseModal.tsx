@@ -73,7 +73,7 @@ export function BaseModal({
           ×
         </button>
       </header>
-      <div className="max-h-[70vh] space-y-4 overflow-y-auto overflow-x-visible py-4">{children}</div>
+      <div className="modal-body max-h-[70vh] space-y-4 overflow-y-auto overflow-x-visible p-3">{children}</div>
       {footer ? (
         <footer className="flex flex-col-reverse gap-2.5 border-t border-neutral-100 pt-4 sm:flex-row sm:justify-end dark:border-neutral-800 [&>button]:w-full sm:[&>button]:w-auto">
           {footer}

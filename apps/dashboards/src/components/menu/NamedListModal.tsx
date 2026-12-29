@@ -5,8 +5,7 @@ import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
-import { localizedName } from "@/utils/i18n";
-import { chineseName, englishName } from "@/utils/menu";
+import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 
 export type NamedListRow = {
   id: string;
@@ -53,9 +52,10 @@ export function NamedListModal({
   const [drafts, setDrafts] = useState<Record<string, NamedListDraft>>({});
   const [adding, setAdding] = useState(false);
   const [newRow, setNewRow] = useState<NamedListDraft>({ name_en: "", name_zh: "" });
+  const [error, setError] = useState("");
 
   const sortedRows = useMemo(
-    () => sortByAlphabetOrPinyin(rows, (row) => localizedName(locale, row), { locale }),
+    () => sortByAlphabetOrPinyin(rows, (row) => getDisplayName(row, locale), { locale }),
     [rows, locale],
   );
 
@@ -66,6 +66,7 @@ export function NamedListModal({
     setDrafts(next);
     setAdding(false);
     setNewRow({ name_en: "", name_zh: "" });
+    setError("");
   }, [open, rows]);
 
   useEffect(() => {
@@ -76,19 +77,27 @@ export function NamedListModal({
     const draft = drafts[row.id];
     if (!draft) return;
     const nameEn = draft.name_en.trim();
-    const nameZh = draft.name_zh.trim() || nameEn;
-    if (!nameEn && !nameZh) return;
+    const nameZh = draft.name_zh.trim();
+    if (!hasAtLeastOneName(nameEn, nameZh)) {
+      setError(translate("menu.needNames"));
+      return;
+    }
+    setError("");
     const current = rowFromItem(row);
     if (nameEn === current.name_en && nameZh === current.name_zh) return;
-    await onSave(row.id, { name_en: nameEn || nameZh, name_zh: nameZh });
+    await onSave(row.id, { name_en: nameEn, name_zh: nameZh });
     setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
   }
 
   async function saveNew() {
     const nameEn = newRow.name_en.trim();
-    const nameZh = newRow.name_zh.trim() || nameEn;
-    if (!nameEn && !nameZh) return;
-    await onCreate({ name_en: nameEn || nameZh, name_zh: nameZh });
+    const nameZh = newRow.name_zh.trim();
+    if (!hasAtLeastOneName(nameEn, nameZh)) {
+      setError(translate("menu.needNames"));
+      return;
+    }
+    setError("");
+    await onCreate({ name_en: nameEn, name_zh: nameZh });
     setAdding(false);
     setNewRow({ name_en: "", name_zh: "" });
     setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
@@ -197,6 +206,7 @@ export function NamedListModal({
           </div>
         ) : null}
       </div>
+      {error ? <p className="form-error">{error}</p> : null}
     </BaseModal>
   );
 }

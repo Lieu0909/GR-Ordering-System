@@ -15,7 +15,7 @@ import { DEFAULT_PAGE_SIZE, LISTING_TABS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import type { OrderStatus } from "@/types";
 import { formatUtcToLocalDateTime } from "@/utils/date";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 import { paginate } from "@/utils/pagination";
 
@@ -27,7 +27,7 @@ export function OrderListingPage() {
     return order.items
       .map((line) => {
         const menuItem = items.find((item) => item.id === line.menu_item_id);
-        const name = menuItem ? localizedName(locale, menuItem) : line.item_name;
+        const name = menuItem ? getDisplayName(menuItem, locale) : line.item_name;
         return `${name} x${line.quantity}`;
       })
       .join(", ");
@@ -61,7 +61,7 @@ export function OrderListingPage() {
 
   return (
     <PageBody>
-      <section className="panel">
+      <section className="panel listing-panel">
         <div className="page-heading">
           <h1>{translate("listing.title")}</h1>
           <Link href={ROUTES.preOrderNew}>
@@ -81,7 +81,7 @@ export function OrderListingPage() {
         </div>
         <SearchField value={query} onChange={setQuery} placeholder={translate("listing.search")} />
         <div className="table-wrap desktop-only">
-          <table>
+          <table className="listing-table">
             <thead>
               <tr>
                 <th>{translate("listing.receiptId")}</th>
@@ -89,7 +89,7 @@ export function OrderListingPage() {
                 <th>{translate("listing.items")}</th>
                 <th>{translate("listing.sum")}</th>
                 <th>{translate("listing.payment")}</th>
-                <th>{translate("listing.status")}</th>
+                <th className="status-col">{translate("listing.status")}</th>
                 <th>{translate("listing.actions")}</th>
               </tr>
             </thead>
@@ -105,7 +105,7 @@ export function OrderListingPage() {
                   <td>
                     <StatusBadge value={order.payment_status} />
                   </td>
-                  <td>
+                  <td className="status-col">
                     <select value={order.status} onChange={(event) => changeStatus(order.id, event.target.value as OrderStatus)}>
                       {["PRE_ORDER", "TAKEN", "CANCELLED", "ARCHIVED"].map((status) => (
                         <option key={status} value={status}>
