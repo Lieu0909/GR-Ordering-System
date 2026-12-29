@@ -5,7 +5,7 @@ import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
 import { getDisplayName } from "@/utils/menu";
-import { formatWeightBreakdown, formatWeightKg, roundWeightKg } from "@/utils/weight";
+import { formatWeightBreakdown, formatWeightKg, itemNameWithWeight, roundWeightKg } from "@/utils/weight";
 
 export type SummaryCategory = {
   id: string;
@@ -82,7 +82,7 @@ export function ReportSummaryModal({ open, groups, weightTotal = 0, onClose }: P
                     const breakdown = formatWeightBreakdown(item.weights ?? []);
                     return (
                       <li key={item.id}>
-                        • {getDisplayName(item, locale)}
+                        • {itemNameWithWeight(getDisplayName(item, locale), item.weights?.[0]?.weight_kg ?? null)}
                         {breakdown ? `  ${breakdown}` : ` × ${item.quantity}`}
                       </li>
                     );

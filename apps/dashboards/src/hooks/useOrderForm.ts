@@ -13,6 +13,7 @@ import {
 import { createId } from "@/utils/id";
 import { getDisplayName } from "@/utils/menu";
 import { changeDue, lineTotal, parseMoney, sumItems, userPayIssue } from "@/utils/money";
+import { stripWeightSuffix } from "@/utils/weight";
 
 const emptyDraft = (): OrderDraft => ({
   receipt_id: "",
@@ -70,10 +71,10 @@ export function useOrderForm(orderId?: string) {
   const userPay = parseMoney(draft.user_pay);
   const payBack = changeDue(userPay, sumTotal);
 
-  function addDish(item: MenuItem, weight?: { weight_kg: number; price: number }) {
+  function addDish(item: MenuItem) {
     setDraft((current) => {
-      const weightKg = weight?.weight_kg ?? null;
-      const unitPrice = weight?.price ?? item.price;
+      const weightKg = item.weights_enabled ? item.weight_kg ?? null : null;
+      const unitPrice = item.price;
       const existing = current.items.find(
         (line) =>
           line.menu_item_id === item.id &&
@@ -93,7 +94,7 @@ export function useOrderForm(orderId?: string) {
       const line: OrderItem = {
         id: createId("line"),
         menu_item_id: item.id,
-        item_name: getDisplayName(item, "en") || getDisplayName(item, "zh"),
+        item_name: stripWeightSuffix(getDisplayName(item, "en") || getDisplayName(item, "zh"), weightKg),
         quantity: 1,
         unit_price: unitPrice,
         line_total: unitPrice,

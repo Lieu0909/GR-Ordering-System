@@ -65,6 +65,7 @@ export async function insertItem(db, row) {
     row.image,
     row.image_url,
     row.weights_enabled,
+    row.weight_kg,
     row.is_active,
   ]);
   return result.rows[0];
@@ -83,6 +84,7 @@ export async function updateItem(db, id, row) {
     row.image,
     row.image_url,
     row.weights_enabled,
+    row.weight_kg,
     row.is_active,
   ]);
   return result.rows[0] ?? null;
@@ -149,26 +151,4 @@ export async function replaceItemOptions(db, itemId, optionIds) {
 export async function optionExists(db, id) {
   const result = await db.query(await readQuery("option_exists.sql"), [id]);
   return result.rowCount > 0;
-}
-
-export async function listItemWeights(db) {
-  const result = await db.query(await readQuery("list_item_weights.sql"));
-  return result.rows;
-}
-
-export async function listWeightsForItem(db, itemId) {
-  const result = await db.query(await readQuery("list_weights_for_item.sql"), [itemId]);
-  return result.rows;
-}
-
-export async function replaceItemWeights(db, itemId, options) {
-  await db.query(await readQuery("delete_item_weights.sql"), [itemId]);
-  for (const option of options) {
-    await db.query(await readQuery("insert_item_weight.sql"), [
-      itemId,
-      option.weight_kg,
-      option.price,
-      option.sort_order,
-    ]);
-  }
 }

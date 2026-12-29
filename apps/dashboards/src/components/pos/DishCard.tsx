@@ -5,7 +5,7 @@ import { useApp } from "@/context/AppContext";
 import type { MenuItem } from "@/types";
 import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
-import { weightPriceRange } from "@/utils/weight";
+import { itemNameWithWeight } from "@/utils/weight";
 
 type Props = {
   item: MenuItem;
@@ -16,15 +16,9 @@ type Props = {
 
 export function DishCard({ item, quantity, onAdd, onQty }: Props) {
   const { locale, translate } = useApp();
-  const name = getDisplayName(item, locale);
+  const name = itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null);
   const description = locale === "zh" ? item.description_zh || item.description : item.description;
-  const range = item.weights_enabled ? weightPriceRange(item.weight_options ?? []) : null;
-  const priceLabel = range
-    ? range.min === range.max
-      ? formatMoney(range.min)
-      : `${formatMoney(range.min)} – ${formatMoney(range.max)}`
-    : formatMoney(item.price);
-  const weighted = Boolean(item.weights_enabled);
+  const priceLabel = formatMoney(item.price);
 
   return (
     <article className="dish-card">
@@ -36,7 +30,7 @@ export function DishCard({ item, quantity, onAdd, onQty }: Props) {
         <p>{description}</p>
         <div className="dish-price-row">
           <strong>{priceLabel}</strong>
-          {quantity > 0 && !weighted ? (
+          {quantity > 0 ? (
             <div className="qty-ctrl dish-stepper">
               <button type="button" onClick={() => onQty(item, quantity - 1)} aria-label={`Decrease ${name}`}>
                 −

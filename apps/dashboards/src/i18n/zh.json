@@ -126,7 +126,7 @@
     "weightsOff": "关闭",
     "weightKg": "重量（kg）",
     "addWeight": "添加重量",
-    "needWeights": "请至少添加一个大于 0 的重量并填写价格。",
+    "needWeights": "请输入大于 0 的重量（kg）。",
     "deleteCategoryWithItems": "此分类仍有 {count} 道菜。请先移动或删除这些菜品。"
   },
   "report": {

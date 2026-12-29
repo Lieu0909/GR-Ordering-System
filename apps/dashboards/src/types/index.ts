@@ -15,12 +15,6 @@ export type MenuCategory = {
   is_active: boolean;
 };
 
-export type MenuWeightOption = {
-  id?: string;
-  weight_kg: number;
-  price: number;
-};
-
 export type MenuItem = {
   id: string;
   category_id: string;
@@ -34,7 +28,7 @@ export type MenuItem = {
   image_url?: string;
   option_ids?: string[];
   weights_enabled?: boolean;
-  weight_options?: MenuWeightOption[];
+  weight_kg?: number | null;
   is_active: boolean;
 };
 

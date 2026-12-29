@@ -126,7 +126,7 @@
     "weightsOff": "Off",
     "weightKg": "Weight (kg)",
     "addWeight": "Add weight",
-    "needWeights": "Add at least one weight greater than 0 with a price.",
+    "needWeights": "Enter a weight greater than 0 kg.",
     "deleteCategoryWithItems": "This category still has {count} dishes. Move or delete those dishes first."
   },
   "report": {

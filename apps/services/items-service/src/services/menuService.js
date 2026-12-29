@@ -7,7 +7,7 @@ import {
   parseId,
   parseMoney,
 } from "../../../utils-services/src/http.js";
-import { parseWeightOptions } from "../../../utils-services/src/weight.js";
+import { parseWeightKg, stripWeightSuffix } from "../../../utils-services/src/weight.js";
 import * as menuModel from "../models/menuModel.js";
 import { serializeCategory, serializeItem, serializeOption } from "../serialize.js";
 
@@ -49,50 +49,41 @@ async function assertOptionsExist(db, optionIds) {
   }
 }
 
-function weightMap(rows) {
-  const map = new Map();
-  for (const row of rows) {
-    const itemId = String(row.menu_item_id);
-    const current = map.get(itemId) ?? [];
-    current.push(row);
-    map.set(itemId, current);
+function resolveWeight(body, currentEnabled = false, currentWeight = null) {
+  const enabled = body.weights_enabled === undefined ? currentEnabled : parseBoolean(body.weights_enabled, currentEnabled);
+  if (!enabled) {
+    return { enabled: false, weight_kg: null };
   }
-  return map;
+  const raw =
+    body.weight_kg !== undefined
+      ? body.weight_kg
+      : Array.isArray(body.weight_options) && body.weight_options[0]
+        ? body.weight_options[0].weight_kg
+        : currentWeight;
+  return { enabled: true, weight_kg: parseWeightKg(raw, "weight_kg") };
 }
 
-function resolveWeights(body, currentEnabled = false, currentOptions = []) {
-  const enabled = body.weights_enabled === undefined ? currentEnabled : parseBoolean(body.weights_enabled, currentEnabled);
-  const options =
-    body.weight_options === undefined
-      ? currentOptions.map((option, index) => ({
-          weight_kg: Number(option.weight_kg),
-          price: Number(option.price),
-          sort_order: index,
-        }))
-      : parseWeightOptions(body.weight_options, { required: enabled });
-  if (enabled && options.length === 0) {
-    throw httpError(400, "Add at least one weight option");
-  }
-  return { enabled, options: enabled ? options : options };
+function stripNames(names, weightKg) {
+  return {
+    name: stripWeightSuffix(names.name, weightKg) || names.name,
+    name_en: names.name_en ? stripWeightSuffix(names.name_en, weightKg) || names.name_en : names.name_en,
+    name_zh: names.name_zh ? stripWeightSuffix(names.name_zh, weightKg) || names.name_zh : names.name_zh,
+  };
 }
 
 export function createMenuService(db, auditLogService) {
   return {
     async listMenu() {
-      const [categories, items, options, links, weights] = await Promise.all([
+      const [categories, items, options, links] = await Promise.all([
         menuModel.listCategories(db),
         menuModel.listItems(db),
         menuModel.listOptions(db),
         menuModel.listItemOptionLinks(db),
-        menuModel.listItemWeights(db),
       ]);
       const optionsByItem = optionMap(links);
-      const weightsByItem = weightMap(weights);
       return {
         categories: categories.map(serializeCategory),
-        items: items.map((item) =>
-          serializeItem(item, optionsByItem.get(String(item.id)) ?? [], weightsByItem.get(String(item.id)) ?? []),
-        ),
+        items: items.map((item) => serializeItem(item, optionsByItem.get(String(item.id)) ?? [])),
         options: options.map(serializeOption),
       };
     },
@@ -157,13 +148,13 @@ export function createMenuService(db, auditLogService) {
     },
 
     async createItem(body, meta) {
-      const names = bilingualNames(body);
+      const weight = resolveWeight(body, false, null);
+      const names = stripNames(bilingualNames(body), weight.weight_kg);
       const categoryId = parseId(body.category_id, "category id");
       if (!(await menuModel.getCategory(db, categoryId))) {
         throw httpError(400, "Category not found");
       }
       const optionIds = parseOptionIds(body.option_ids);
-      const weights = resolveWeights(body, false, []);
       const created = await withTransaction(db, async (client) => {
         await assertOptionsExist(client, optionIds);
         const row = await menuModel.insertItem(client, {
@@ -174,14 +165,14 @@ export function createMenuService(db, auditLogService) {
           price: parseMoney(body.price, "price"),
           image: optionalText(body.image),
           image_url: optionalText(body.image_url),
-          weights_enabled: weights.enabled,
+          weights_enabled: weight.enabled,
+          weight_kg: weight.weight_kg,
           is_active: parseBoolean(body.is_active, true),
         });
         await menuModel.replaceItemOptions(client, row.id, optionIds);
-        await menuModel.replaceItemWeights(client, row.id, weights.options);
         return row;
       });
-      const serialized = serializeItem(created, optionIds, await menuModel.listWeightsForItem(db, created.id));
+      const serialized = serializeItem(created, optionIds);
       await writeAudit(auditLogService, meta, "CREATE", "menu_item", created.id, null, serialized);
       return serialized;
     },
@@ -191,18 +182,20 @@ export function createMenuService(db, auditLogService) {
       const current = await menuModel.getItem(db, itemId);
       if (!current) throw httpError(404, "Menu item not found");
       const currentOptionIds = await menuModel.listOptionIdsForItem(db, itemId);
-      const currentWeights = await menuModel.listWeightsForItem(db, itemId);
-      const names = bilingualNames({
-        name_en: body.name_en ?? current.name_en,
-        name_zh: body.name_zh ?? current.name_zh,
-        name: body.name ?? current.name,
-      });
+      const weight = resolveWeight(body, Boolean(current.weights_enabled), current.weight_kg);
+      const names = stripNames(
+        bilingualNames({
+          name_en: body.name_en ?? current.name_en,
+          name_zh: body.name_zh ?? current.name_zh,
+          name: body.name ?? current.name,
+        }),
+        weight.weight_kg,
+      );
       const categoryId = body.category_id === undefined ? String(current.category_id) : parseId(body.category_id, "category id");
       if (!(await menuModel.getCategory(db, categoryId))) {
         throw httpError(400, "Category not found");
       }
       const optionIds = body.option_ids === undefined ? currentOptionIds : parseOptionIds(body.option_ids);
-      const weights = resolveWeights(body, Boolean(current.weights_enabled), currentWeights);
       const updated = await withTransaction(db, async (client) => {
         await assertOptionsExist(client, optionIds);
         const row = await menuModel.updateItem(client, itemId, {
@@ -214,23 +207,21 @@ export function createMenuService(db, auditLogService) {
           price: body.price === undefined ? Number(current.price) : parseMoney(body.price, "price"),
           image: body.image === undefined ? current.image : optionalText(body.image),
           image_url: body.image_url === undefined ? current.image_url : optionalText(body.image_url),
-          weights_enabled: weights.enabled,
+          weights_enabled: weight.enabled,
+          weight_kg: weight.weight_kg,
           is_active: parseBoolean(body.is_active, current.is_active),
         });
         await menuModel.replaceItemOptions(client, itemId, optionIds);
-        if (body.weight_options !== undefined || body.weights_enabled !== undefined) {
-          await menuModel.replaceItemWeights(client, itemId, weights.options);
-        }
         return row;
       });
-      const serialized = serializeItem(updated, optionIds, await menuModel.listWeightsForItem(db, itemId));
+      const serialized = serializeItem(updated, optionIds);
       await writeAudit(
         auditLogService,
         meta,
         "UPDATE",
         "menu_item",
         itemId,
-        serializeItem(current, currentOptionIds, currentWeights),
+        serializeItem(current, currentOptionIds),
         serialized,
       );
       return serialized;
@@ -241,7 +232,6 @@ export function createMenuService(db, auditLogService) {
       const current = await menuModel.getItem(db, itemId);
       if (!current) throw httpError(404, "Menu item not found");
       const optionIds = await menuModel.listOptionIdsForItem(db, itemId);
-      const currentWeights = await menuModel.listWeightsForItem(db, itemId);
       await menuModel.deleteItem(db, itemId);
       await writeAudit(
         auditLogService,
@@ -249,7 +239,7 @@ export function createMenuService(db, auditLogService) {
         "DELETE",
         "menu_item",
         itemId,
-        serializeItem(current, optionIds, currentWeights),
+        serializeItem(current, optionIds),
         null,
       );
       return { ok: true };

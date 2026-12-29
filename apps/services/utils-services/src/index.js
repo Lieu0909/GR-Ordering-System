@@ -51,4 +51,4 @@ export {
   shopLocalToUtcIso,
   shopParts,
 } from "./timezone.js";
-export { findWeightOption, parseWeightKg, parseWeightOptions, roundWeightKg } from "./weight.js";
+export { formatWeightKg, parseWeightKg, roundWeightKg, stripWeightSuffix } from "./weight.js";

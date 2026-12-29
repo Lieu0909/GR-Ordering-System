@@ -247,51 +247,41 @@ test("user pay cannot be below sum total on create, update, or paid status", int
   assert.equal(markedPaid.status, 400);
 });
 
-test("weighted items price from stored options and reject unknown weights", integration, async () => {
+test("weighted items keep one weight, use the item price, and snapshot kg on the order line", integration, async () => {
   const category = await request(app).post("/v1/menu/categories").send({ name_en: "Roast", name_zh: "烧味" });
-  const item = await request(app).post("/v1/menu/items").send({
+  const missingWeight = await request(app).post("/v1/menu/items").send({
     category_id: category.body.id,
     name_en: "Roasted Pork",
     name_zh: "烧肉",
-    price: 48,
+    price: 38,
     weights_enabled: true,
-    weight_options: [
-      { weight_kg: 0.5, price: 24 },
-      { weight_kg: 1, price: 48 },
-    ],
+  });
+  assert.equal(missingWeight.status, 400);
+
+  const item = await request(app).post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Roasted Pork (0.5kg)",
+    name_zh: "烧肉（0.5kg）",
+    price: 38,
+    weights_enabled: true,
+    weight_kg: 0.5,
   });
   assert.equal(item.status, 201);
   assert.equal(item.body.weights_enabled, true);
-  assert.equal(item.body.weight_options.length, 2);
-
-  const missing = await request(app).post("/v1/orders").send({
-    receipt_id: "O100030-20261229",
-    pickup_at: "2026-12-29T04:00:00.000Z",
-    items: [{ menu_item_id: item.body.id, quantity: 1 }],
-  });
-  assert.equal(missing.status, 400);
-
-  const unknown = await request(app).post("/v1/orders").send({
-    receipt_id: "O100031-20261229",
-    pickup_at: "2026-12-29T04:00:00.000Z",
-    items: [{ menu_item_id: item.body.id, quantity: 1, weight_kg: 1.2 }],
-  });
-  assert.equal(unknown.status, 400);
+  assert.equal(item.body.weight_kg, 0.5);
+  assert.equal(item.body.name_en, "Roasted Pork");
+  assert.equal(item.body.name_zh, "烧肉");
 
   const created = await request(app).post("/v1/orders").send({
     receipt_id: "O100032-20261229",
     pickup_at: "2026-12-29T04:00:00.000Z",
-    items: [
-      { menu_item_id: item.body.id, quantity: 1, weight_kg: 0.5 },
-      { menu_item_id: item.body.id, quantity: 1, weight_kg: 1 },
-    ],
+    items: [{ menu_item_id: item.body.id, quantity: 2 }],
   });
   assert.equal(created.status, 201);
-  assert.equal(created.body.sum_total, 72);
-  assert.equal(created.body.items[0].unit_price, 24);
+  assert.equal(created.body.sum_total, 76);
+  assert.equal(created.body.items[0].unit_price, 38);
   assert.equal(created.body.items[0].weight_kg, 0.5);
-  assert.equal(created.body.items[1].unit_price, 48);
-  assert.equal(created.body.items[1].weight_kg, 1);
+  assert.equal(created.body.items[0].item_name_en, "Roasted Pork");
 
   const report = await request(app).get("/v1/reports").query({
     report_id: "GET_ALL_ORDER_REPORT",
@@ -299,8 +289,8 @@ test("weighted items price from stored options and reject unknown weights", inte
     to_datetime: "2026-12-29T23:59",
   });
   const metric = report.body.metrics.items.find((entry) => entry.name_en === "Roasted Pork");
-  assert.equal(metric.weight_kg, 1.5);
-  assert.equal(report.body.totals.weight_kg >= 1.5, true);
+  assert.equal(metric.weight_kg, 1);
+  assert.equal(report.body.totals.weight_kg >= 1, true);
 });
 
 test("invalid input returns 4xx", integration, async () => {

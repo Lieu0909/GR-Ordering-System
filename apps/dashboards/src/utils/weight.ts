@@ -8,15 +8,26 @@ export function formatWeightKg(value: number | null | undefined): string {
   return `${rounded}kg`;
 }
 
-export function itemNameWithWeight(name: string, weightKg?: number | null): string {
+const WEIGHT_SUFFIX_RE = /[\(（]\s*([0-9]+(?:\.[0-9]+)?)\s*kg\s*[\)）]\s*$/i;
+
+export function stripWeightSuffix(name: string, weightKg?: number | null): string {
+  const text = name.trim();
   const weight = formatWeightKg(weightKg);
-  return weight ? `${name} (${weight})` : name;
+  if (!text || !weight) return text;
+  const match = WEIGHT_SUFFIX_RE.exec(text);
+  if (!match) return text;
+  if (roundWeightKg(Number(match[1])) !== roundWeightKg(Number(weightKg))) return text;
+  return text.slice(0, match.index).trim();
 }
 
-export function weightPriceRange(options: Array<{ price: number }>): { min: number; max: number } | null {
-  if (!options.length) return null;
-  const prices = options.map((option) => option.price);
-  return { min: Math.min(...prices), max: Math.max(...prices) };
+export function itemNameWithWeight(name: string, weightKg?: number | null): string {
+  const weight = formatWeightKg(weightKg);
+  if (!weight) return name;
+  const match = WEIGHT_SUFFIX_RE.exec(name.trim());
+  if (match && roundWeightKg(Number(match[1])) === roundWeightKg(Number(weightKg))) {
+    return name;
+  }
+  return `${name} (${weight})`;
 }
 
 export type WeightSummaryPart = {

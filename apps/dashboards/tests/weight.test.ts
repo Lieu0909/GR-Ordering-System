@@ -6,8 +6,8 @@ import {
   formatWeightKg,
   itemNameWithWeight,
   roundWeightKg,
+  stripWeightSuffix,
   sumWeightKg,
-  weightPriceRange,
 } from "../src/utils/weight.ts";
 
 test("weight helpers avoid floating point noise", () => {
@@ -15,6 +15,13 @@ test("weight helpers avoid floating point noise", () => {
   assert.equal(formatWeightKg(1.5), "1.5kg");
   assert.equal(itemNameWithWeight("Roasted Pork", 0.5), "Roasted Pork (0.5kg)");
   assert.equal(formatOrderLine("Roasted Pork", 2, 0.5), "• Roasted Pork (0.5kg) * 2");
+});
+
+test("display suffix is not repeated when the name already includes it", () => {
+  assert.equal(itemNameWithWeight("Roasted Pork (0.5kg)", 0.5), "Roasted Pork (0.5kg)");
+  assert.equal(itemNameWithWeight("烧肉（1kg）", 1), "烧肉（1kg）");
+  assert.equal(stripWeightSuffix("Roasted Pork (0.5kg)", 0.5), "Roasted Pork");
+  assert.equal(stripWeightSuffix("烧肉（1kg）", 1), "烧肉");
 });
 
 test("weight breakdown sums sizes times quantity", () => {
@@ -26,8 +33,4 @@ test("weight breakdown sums sizes times quantity", () => {
     "0.5kg + 1kg = 1.5kg",
   );
   assert.equal(sumWeightKg([{ weight_kg: 0.5, quantity: 2 }, { weight_kg: 1, quantity: 1 }]), 2);
-});
-
-test("dish card price range uses weight option prices", () => {
-  assert.deepEqual(weightPriceRange([{ price: 24 }, { price: 48 }]), { min: 24, max: 48 });
 });
