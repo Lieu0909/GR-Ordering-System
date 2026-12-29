@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type DragEvent, type FormEvent } from "re
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
-import { draftsFromWeights, WeightOptionsEditor } from "@/components/menu/WeightOptionsEditor";
+import { WeightField } from "@/components/menu/WeightField";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
@@ -13,6 +13,7 @@ import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { fileToCompressedDataUrl } from "@/utils/image";
 import { englishName, getDisplayName, hasAtLeastOneName, menuItemImageSrc } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
+import { stripWeightSuffix } from "@/utils/weight";
 
 export type MenuItemDraft = {
   name_en: string;
@@ -23,7 +24,7 @@ export type MenuItemDraft = {
   image_url: string;
   option_ids: string[];
   weights_enabled: boolean;
-  weight_options: Array<{ weight_kg: string; price: string }>;
+  weight_kg: string;
 };
 
 type Props = {
@@ -45,7 +46,7 @@ function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
     image_url: "",
     option_ids: optionIds,
     weights_enabled: false,
-    weight_options: [],
+    weight_kg: "",
   };
 }
 
@@ -59,7 +60,7 @@ function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDra
     image_url: item.image_url ?? "",
     option_ids: item.option_ids ?? fallbackOptionIds,
     weights_enabled: Boolean(item.weights_enabled),
-    weight_options: draftsFromWeights(item.weight_options),
+    weight_kg: item.weight_kg == null ? "" : String(item.weight_kg),
   };
 }
 
@@ -91,8 +92,9 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const nameEn = draft.name_en.trim();
-    const nameZh = draft.name_zh.trim();
+    const weightKg = draft.weights_enabled ? Number(draft.weight_kg) : null;
+    const nameEn = stripWeightSuffix(draft.name_en.trim(), weightKg);
+    const nameZh = stripWeightSuffix(draft.name_zh.trim(), weightKg);
     const price = parseMoney(draft.price);
     if (!hasAtLeastOneName(nameEn, nameZh)) {
       setError(translate("menu.needNames"));
@@ -106,12 +108,9 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
       setError(translate("menu.needCategory"));
       return;
     }
-    if (draft.weights_enabled) {
-      const valid = draft.weight_options.filter((option) => Number(option.weight_kg) > 0 && parseMoney(option.price) !== null);
-      if (!valid.length) {
-        setError(translate("menu.needWeights"));
-        return;
-      }
+    if (draft.weights_enabled && !(Number(draft.weight_kg) > 0)) {
+      setError(translate("menu.needWeights"));
+      return;
     }
     setSaving(true);
     try {
@@ -237,17 +236,16 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         value={draft.option_ids}
         onChange={(option_ids) => setDraft((current) => ({ ...current, option_ids }))}
       />
-      <WeightOptionsEditor
+      <WeightField
         enabled={draft.weights_enabled}
-        options={draft.weight_options}
+        weightKg={draft.weight_kg}
         onEnabled={(weights_enabled) =>
           setDraft((current) => ({
             ...current,
             weights_enabled,
-            weight_options: weights_enabled && current.weight_options.length === 0 ? [{ weight_kg: "", price: "" }] : current.weight_options,
           }))
         }
-        onChange={(weight_options) => setDraft((current) => ({ ...current, weight_options }))}
+        onChange={(weight_kg) => setDraft((current) => ({ ...current, weight_kg }))}
       />
       {error ? <p className="form-error">{error}</p> : null}
     </BaseModal>

@@ -1330,6 +1330,29 @@ th button {
   padding: 0.45rem 0.55rem;
 }
 
+.menu-weight-field.is-compact {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 7.5rem;
+}
+
+.menu-weight-input {
+  flex: 1;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .order-panel-label {
   display: inline-flex;
   align-items: center;

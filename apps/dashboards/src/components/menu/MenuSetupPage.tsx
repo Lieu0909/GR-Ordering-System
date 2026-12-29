@@ -20,8 +20,8 @@ import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoriesModal } from "@/components/menu/CategoriesModal";
 import { MenuItemModal, type MenuItemDraft } from "@/components/menu/MenuItemModal";
-import { MenuWeightsModal } from "@/components/menu/MenuWeightsModal";
 import { OptionalRequestsModal } from "@/components/menu/OptionalRequestsModal";
+import { WeightField } from "@/components/menu/WeightField";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
 import { DishVisual } from "@/components/pos/DishVisual";
@@ -33,6 +33,7 @@ import { fileToCompressedDataUrl } from "@/utils/image";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
 import { paginate } from "@/utils/pagination";
+import { itemNameWithWeight, stripWeightSuffix } from "@/utils/weight";
 
 type PendingDelete =
   | { type: "item"; id: string }
@@ -45,7 +46,6 @@ export function MenuSetupPage() {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [itemModalOpen, setItemModalOpen] = useState(false);
-  const [weightsItem, setWeightsItem] = useState<MenuItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
@@ -107,11 +107,7 @@ export function MenuSetupPage() {
       image_url: draft.image_url,
       option_ids: draft.option_ids,
       weights_enabled: draft.weights_enabled,
-      weight_options: draft.weights_enabled
-        ? draft.weight_options
-            .map((option) => ({ weight_kg: Number(option.weight_kg), price: Number(option.price) }))
-            .filter((option) => option.weight_kg > 0)
-        : [],
+      weight_kg: draft.weights_enabled ? Number(draft.weight_kg) : null,
       is_active: true,
     };
     await withMenuError(async () => {
@@ -137,7 +133,7 @@ export function MenuSetupPage() {
         image_url: patch.image_url ?? item.image_url,
         option_ids: patch.option_ids ?? item.option_ids,
         weights_enabled: patch.weights_enabled ?? item.weights_enabled,
-        weight_options: patch.weight_options ?? item.weight_options,
+        weight_kg: patch.weight_kg === undefined ? item.weight_kg : patch.weight_kg,
         is_active: item.is_active,
       });
       await afterSave();
@@ -145,19 +141,34 @@ export function MenuSetupPage() {
   }
 
   async function saveEnglishName(item: MenuItem, next: string) {
-    if (!hasAtLeastOneName(next, chineseName(item))) {
+    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null);
+    if (!hasAtLeastOneName(name, chineseName(item))) {
       setNotice({ tone: "error", message: translate("menu.needNames") });
       return;
     }
-    await patchItem(item, { name_en: next });
+    await patchItem(item, { name_en: name });
   }
 
   async function saveChineseName(item: MenuItem, next: string) {
-    if (!hasAtLeastOneName(englishName(item), next)) {
+    const name = stripWeightSuffix(next, item.weights_enabled ? item.weight_kg : null);
+    if (!hasAtLeastOneName(englishName(item), name)) {
       setNotice({ tone: "error", message: translate("menu.needNames") });
       return;
     }
-    await patchItem(item, { name_zh: next });
+    await patchItem(item, { name_zh: name });
+  }
+
+  async function saveWeight(item: MenuItem, enabled: boolean, rawWeight: string) {
+    if (!enabled) {
+      await patchItem(item, { weights_enabled: false, weight_kg: null });
+      return;
+    }
+    const weightKg = Number(rawWeight);
+    if (!Number.isFinite(weightKg) || weightKg <= 0) {
+      setNotice({ tone: "error", message: translate("menu.needWeights") });
+      return;
+    }
+    await patchItem(item, { weights_enabled: true, weight_kg: weightKg });
   }
 
   async function savePrice(item: MenuItem, next: string) {
@@ -276,12 +287,21 @@ export function MenuSetupPage() {
                         fileInputRef.current?.click();
                       }}
                     >
-                      <DishVisual image={item.image} imageUrl={item.image_url} label={getDisplayName(item, locale)} />
+                      <DishVisual
+                        image={item.image}
+                        imageUrl={item.image_url}
+                        label={itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null)}
+                      />
                     </button>
                   </td>
                   <td>
                     <InlineEditField
                       value={englishName(item)}
+                      displayValue={
+                        englishName(item)
+                          ? itemNameWithWeight(englishName(item), item.weights_enabled ? item.weight_kg : null)
+                          : ""
+                      }
                       ariaLabel={translate("menu.englishName")}
                       onSave={(next) => saveEnglishName(item, next)}
                     />
@@ -289,6 +309,11 @@ export function MenuSetupPage() {
                   <td>
                     <InlineEditField
                       value={chineseName(item)}
+                      displayValue={
+                        chineseName(item)
+                          ? itemNameWithWeight(chineseName(item), item.weights_enabled ? item.weight_kg : null)
+                          : ""
+                      }
                       ariaLabel={translate("menu.chineseName")}
                       onSave={(next) => saveChineseName(item, next)}
                     />
@@ -325,11 +350,15 @@ export function MenuSetupPage() {
                     />
                   </td>
                   <td>
-                    <button className="text-btn" type="button" onClick={() => setWeightsItem(item)}>
-                      {item.weights_enabled
-                        ? (item.weight_options ?? []).map((option) => `${option.weight_kg}kg`).join(", ") || translate("menu.weights")
-                        : translate("menu.weightsOff")}
-                    </button>
+                    <WeightField
+                      compact
+                      enabled={Boolean(item.weights_enabled)}
+                      weightKg={item.weight_kg == null ? "" : String(item.weight_kg)}
+                      onEnabled={(enabled) => {
+                        if (!enabled) void saveWeight(item, false, "");
+                      }}
+                      onChange={(weightKg) => void saveWeight(item, true, weightKg)}
+                    />
                   </td>
                   <td>
                     <div className="row-actions">
@@ -352,13 +381,6 @@ export function MenuSetupPage() {
         <PaginationBar page={paged.page} pageSize={paged.page_size} total={paged.total} onPageChange={setPage} />
       </section>
 
-      <MenuWeightsModal
-        item={weightsItem}
-        onClose={() => setWeightsItem(null)}
-        onSave={async (item, patch) => {
-          await patchItem(item, patch);
-        }}
-      />
       <MenuItemModal
         open={itemModalOpen}
         item={null}

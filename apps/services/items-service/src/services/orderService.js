@@ -16,8 +16,6 @@ import {
 } from "../../../utils-services/src/http.js";
 import { clampPage, clampPageSize, pageOffset } from "../../../utils-services/src/pagination.js";
 import { compactShopDate, parsePickupAt, shopDate } from "../../../utils-services/src/timezone.js";
-import { findWeightOption, parseWeightKg } from "../../../utils-services/src/weight.js";
-import * as menuModel from "../models/menuModel.js";
 import * as orderModel from "../models/orderModel.js";
 import { readQuery } from "../queries.js";
 import { serializeOrder } from "../serialize.js";
@@ -57,20 +55,11 @@ async function buildLines(db, items) {
       throw httpError(400, `Menu item ${menuItemId} was not found`);
     }
     const quantity = parsePositiveInt(item.quantity, "quantity");
-    let unitPrice = Number(menuItem.price);
-    let weightKg = null;
-    if (menuItem.weights_enabled) {
-      weightKg = parseWeightKg(item.weight_kg, "weight_kg");
-      const options = await menuModel.listWeightsForItem(db, menuItem.id);
-      const match = findWeightOption(options, weightKg);
-      if (!match) {
-        throw httpError(400, `Weight ${weightKg}kg is not available for this item`);
-      }
-      unitPrice = Number(match.price);
-      weightKg = Number(match.weight_kg);
-    } else if (item.weight_kg !== undefined && item.weight_kg !== null && item.weight_kg !== "") {
-      throw httpError(400, "This item does not use weight options");
-    }
+    const unitPrice = Number(menuItem.price);
+    const weightKg =
+      menuItem.weights_enabled && menuItem.weight_kg !== null && menuItem.weight_kg !== undefined
+        ? Number(menuItem.weight_kg)
+        : null;
     const selected = Array.isArray(item.selected_options)
       ? item.selected_options.map((option) => String(option))
       : [];

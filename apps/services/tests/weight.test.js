@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findWeightOption, parseWeightKg, parseWeightOptions, roundWeightKg } from "../utils-services/src/weight.js";
+import { formatWeightKg, parseWeightKg, roundWeightKg, stripWeightSuffix } from "../utils-services/src/weight.js";
 
 test("parseWeightKg rejects zero and rounds to 3 decimals", () => {
   assert.equal(parseWeightKg("0.5"), 0.5);
@@ -8,17 +8,9 @@ test("parseWeightKg rejects zero and rounds to 3 decimals", () => {
   assert.throws(() => parseWeightKg(0), /greater than 0/);
 });
 
-test("parseWeightOptions requires unique positive weights and prices", () => {
-  const options = parseWeightOptions(
-    [
-      { weight_kg: 0.5, price: 24 },
-      { weight_kg: 1, price: 48 },
-    ],
-    { required: true },
-  );
-  assert.equal(options.length, 2);
-  assert.equal(findWeightOption(options, 0.5)?.price, 24);
-  assert.equal(findWeightOption(options, 1.2), null);
-  assert.throws(() => parseWeightOptions([{ weight_kg: 0.5, price: 24 }, { weight_kg: 0.5, price: 20 }]), /Duplicate/);
-  assert.throws(() => parseWeightOptions([], { required: true }), /at least one weight/);
+test("stripWeightSuffix removes a matching display suffix only", () => {
+  assert.equal(formatWeightKg(0.5), "0.5kg");
+  assert.equal(stripWeightSuffix("Roasted Pork (0.5kg)", 0.5), "Roasted Pork");
+  assert.equal(stripWeightSuffix("烧肉（1kg）", 1), "烧肉");
+  assert.equal(stripWeightSuffix("Roasted Pork (1kg)", 0.5), "Roasted Pork (1kg)");
 });

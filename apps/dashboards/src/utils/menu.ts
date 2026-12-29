@@ -51,11 +51,10 @@ export function hydrateMenuItem(item: MenuItem, fallbackOptionIds: string[] = []
     image_url: imageUrl,
     option_ids: item.option_ids ?? fallbackOptionIds,
     weights_enabled: Boolean(item.weights_enabled),
-    weight_options: (item.weight_options ?? []).map((option) => ({
-      ...option,
-      weight_kg: Number(option.weight_kg),
-      price: Number(option.price),
-    })),
+    weight_kg:
+      item.weights_enabled && item.weight_kg !== null && item.weight_kg !== undefined
+        ? Number(item.weight_kg)
+        : null,
   };
 }
 
