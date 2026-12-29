@@ -21,9 +21,8 @@ import { formatReceiptId } from "../src/utils/receipt.ts";
 test("local DateTimePicker values convert to UTC ISO strings ending in Z", () => {
   const local = "2026-12-28T11:30";
   const utc = localDateTimeInputToUtcIso(local);
-  const expected = new Date(2026, 11, 28, 11, 30, 0, 0).toISOString();
 
-  assert.equal(utc, expected);
+  assert.equal(utc, "2026-12-28T03:30:00.000Z");
   assert.equal(utc.endsWith("Z"), true);
   assert.match(utc, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 });

@@ -1,85 +1,129 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { deleteOrder, filterOrders, updateOrderStatus } from "@/api/order";
+import { deleteOrder, listOrder, updateOrderStatus } from "@/api/order";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { LoadError } from "@/components/common/LoadError";
+import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { SearchField } from "@/components/common/SearchField";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { Tabs } from "@/components/common/Tabs";
 import { PageBody } from "@/components/layout/PageBody";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
+import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
-import type { OrderStatus } from "@/types";
-import { formatUtcToLocalDateTime } from "@/utils/date";
+import type { OrderStatus, PreOrder, ReportOrderLine } from "@/types";
+import { formatUtcToShopDateTime } from "@/utils/date";
 import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
-import { paginate } from "@/utils/pagination";
 
 export function OrderListingPage() {
   const searchParams = useSearchParams();
-  const { orders, items, locale, refreshOrders, translate, setNotice } = useApp();
-
-  function orderLabel(order: (typeof orders)[number]) {
-    return order.items
-      .map((line) => {
-        const menuItem = items.find((item) => item.id === line.menu_item_id);
-        const name = menuItem ? getDisplayName(menuItem, locale) : line.item_name;
-        return `${name} x${line.quantity}`;
-      })
-      .join(", ");
-  }
+  const { items, options, locale, translate, setNotice } = useApp();
   const [tab, setTab] = useState<OrderStatus>("PRE_ORDER");
   const [archived, setArchived] = useState(false);
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [rows, setRows] = useState<PreOrder[]>([]);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
-  const filtered = useMemo(
-    () => filterOrders(orders, { status: tab, include_archived: archived, search: query }),
-    [orders, tab, archived, query],
-  );
-  const paged = paginate(filtered, page, pageSize);
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      const result = await listOrder({
+        status: tab,
+        include_archived: archived,
+        search: query,
+        page,
+        page_size: pageSize,
+      });
+      setRows(result.rows);
+      setTotal(result.total);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load orders");
+    }
+  }, [tab, archived, query, page, pageSize]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [tab, archived, query, pageSize]);
+
+  function orderLines(order: PreOrder): ReportOrderLine[] {
+    return order.items.map((line) => {
+      const menuItem = items.find((item) => item.id === line.menu_item_id);
+      return {
+        name: menuItem
+          ? getDisplayName(menuItem, locale)
+          : locale === "zh"
+            ? line.item_name_zh || line.item_name_en || line.item_name
+            : line.item_name_en || line.item_name_zh || line.item_name,
+        quantity: line.quantity,
+        options: line.selected_options.map((optionName) => {
+          const option = options.find((entry) => entry.name === optionName || entry.name_en === optionName || entry.name_zh === optionName);
+          return option ? getDisplayName(option, locale) : optionName;
+        }),
+        remarks: line.remarks,
+      };
+    });
+  }
 
   async function changeStatus(id: string, status: OrderStatus) {
-    await updateOrderStatus(id, status);
-    await refreshOrders();
-    setNotice({ tone: "success", message: translate("toast.statusUpdated") });
+    try {
+      await updateOrderStatus(id, status);
+      await load();
+      setNotice({ tone: "success", message: translate("toast.statusUpdated") });
+    } catch (err) {
+      setNotice({ tone: "error", message: err instanceof Error ? err.message : "Unable to update status" });
+    }
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return;
-    await deleteOrder(pendingDelete);
-    await refreshOrders();
-    setPendingDelete(null);
-    setNotice({ tone: "success", message: translate("toast.deleted") });
+    try {
+      await deleteOrder(pendingDelete);
+      setPendingDelete(null);
+      await load();
+      setNotice({ tone: "success", message: translate("toast.deleted") });
+    } catch (err) {
+      setNotice({ tone: "error", message: err instanceof Error ? err.message : "Unable to delete order" });
+    }
   }
 
   return (
     <PageBody>
       <section className="panel listing-panel">
         <div className="page-heading">
-          <h1>{translate("listing.title")}</h1>
+          <PageTitle>{translate("listing.title")}</PageTitle>
           <Link href={ROUTES.preOrderNew}>
             <ButtonPrimary type="button">{translate("listing.newOrder")}</ButtonPrimary>
           </Link>
         </div>
-        <div className="tab-row">
-          {LISTING_TABS.map((status) => (
-            <button key={status} className={tab === status ? "is-active" : ""} type="button" onClick={() => setTab(status)}>
-              {translate(`status.${status}`)}
-            </button>
-          ))}
-          <label className="toggle">
-            <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
-            {translate("listing.archived")}
-          </label>
-        </div>
+        <Tabs
+          tabs={LISTING_TABS.map((status) => ({ id: status, label: translate(`status.${status}`) }))}
+          value={tab}
+          onChange={setTab}
+          extra={
+            <label className="toggle">
+              <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
+              {translate("listing.archived")}
+            </label>
+          }
+        />
         <SearchField value={query} onChange={setQuery} placeholder={translate("listing.search")} />
+        {error ? <LoadError message={error} onRetry={() => void load()} /> : null}
         <div className="table-wrap desktop-only">
           <table className="listing-table">
             <thead>
@@ -94,13 +138,21 @@ export function OrderListingPage() {
               </tr>
             </thead>
             <tbody>
-              {paged.rows.map((order) => (
+              {rows.map((order) => (
                 <tr key={order.id}>
                   <td>{order.receipt_id}</td>
+                  <td>{formatUtcToShopDateTime(order.pickup_at)}</td>
                   <td>
-                    {formatUtcToLocalDateTime(order.pickup_at)}
+                    <OrderLinesCell
+                      lines={orderLines(order)}
+                      expanded={expandedIds.includes(order.id)}
+                      onToggle={() =>
+                        setExpandedIds((current) =>
+                          current.includes(order.id) ? current.filter((id) => id !== order.id) : [...current, order.id],
+                        )
+                      }
+                    />
                   </td>
-                  <td>{orderLabel(order)}</td>
                   <td>{formatMoney(order.sum_total)}</td>
                   <td>
                     <StatusBadge value={order.payment_status} />
@@ -126,13 +178,19 @@ export function OrderListingPage() {
           </table>
         </div>
         <div className="stack-cards mobile-only">
-          {paged.rows.map((order) => (
+          {rows.map((order) => (
             <article key={order.id} className="stack-card">
               <strong>{order.receipt_id}</strong>
-              <p>
-                {formatUtcToLocalDateTime(order.pickup_at)}
-              </p>
-              <p>{orderLabel(order)}</p>
+              <p>{formatUtcToShopDateTime(order.pickup_at)}</p>
+              <OrderLinesCell
+                lines={orderLines(order)}
+                expanded={expandedIds.includes(order.id)}
+                onToggle={() =>
+                  setExpandedIds((current) =>
+                    current.includes(order.id) ? current.filter((id) => id !== order.id) : [...current, order.id],
+                  )
+                }
+              />
               <p>{formatMoney(order.sum_total)}</p>
               <StatusBadge value={order.status} />
               <div className="row-actions">
@@ -144,11 +202,11 @@ export function OrderListingPage() {
             </article>
           ))}
         </div>
-        {paged.rows.length === 0 ? <p className="muted">{translate("listing.empty")}</p> : null}
+        {!error && rows.length === 0 ? <p className="muted">{translate("listing.empty")}</p> : null}
         <PaginationBar
-          page={paged.page}
-          pageSize={paged.page_size}
-          total={paged.total}
+          page={page}
+          pageSize={pageSize}
+          total={total}
           onPageChange={setPage}
           onPageSizeChange={(size) => {
             setPageSize(size);

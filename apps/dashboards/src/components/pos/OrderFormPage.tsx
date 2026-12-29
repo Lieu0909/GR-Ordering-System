@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { SearchField } from "@/components/common/SearchField";
+import { LoadError } from "@/components/common/LoadError";
+import { PageTitle } from "@/components/common/PageTitle";
 import { PageBody } from "@/components/layout/PageBody";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
 import { CategoryPills } from "@/components/pos/CategoryPills";
@@ -82,7 +84,19 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   async function finishSave(payment: "PAID" | "UNPAID") {
     const ok = await form.save(payment);
     setConfirmOpen(false);
+    if (ok === "DUPLICATE_RECEIPT") {
+      setDuplicateOpen(true);
+      return;
+    }
     if (ok) router.push(ROUTES.preOrder);
+  }
+
+  if (form.loadError) {
+    return (
+      <PageBody>
+        <LoadError message={form.loadError} onRetry={() => window.location.reload()} />
+      </PageBody>
+    );
   }
 
   return (
@@ -91,7 +105,7 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
         <div className="pos-center">
           <div className="page-heading">
             <div>
-              <h1>{translate("pos.title")}</h1>
+              <PageTitle>{translate("pos.title")}</PageTitle>
               <p className="muted">{translate("pos.breadcrumb")}</p>
             </div>
             <div className="heading-actions">
@@ -116,7 +130,11 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
               />
             ))}
           </div>
-          {visibleItems.length === 0 ? <p className="muted">{translate("pos.noDishes")}</p> : null}
+          {items.length === 0 ? (
+            <p className="muted">{translate("pos.emptyMenu")}</p>
+          ) : visibleItems.length === 0 ? (
+            <p className="muted">{translate("pos.noDishes")}</p>
+          ) : null}
         </div>
         <div className={`pos-cart ${cartOpen ? "is-open" : ""}`}>
           <OrderPanel

@@ -1,4 +1,5 @@
 export const SHOP_NAME = "老香港油鸡";
+export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;
@@ -37,12 +38,6 @@ export const LANGUAGE = {
 } as const;
 
 export const STORAGE_KEYS = {
-  settings: "gr.settings",
-  categories: "gr.menu.categories",
-  items: "gr.menu.items",
-  options: "gr.menu.options",
-  orders: "gr.orders",
-  receiptSeq: "gr.receiptSeq",
   sidebarCollapsed: "gr.sidebarCollapsed",
 } as const;
 

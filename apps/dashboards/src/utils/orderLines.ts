@@ -13,14 +13,14 @@ export type FlatOrderLine = {
 };
 
 export function formatOrderLine(name: string, quantity: number): string {
-  return `- ${name} * ${quantity}`;
+  return `• ${name} * ${quantity}`;
 }
 
 export function flattenOrderLines(lines: ReportOrderLine[]): FlatOrderLine[] {
   return lines.flatMap((line) => {
     const rows: FlatOrderLine[] = [{ text: formatOrderLine(line.name, line.quantity), kind: "item" }];
-    for (const option of line.options) rows.push({ text: `- ${option}`, kind: "detail" });
-    if (line.remarks.trim()) rows.push({ text: `- ${line.remarks.trim()}`, kind: "detail" });
+    for (const option of line.options) rows.push({ text: `• ${option}`, kind: "detail" });
+    if (line.remarks.trim()) rows.push({ text: `• ${line.remarks.trim()}`, kind: "detail" });
     return rows;
   });
 }

@@ -85,8 +85,12 @@ export function NamedListModal({
     setError("");
     const current = rowFromItem(row);
     if (nameEn === current.name_en && nameZh === current.name_zh) return;
-    await onSave(row.id, { name_en: nameEn, name_zh: nameZh });
-    setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
+    try {
+      await onSave(row.id, { name_en: nameEn, name_zh: nameZh });
+      setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
+    }
   }
 
   async function saveNew() {
@@ -97,10 +101,14 @@ export function NamedListModal({
       return;
     }
     setError("");
-    await onCreate({ name_en: nameEn, name_zh: nameZh });
-    setAdding(false);
-    setNewRow({ name_en: "", name_zh: "" });
-    setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
+    try {
+      await onCreate({ name_en: nameEn, name_zh: nameZh });
+      setAdding(false);
+      setNewRow({ name_en: "", name_zh: "" });
+      setNotice({ tone: "success", message: translate("toast.savedSuccessfully") });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
+    }
   }
 
   const inputClass =

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import request from "supertest";
-import { createApp } from "../utils-services/src/express/app.js";
+import { createApp } from "../src/shared/express/app.js";
 
 function createTestApp({ dbHealthy = true } = {}) {
   const db = {

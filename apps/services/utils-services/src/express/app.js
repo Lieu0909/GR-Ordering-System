@@ -1,7 +1,7 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { SHOP_NAME } from "../constants.js";
+import { JSON_BODY_LIMIT, SHOP_NAME } from "../constants.js";
 import { checkDatabase } from "../db/pool.js";
 import { asyncHandler, ExpressErrorHandler } from "./middleware.js";
 
@@ -13,7 +13,7 @@ export function createBaseApp({ db, auditLogService, settings, serviceName, v1 }
   app.locals.settings = settings;
 
   app.use(helmet());
-  app.use(express.json({ limit: "1mb" }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   const origins = (settings?.corsOrigins || "")
     .split(",")

@@ -1,1 +1,1 @@
-(o.pickup_at AT TIME ZONE current_setting('TimeZone')) >= {{from_param}}::timestamp
+o.pickup_at >= {{from_param}}::timestamptz

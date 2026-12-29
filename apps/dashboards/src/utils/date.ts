@@ -1,3 +1,5 @@
+import { SHOP_TIMEZONE } from "@/constants";
+
 const LOCAL_DATE_TIME_RE =
   /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
 
@@ -7,11 +9,29 @@ export type PickupFields = {
   pickup_time?: string | null;
 };
 
+function shopParts(date: Date) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: SHOP_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(date).map((part) => [part.type, part.value]));
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: parts.hour,
+    minute: parts.minute,
+  };
+}
+
 export function todayIso(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const parts = shopParts(date);
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }
 
 export function compactDate(isoDate: string): string {
@@ -19,7 +39,8 @@ export function compactDate(isoDate: string): string {
 }
 
 export function nowTime(date = new Date()): string {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const parts = shopParts(date);
+  return `${parts.hour}:${parts.minute}`;
 }
 
 export function nowDateTimeLocal(date = new Date()): string {
@@ -90,33 +111,24 @@ export function calendarMonthCells(year: number, month: number, weekStartsOn: 0 
   return cells;
 }
 
-function parseLocalDateTime(value: string): Date | null {
-  const match = LOCAL_DATE_TIME_RE.exec(value.trim());
-  if (!match) return null;
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5]),
-    Number(match[6] ?? "0"),
-    0,
-  );
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function parseInstant(value: string): Date | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Convert a DateTimePicker local value (`YYYY-MM-DDTHH:mm`) to a UTC ISO-8601 string ending in `Z`. */
+/** Convert a DateTimePicker shop-local value (`YYYY-MM-DDTHH:mm`) to a UTC ISO-8601 string ending in `Z`. */
 export function localDateTimeInputToUtcIso(value: string): string {
-  const parsed = parseLocalDateTime(value);
+  const parsed = parseDateTimeLocalValue(value);
   if (!parsed) {
     throw new Error("Invalid local datetime");
   }
-  return parsed.toISOString();
+  const utc = new Date(
+    `${parsed.year}-${String(parsed.month).padStart(2, "0")}-${String(parsed.day).padStart(2, "0")}T${parsed.hour}:${parsed.minute}:00+08:00`,
+  );
+  if (Number.isNaN(utc.getTime())) {
+    throw new Error("Invalid local datetime");
+  }
+  return utc.toISOString();
 }
 
 /** Convert a stored UTC ISO timestamp back to a DateTimePicker local value. */
@@ -202,4 +214,70 @@ export function migrateStoredOrder<T extends PickupFields>(
   delete next.pickup_date;
   delete next.pickup_time;
   return next;
+}
+
+export function shopTodayIso(date = new Date()): string {
+  return todayIso(date);
+}
+
+export function formatUtcToShopDate(iso: string): string {
+  const parsed = parseInstant(iso);
+  return parsed ? shopTodayIso(parsed) : "";
+}
+
+export function formatUtcToShopTime(iso: string): string {
+  const parsed = parseInstant(iso);
+  if (!parsed) return "";
+  const parts = shopParts(parsed);
+  return `${parts.hour}:${parts.minute}`;
+}
+
+export function formatUtcToShopDateTime(iso: string): string {
+  const date = formatUtcToShopDate(iso);
+  const time = formatUtcToShopTime(iso);
+  return date && time ? `${date} ${time}` : "";
+}
+
+export function shopDateTimeLocal(date = new Date()): string {
+  const parts = shopParts(date);
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}T${parts.hour}:${parts.minute}`;
+}
+
+function addShopDays(isoDate: string, days: number): string {
+  const utc = new Date(`${isoDate}T12:00:00+08:00`);
+  utc.setUTCDate(utc.getUTCDate() + days);
+  return shopTodayIso(utc);
+}
+
+export type QuickRange = "today" | "tomorrow" | "this_week" | "this_month" | "custom";
+
+export function shopRangeForPreset(preset: Exclude<QuickRange, "custom">, now = new Date()) {
+  const today = shopTodayIso(now);
+  if (preset === "today") {
+    return { from: `${today}T00:00`, to: `${today}T23:59` };
+  }
+  if (preset === "tomorrow") {
+    const tomorrow = addShopDays(today, 1);
+    return { from: `${tomorrow}T00:00`, to: `${tomorrow}T23:59` };
+  }
+  if (preset === "this_week") {
+    const weekday = new Date(`${today}T12:00:00+08:00`).getUTCDay();
+    const mondayOffset = weekday === 0 ? -6 : 1 - weekday;
+    const start = addShopDays(today, mondayOffset);
+    const end = addShopDays(start, 6);
+    return { from: `${start}T00:00`, to: `${end}T23:59` };
+  }
+  const parts = shopParts(now);
+  const start = `${parts.year}-${String(parts.month).padStart(2, "0")}-01`;
+  const lastDay = new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate();
+  const end = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  return { from: `${start}T00:00`, to: `${end}T23:59` };
+}
+
+export function detectQuickRange(from: string, to: string, now = new Date()): QuickRange {
+  for (const preset of ["today", "tomorrow", "this_week", "this_month"] as const) {
+    const range = shopRangeForPreset(preset, now);
+    if (range.from === from && range.to === to) return preset;
+  }
+  return "custom";
 }

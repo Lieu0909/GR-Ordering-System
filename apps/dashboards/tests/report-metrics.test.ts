@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildReportRows, filterOrdersForReport, summarize } from "../src/api/report.ts";
-import { SAMPLE_CATEGORIES, SAMPLE_ITEMS, createSampleOrders } from "../src/data/sampleData.ts";
-import { isUtcInLocalDateTimeRange, localDateAndTimeToUtcIso } from "../src/utils/date.ts";
+import { summarize } from "../src/api/report.ts";
+import { FIXTURE_CATEGORIES, FIXTURE_ITEMS, fixtureOrders } from "./fixtures.ts";
+import { isUtcInLocalDateTimeRange, localDateAndTimeToUtcIso, shopRangeForPreset } from "../src/utils/date.ts";
 import { resolveInlineEditAction, shouldCommitInlineEdit } from "../src/utils/inlineEdit.ts";
 import { aggregateCategoryQuantities, aggregateMenuItemQuantities } from "../src/utils/reportMetrics.ts";
 
 test("aggregates item and category quantities from the filtered orders", () => {
-  const orders = createSampleOrders().filter((order) => order.id === "ord_1" || order.id === "ord_25");
-  const items = aggregateMenuItemQuantities(orders, SAMPLE_ITEMS, "zh");
-  const categories = aggregateCategoryQuantities(orders, SAMPLE_ITEMS, SAMPLE_CATEGORIES, "zh");
+  const orders = fixtureOrders();
+  const items = aggregateMenuItemQuantities(orders, FIXTURE_ITEMS, "zh");
+  const categories = aggregateCategoryQuantities(orders, FIXTURE_ITEMS, FIXTURE_CATEGORIES, "zh");
 
-  assert.equal(items.find((entry) => entry.id === "item_soy")?.quantity, 1);
-  assert.equal(items.find((entry) => entry.id === "item_daily_soup")?.name, "例汤");
-  assert.equal(items.find((entry) => entry.id === "item_daily_soup")?.quantity, 2);
-  assert.equal(categories.find((entry) => entry.id === "cat_chicken")?.quantity, 1);
-  assert.equal(categories.find((entry) => entry.id === "cat_rice")?.quantity, 2);
+  assert.equal(items.find((entry) => entry.id === "21")?.quantity, 1);
+  assert.equal(items.find((entry) => entry.id === "22")?.name, "例汤");
+  assert.equal(items.find((entry) => entry.id === "22")?.quantity, 2);
+  assert.equal(categories.find((entry) => entry.id === "1")?.quantity, 1);
+  assert.equal(categories.find((entry) => entry.id === "2")?.quantity, 2);
 });
 
 test("report datetime filters compare local pickup time converted from UTC", () => {
@@ -25,36 +25,35 @@ test("report datetime filters compare local pickup time converted from UTC", () 
   assert.equal(isUtcInLocalDateTimeRange(pickup, "2026-12-29", "2026-12-29"), true);
 });
 
-test("report rows and totals respect datetime, category, and status filters", () => {
-  const orders = createSampleOrders();
-  const filtered = filterOrdersForReport(
+test("summarize counts paid and unpaid rows", () => {
+  const totals = summarize([
     {
+      id: "1",
+      receipt_id: "O1",
+      pickup_at: "2026-12-29T03:30:00.000Z",
+      pickup_date: "2026-12-29",
+      pickup_time: "11:30",
+      order: "",
+      items: [],
+      sum_total: 10,
+      payment_status: "PAID",
       status: "PRE_ORDER",
-      category_id: "cat_rice",
-      sort_by: "pickup",
-      sort_dir: "desc",
-      page: 1,
-      page_size: 20,
     },
-    orders,
-  );
-  assert.ok(filtered.every((order) => order.status === "PRE_ORDER"));
-  assert.ok(filtered.some((order) => order.id === "ord_25"));
+  ]);
+  assert.equal(totals.orders, 1);
+  assert.equal(totals.paid, 1);
+});
 
-  const rows = buildReportRows(
-    {
-      status: "PRE_ORDER",
-      category_id: "cat_rice",
-      sort_by: "pickup",
-      sort_dir: "desc",
-      page: 1,
-      page_size: 50,
-    },
-    orders,
-  );
-  const totals = summarize(rows);
-  assert.equal(totals.orders, rows.length);
-  assert.ok(rows.some((row) => row.id === "ord_25"));
+test("this month quick range covers the shop calendar month", () => {
+  const range = shopRangeForPreset("this_month", new Date("2026-12-29T04:00:00.000Z"));
+  assert.equal(range.from, "2026-12-01T00:00");
+  assert.equal(range.to, "2026-12-31T23:59");
+});
+
+test("this week quick range starts on Monday in the shop timezone", () => {
+  const range = shopRangeForPreset("this_week", new Date("2026-12-29T04:00:00.000Z"));
+  assert.equal(range.from, "2026-12-28T00:00");
+  assert.equal(range.to, "2027-01-03T23:59");
 });
 
 test("inline edit saves on enter or blur and cancels on escape", () => {

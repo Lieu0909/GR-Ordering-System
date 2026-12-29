@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { LoadError } from "@/components/common/LoadError";
 import { NotificationModal } from "@/components/modals/NotificationModal";
 import { ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
-import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/data/localStore";
+import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/data/uiPrefs";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -15,7 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState("");
   const pathname = usePathname();
   const router = useRouter();
-  const { translate } = useApp();
+  const { translate, loadError, reload } = useApp();
 
   useEffect(() => {
     setSidebarCollapsed(loadSidebarCollapsed());
@@ -72,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }}
           onMenu={handleHeaderMenu}
         />
-        {children}
+        {loadError ? <LoadError message={loadError} onRetry={() => void reload()} /> : children}
       </div>
       <NotificationModal />
     </div>

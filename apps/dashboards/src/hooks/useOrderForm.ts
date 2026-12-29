@@ -13,7 +13,6 @@ import {
 import { createId } from "@/utils/id";
 import { getDisplayName } from "@/utils/menu";
 import { changeDue, lineTotal, parseMoney, sumItems } from "@/utils/money";
-import { isDuplicateReceipt } from "@/utils/receipt";
 
 const emptyDraft = (): OrderDraft => ({
   receipt_id: "",
@@ -26,35 +25,41 @@ const emptyDraft = (): OrderDraft => ({
 });
 
 export function useOrderForm(orderId?: string) {
-  const { settings, orders, refreshOrders, setNotice, translate } = useApp();
+  const { settings, setNotice, translate } = useApp();
   const [draft, setDraft] = useState<OrderDraft>(emptyDraft);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (orderId) {
-        const existing = await getOrder(orderId);
-        if (!existing || cancelled) return;
-        setDraft({
-          id: existing.id,
-          receipt_id: existing.receipt_id,
-          pickup_datetime: utcIsoToLocalDateTimeInput(existing.pickup_at),
-          user_pay: existing.user_pay === null ? "" : String(existing.user_pay),
-          remarks: existing.remarks,
-          items: existing.items,
-          payment_status: existing.payment_status,
-          status: existing.status,
-        });
-        return;
-      }
+      try {
+        setLoadError(null);
+        if (orderId) {
+          const existing = await getOrder(orderId);
+          if (cancelled) return;
+          setDraft({
+            id: existing.id,
+            receipt_id: existing.receipt_id,
+            pickup_datetime: utcIsoToLocalDateTimeInput(existing.pickup_at),
+            user_pay: existing.user_pay === null ? "" : String(existing.user_pay),
+            remarks: existing.remarks,
+            items: existing.items,
+            payment_status: existing.payment_status,
+            status: existing.status,
+          });
+          return;
+        }
 
-      const pickupDatetime = nowDateTimeLocal();
-      const receipt =
-        settings.receipt_id_mode === "AUTO"
-          ? await peekNextReceiptId(localDateFromDateTimeInput(pickupDatetime))
-          : "";
-      if (!cancelled) setDraft({ ...emptyDraft(), pickup_datetime: pickupDatetime, receipt_id: receipt });
+        const pickupDatetime = nowDateTimeLocal();
+        const receipt =
+          settings.receipt_id_mode === "AUTO"
+            ? await peekNextReceiptId(localDateFromDateTimeInput(pickupDatetime))
+            : "";
+        if (!cancelled) setDraft({ ...emptyDraft(), pickup_datetime: pickupDatetime, receipt_id: receipt });
+      } catch (error) {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Unable to load order");
+      }
     })();
     return () => {
       cancelled = true;
@@ -109,7 +114,6 @@ export function useOrderForm(orderId?: string) {
     if (!draft.receipt_id.trim()) return translate("toast.needReceipt");
     if (!draft.pickup_datetime) return translate("toast.needPickup");
     if (userPay !== null && userPay < sumTotal) return translate("toast.needPay");
-    if (isDuplicateReceipt(draft.receipt_id, orders, draft.id)) return "DUPLICATE_RECEIPT";
     return null;
   }
 
@@ -132,10 +136,12 @@ export function useOrderForm(orderId?: string) {
         await addOrder(payload);
         setNotice({ tone: "success", message: translate("toast.saved") });
       }
-      await refreshOrders();
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Save failed";
+      if (/already used|duplicate/i.test(message)) {
+        return "DUPLICATE_RECEIPT";
+      }
       setNotice({ tone: "error", message });
       return false;
     } finally {
@@ -143,5 +149,5 @@ export function useOrderForm(orderId?: string) {
     }
   }
 
-  return { draft, setDraft, sumTotal, userPay, payBack, addDish, updateLine, validate, save, saving };
+  return { draft, setDraft, sumTotal, userPay, payBack, addDish, updateLine, validate, save, saving, loadError };
 }

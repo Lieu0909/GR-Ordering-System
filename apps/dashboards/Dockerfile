@@ -35,7 +35,7 @@ COPY apps/dashboards ./apps/dashboards
 
 # Environment variables
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV POS_API_URL=http://api:8002
+ENV POS_API_URL=http://services:8002
 
 # Build Next.js dashboard
 RUN npm run build --workspace=@gr/dashboards
@@ -52,7 +52,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=2000
 ENV HOSTNAME=0.0.0.0
-ENV POS_API_URL=http://api:8002
+ENV POS_API_URL=http://services:8002
 
 # Copy package files
 COPY --from=builder /app/package.json ./

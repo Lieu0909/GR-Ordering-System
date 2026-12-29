@@ -91,10 +91,10 @@ Docker Compose starts all three services together so a new developer can clone t
 | Service | Role | Port | Notes |
 | --- | --- | --- | --- |
 | `postgres` | PostgreSQL database | internal `:5432` | Persistent named volume |
-| `api` | Express 4 ESM API | internal `:8002` | Reachable from `web` on the Compose network |
-| `web` | Next.js / React PWA + BFF proxy | `http://localhost:2000` | Only service published to the host |
+| `services` | Express 4 ESM API | internal `:8002` | Reachable from `dashboards` on the Compose network |
+| `dashboards` | Next.js / React PWA + BFF proxy | `http://localhost:2000` | Only service published to the host |
 
-The browser talks to `web` on port `2000`. The Next.js BFF proxy forwards `/v1/*` to `api:8002`. PostgreSQL stays on the internal Compose network.
+The browser talks to `dashboards` on port `2000`. The Next.js BFF proxy forwards `/v1/*` to `services:8002`. PostgreSQL stays on the internal Compose network.
 
 ### Prerequisites
 
@@ -120,7 +120,7 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
 | `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000` | API CORS allow-list |
-| `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://api:8002` in Compose) |
+| `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://services:8002` in Compose) |
 
 ### Onboarding
 
@@ -143,11 +143,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API applies versioned SQL migrations on startup. Load the starter menu for 老香港油鸡 after the stack is healthy:
-
-```sh
-docker compose exec api npm run seed
-```
+The API applies versioned SQL migrations on startup. The shop starts empty: add categories, optional requests, and menu items from **Pre-Order Menu**.
 
 4. Open the app at [http://localhost:2000](http://localhost:2000).
 
@@ -161,7 +157,7 @@ docker compose up --build -d
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, seeds the starter menu, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The seed step is safe to run again: a second start skips existing menu data and does not create duplicate items.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The app starts with an empty menu so staff can add their own categories and dishes.
 - **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
@@ -172,8 +168,8 @@ View logs for every service, or for one service:
 
 ```sh
 docker compose logs -f
-docker compose logs -f web
-docker compose logs -f api
+docker compose logs -f dashboards
+docker compose logs -f services
 docker compose logs -f postgres
 ```
 
@@ -189,6 +185,12 @@ Stop containers **and delete the database volume** (full local reset):
 docker compose down -v
 ```
 
+To clear menu, orders, and audit rows while keeping the schema, run the optional reset command. This is destructive and is never applied automatically:
+
+```sh
+docker compose exec services npm run reset-db
+```
+
 ### Local npm workflow
 
 ```sh
@@ -202,9 +204,14 @@ Run the API and web app separately when PostgreSQL is already available:
 
 ```sh
 npm run migrate --workspace=@gr/services
-npm run seed --workspace=@gr/services
 npm run dev --workspace=@gr/services
 npm run dev --workspace=@gr/dashboards
+```
+
+Optional destructive reset for a local database that already has data:
+
+```sh
+npm run reset-db --workspace=@gr/services
 ```
 
 ## Development To-Do List
@@ -214,7 +221,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 ### Phase 0 — Quick decisions
 
 - [ ] Choose the domain for `grsphere-ordering`: free `*.pages.dev` / `*.vercel.app` + tunnel or DuckDNS, or `ordering.grsphere.com` on a registered `grsphere.com`
-- [ ] Confirm the starter menu for 老香港油鸡 (categories, items, prices, optional request choices)
+- [x] Staff add their own categories, items, prices, and optional request choices; the app no longer ships dummy seed data
 - [ ] Decide where **Archived** orders appear (fourth listing tab, filter, or separate view)
 
 ### Phase 1 — Docker & monorepo setup
@@ -223,17 +230,17 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 - [x] Add Dockerfiles for `apps/dashboards` and `apps/services`
 - [x] Add `docker-compose.yml` that starts PostgreSQL (`postgres`, `:5432`, persistent volume), Express (`api`, `:8002`), and Next.js (`web`, `:2000`) together
 - [x] Add `.env.example` and document required variables
-- [x] Add PostgreSQL migrations and a local migrate/seed path for the starter menu
+- [x] Add PostgreSQL migrations and a local migrate path. Dummy seed data was removed; use the optional `reset-db` command only when a full local wipe is intended.
 
 ### Phase 2 — Backend API (`apps/services`)
 
-- [ ] Scaffold Express 4 ESM MVC (`main.js`, `shared/express`, routes, controllers, services, models)
-- [ ] Add global constants, including `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`
-- [ ] Implement the Audit Log service and write an `audit_logs` row on create, update, status change, delete, setting change, and report export
-- [ ] Implement the Setting API (theme, language, Receipt ID mode, Self Payment Confirm)
-- [ ] Implement Menu CRUD (categories, items, optional request choices)
-- [ ] Implement Pre-Order CRUD with duplicate Receipt ID guard and `O100000-<date>` sequence
-- [ ] Implement Report Query Registry (`GET_ALL_ORDER_REPORT`) with sorting, category and date-range filters, pagination, and Excel/PDF export
+- [x] Scaffold Express 4 ESM MVC (`main.js`, `shared/express`, routes, controllers, services, models)
+- [x] Add global constants, including `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`
+- [x] Implement the Audit Log service and write an `audit_logs` row on create, update, status change, delete, setting change, and report export
+- [x] Implement the Setting API (theme, language, Receipt ID mode, Self Payment Confirm)
+- [x] Implement Menu CRUD (categories, items, optional request choices)
+- [x] Implement Pre-Order CRUD with duplicate Receipt ID guard and `O100000-<date>` sequence
+- [x] Implement Report Query Registry (`GET_ALL_ORDER_REPORT`) with sorting, category and date-range filters, pagination, and Excel/PDF export
 
 ### Phase 3 — Frontend (`apps/dashboards`)
 
