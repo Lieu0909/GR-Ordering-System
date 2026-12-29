@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginPlatform } from "@/api/auth";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
@@ -9,11 +9,15 @@ import { t } from "@/utils/i18n";
 
 export function LoginForm() {
   const router = useRouter();
-  const translate = (path: string) => t("zh", path);
+  const translate = (path: string) => t("en", path);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.lang = "en";
+  }, []);
 
   async function onLogin(event: FormEvent) {
     event.preventDefault();
@@ -32,6 +36,8 @@ export function LoginForm() {
   return (
     <div className="auth-screen">
       <form className="panel auth-card" onSubmit={(event) => void onLogin(event)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="auth-logo" src="/admin/gdigital-pos-logo.png" alt="GDigital POS System" />
         <h1>{translate("platform.loginTitle")}</h1>
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.username")}

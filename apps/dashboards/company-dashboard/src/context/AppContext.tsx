@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { listMenu } from "@/api/menu";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import { getSettings, updateSettings } from "@/api/setting";
@@ -56,6 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<MenuOption[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
   const { user, mustChangePassword, ready: authReady } = useAuth();
+  const pathname = usePathname();
 
   const refreshMenu = useCallback(async () => {
     const menu = await listMenu();
@@ -88,8 +90,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.lang = settings.language;
-  }, [settings.theme, settings.language]);
+    const authScreen = pathname === "/login" || pathname === "/change-password";
+    document.documentElement.lang = authScreen ? "en" : settings.language;
+  }, [pathname, settings.theme, settings.language]);
 
   const saveSettingsPatch = useCallback(async (patch: Partial<AppSettings>) => {
     const next = await updateSettings(patch);

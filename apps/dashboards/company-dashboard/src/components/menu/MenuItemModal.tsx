@@ -89,9 +89,13 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
   }, [open, item, categories, options, sortedCategories]);
 
   async function applyFile(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
-    const imageUrl = await fileToCompressedDataUrl(file);
-    setDraft((current) => ({ ...current, image_url: imageUrl }));
+    if (!file) return;
+    try {
+      const imageUrl = await fileToCompressedDataUrl(file);
+      setDraft((current) => ({ ...current, image_url: imageUrl }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to read image");
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -193,7 +197,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         <span>{translate("menu.uploadPicture")}</span>
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={(event) => {
             void applyFile(event.target.files?.[0]);
             event.target.value = "";

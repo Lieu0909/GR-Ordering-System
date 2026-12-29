@@ -42,7 +42,7 @@
   },
   "pos": {
     "title": "Pre-Order",
-    "breadcrumb": "Dashboard · Pre-Order",
+    "breadcrumb": "Pre-Order",
     "searchDishes": "Search in dishes",
     "showAll": "Show All",
     "add": "Add",
@@ -204,6 +204,10 @@
     "employeesTitle": "Setting · Employees",
     "name": "Name",
     "profilePic": "Profile picture",
+    "companyLogo": "Company logo",
+    "defaultAvatar": "Default avatar",
+    "defaultLogo": "Default logo",
+    "imageHint": "JPEG, PNG, WEBP, or GIF up to 1.5 MB.",
     "saveProfile": "Save profile"
   },
   "auth": {
@@ -225,9 +229,19 @@
   "employees": {
     "add": "Add employee",
     "group": "Group",
+    "role": "Role",
+    "picture": "Profile picture",
+    "id": "ID",
+    "allRoles": "All",
     "status": "Status",
+    "statusTitle": "Employee status",
+    "invited": "Invited",
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
     "created": "Employee created",
     "tempPassword": "Temporary password",
+    "tempPasswordHint": "Save this password now. It is shown only once.",
     "grantAdminEmployees": "Grant MANAGE_EMPLOYEES to ADMIN",
     "empty": "No employees yet."
   },

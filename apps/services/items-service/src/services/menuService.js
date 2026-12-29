@@ -7,6 +7,7 @@ import {
   parseId,
   parseMoney,
 } from "../../../utils-services/src/http.js";
+import { optionalImage } from "../../../utils-services/src/image.js";
 import { parseWeightKg, parseWeightUnit, stripWeightSuffix } from "../../../utils-services/src/weight.js";
 import * as menuModel from "../models/menuModel.js";
 import { serializeCategory, serializeItem, serializeOption } from "../serialize.js";
@@ -168,7 +169,7 @@ export function createMenuService(db, auditLogService) {
           description_zh: optionalText(body.description_zh),
           price: parseMoney(body.price, "price"),
           image: optionalText(body.image),
-          image_url: optionalText(body.image_url),
+          image_url: optionalImage(body.image_url, "image_url"),
           weights_enabled: weight.enabled,
           weight_kg: weight.weight_kg,
           weight_unit: weight.weight_unit,
@@ -212,7 +213,7 @@ export function createMenuService(db, auditLogService) {
             body.description_zh === undefined ? current.description_zh : optionalText(body.description_zh),
           price: body.price === undefined ? Number(current.price) : parseMoney(body.price, "price"),
           image: body.image === undefined ? current.image : optionalText(body.image),
-          image_url: body.image_url === undefined ? current.image_url : optionalText(body.image_url),
+          image_url: body.image_url === undefined ? current.image_url : optionalImage(body.image_url, "image_url"),
           weights_enabled: weight.enabled,
           weight_kg: weight.weight_kg,
           weight_unit: weight.weight_unit,

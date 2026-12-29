@@ -70,11 +70,6 @@ export const ROUTES = {
 
 export const NAV_GROUPS = [
   {
-    id: "dashboard",
-    labelKey: "nav.groupDashboard",
-    items: [{ href: ROUTES.dashboard, labelKey: "nav.dashboard", icon: "dashboard", permission: null }],
-  },
-  {
     id: "preOrder",
     labelKey: "nav.groupPreOrder",
     items: [

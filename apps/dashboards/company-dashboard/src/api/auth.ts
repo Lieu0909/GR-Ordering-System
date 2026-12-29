@@ -58,6 +58,10 @@ export async function updateProfile(body: { name: string; profile_pic: string })
   return sendJson<ShopUser>("/auth/profile", "put", body);
 }
 
+export async function updateCompanyLogo(logo: string) {
+  return sendJson<ShopCompany>("/auth/company-logo", "put", { logo });
+}
+
 export type EmployeeRow = {
   id: string;
   employee_id: number;

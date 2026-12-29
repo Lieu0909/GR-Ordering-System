@@ -21,6 +21,14 @@ export function createAuthRouter(controller, middleware) {
     middleware.requirePermission(PERMISSIONS.MANAGE_PROFILE),
     asyncHandler(controller.updateProfile),
   );
+  router.put(
+    "/auth/company-logo",
+    middleware.attachShopAuth,
+    middleware.requireShopAuth,
+    middleware.requirePasswordChanged,
+    middleware.requireActiveEmployee,
+    asyncHandler(controller.updateCompanyLogo),
+  );
   router.get(
     "/employees",
     middleware.attachShopAuth,

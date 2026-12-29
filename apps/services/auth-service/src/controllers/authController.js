@@ -17,11 +17,14 @@ export function createAuthController(authService) {
     async updateProfile(req, res) {
       res.json(await authService.updateProfile(req.auth, req.body ?? {}, requestMeta(req)));
     },
+    async updateCompanyLogo(req, res) {
+      res.json(await authService.updateCompanyLogo(req.auth, req.body ?? {}, requestMeta(req)));
+    },
     async listEmployees(req, res) {
       res.json(await authService.listEmployees(req.auth.companyId));
     },
     async createEmployee(req, res) {
-      res.status(201).json(await authService.createEmployee(req.auth.companyId, req.body ?? {}, requestMeta(req)));
+      res.status(201).json(await authService.createEmployee(req.auth.companyId, req.body ?? {}, requestMeta(req), req.auth));
     },
     async updateEmployee(req, res) {
       res.json(

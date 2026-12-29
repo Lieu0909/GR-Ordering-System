@@ -16,6 +16,16 @@ export async function insertCompany(db, row) {
   return result.rows[0];
 }
 
+export async function updateCompanyLogo(db, id, logo) {
+  const result = await db.query(await readQuery("update_company_logo.sql"), [id, logo || ""]);
+  return result.rows[0] ?? null;
+}
+
+export async function countSuperAdmins(db, companyId) {
+  const result = await db.query(await readQuery("count_super_admins.sql"), [companyId]);
+  return result.rows[0].count;
+}
+
 export async function updateCompany(db, id, row) {
   const result = await db.query(await readQuery("update_company.sql"), [
     id,

@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertButton, AlertModal, type AlertTone } from "@/components/modals/AlertModal";
+import { useEffect } from "react";
+import { AlertModal, type AlertTone } from "@/components/modals/AlertModal";
 import { useApp } from "@/context/AppContext";
 import type { NotificationTone } from "@/types";
 
@@ -18,6 +19,12 @@ function noticeTone(tone: NotificationTone): AlertTone {
 export function NotificationModal() {
   const { notice, setNotice, translate } = useApp();
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice, setNotice]);
+
   if (!notice) return null;
 
   const tone = noticeTone(notice.tone);
@@ -29,11 +36,6 @@ export function NotificationModal() {
       title={noticeTitle(notice.tone, translate)}
       body={notice.message}
       onClose={() => setNotice(null)}
-      footer={
-        <AlertButton tone={tone} onClick={() => setNotice(null)}>
-          {translate("modal.ok")}
-        </AlertButton>
-      }
     />
   );
 }
