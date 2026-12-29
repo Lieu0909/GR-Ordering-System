@@ -50,10 +50,31 @@ export function createAuthController(authService) {
       res.json(await authService.logoutPlatform(req, res));
     },
     async platformMe(req, res) {
-      res.json({ user: { username: req.platformAuth.username, display_name: req.platformAuth.displayName } });
+      res.json(await authService.platformMe(req.platformAuth, requestMeta(req)));
     },
-    async listCompanies(_req, res) {
-      res.json(await authService.listCompanies());
+    async listCompanies(req, res) {
+      res.json(await authService.listCompanies(requestMeta(req)));
+    },
+    async getCompany(req, res) {
+      res.json(await authService.getCompany(req.params.id, requestMeta(req)));
+    },
+    async updateCompany(req, res) {
+      res.json(await authService.updateCompany(req.params.id, req.body ?? {}, requestMeta(req)));
+    },
+    async platformMetrics(req, res) {
+      res.json(await authService.getPlatformMetrics(requestMeta(req)));
+    },
+    async listPlatformEmployees(req, res) {
+      res.json(await authService.listPlatformEmployees(req.query ?? {}, requestMeta(req)));
+    },
+    async createPlatformEmployee(req, res) {
+      res.status(201).json(await authService.createPlatformEmployee(req.body ?? {}, requestMeta(req)));
+    },
+    async updatePlatformEmployee(req, res) {
+      res.json(await authService.updatePlatformEmployee(req.params.id, req.body ?? {}, requestMeta(req)));
+    },
+    async resetPlatformEmployeePassword(req, res) {
+      res.json(await authService.resetPlatformEmployeePassword(req.params.id, requestMeta(req)));
     },
     async createCompany(req, res) {
       res.status(201).json(await authService.createCompany(req.body ?? {}, requestMeta(req)));
@@ -64,7 +85,7 @@ export function createAuthController(authService) {
       );
     },
     async listCompanyEmployees(req, res) {
-      res.json(await authService.listCompanyEmployeesForPlatform(req.params.id));
+      res.json(await authService.listCompanyEmployeesForPlatform(req.params.id, requestMeta(req)));
     },
     async setEmployeeDemo(req, res) {
       res.json(

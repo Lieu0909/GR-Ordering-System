@@ -4,7 +4,7 @@ Pre-Order MVP for **老香港油鸡**. A responsive web app and installable **PW
 
 Shop name is hardcoded for this MVP. Full technical specification: [docs/pre-order-spec.md](docs/pre-order-spec.md).
 
-Company accounts are created only by **GR POS Management System**. There is no public Sign Up. Shop login is always **company code + employee ID + password**.
+Company accounts are created only by **GR POS Management System**. There is no public Sign Up. Shop login is always **company code + employee ID + password**. After platform login, the admin console has **Dashboard**, **Company**, and **Employee** pages. Only **Active** employees of **Active** companies can use the POS. **Invited** employees can sign in to change a temporary password, then become Active. **Inactive** and **Suspended** employees cannot sign in. A company with no employee login for 60 days becomes Inactive automatically; Suspended companies stay Suspended.
 
 ## What the app does
 
@@ -168,7 +168,7 @@ SMTP variables are optional. If any of `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `S
 
 ## GDigital demo accounts
 
-Only **GR POS Management** (`http://localhost:2000/admin`) can mark a company employee as a demo account. Open a company, choose **View employees**, then **Mark as demo**. Company users cannot set `is_demo` themselves.
+Only **GR POS Management** (`http://localhost:2000/admin`) can mark a company employee as a demo account. Open **Company Management → Employee**, then **Mark as demo**. Company users cannot set `is_demo` themselves.
 
 After a demo employee signs in, a welcome popup appears 3 seconds later. Closing it leaves a floating **Talk to GDigital** button for that browser session. Non-demo employees never see the popup or the button.
 

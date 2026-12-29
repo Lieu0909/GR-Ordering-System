@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { AdminShell } from "@/components/platform/AdminShell";
 import { colorPalette, paletteCss } from "@/styles/colorPalette";
 import "@/styles/global.css";
 
 export const metadata: Metadata = {
   title: "GR POS Management System",
-  description: "Create companies and Super Admin accounts for GR Ordering System.",
+  description: "Create companies and manage employees for GR Ordering System.",
 };
 
 export const viewport: Viewport = {
@@ -19,7 +20,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <style dangerouslySetInnerHTML={{ __html: paletteCss() }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <AdminShell>{children}</AdminShell>
+      </body>
     </html>
   );
 }

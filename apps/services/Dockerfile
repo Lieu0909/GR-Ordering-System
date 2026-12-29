@@ -22,6 +22,8 @@ RUN test -f items-service/src/queries/list_categories.sql \
  && test -f utils-services/src/db/migrations/009_employee_is_demo.sql \
  && test -f utils-services/src/db/migrations/010_enquiries.sql \
  && test -f utils-services/src/db/migrations/011_uuid_primary_keys.sql \
+ && test -f utils-services/src/db/migrations/012_platform_admin_console.sql \
+ && test -f auth-service/src/queries/mark_inactive_companies.sql \
  && test -f enquiry-service/src/queries/insert_enquiry.sql \
  && test -f utils-services/src/db/queries/insert_audit_log.sql \
  && test -f utils-services/src/db/migrations/001_init.sql

@@ -1,5 +1,5 @@
-import { PlatformApp } from "@/components/platform/PlatformApp";
+import { DashboardPage } from "@/components/platform/DashboardPage";
 
 export default function AdminHomePage() {
-  return <PlatformApp />;
+  return <DashboardPage />;
 }

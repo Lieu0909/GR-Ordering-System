@@ -28,6 +28,8 @@ import {
 } from "../permissions.js";
 import { withTransaction } from "../../../utils-services/src/db/transaction.js";
 import { httpError, optionalText, parseId, requiredText } from "../../../utils-services/src/http.js";
+import { optionalImage } from "../image.js";
+import { SHOP_TIMEZONE } from "../../../utils-services/src/constants.js";
 
 function isLocked(lockedUntil) {
   return lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -44,8 +46,44 @@ function serializeCompany(row) {
     name: row.name,
     logo: row.logo || "",
     description: row.description || "",
+    uen: row.uen || "",
     status: row.status,
   };
+}
+
+const COMPANY_STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED"];
+const EMPLOYEE_STATUSES = ["INVITED", "ACTIVE", "INACTIVE", "SUSPENDED"];
+
+function canEmployeeSignIn(employee) {
+  return employee && employee.company_status === "ACTIVE" && ["INVITED", "ACTIVE"].includes(employee.status);
+}
+
+function zonedDateParts(date = new Date(), timeZone = SHOP_TIMEZONE) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return parts;
+}
+
+function startOfShopWeek(date = new Date()) {
+  const parts = zonedDateParts(date);
+  const weekday = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[parts.weekday] ?? 0;
+  const local = new Date(`${parts.year}-${parts.month}-${parts.day}T00:00:00+08:00`);
+  local.setUTCDate(local.getUTCDate() - weekday);
+  return local.toISOString();
+}
+
+function startOfShopMonth(date = new Date()) {
+  const parts = zonedDateParts(date);
+  return new Date(`${parts.year}-${parts.month}-01T00:00:00+08:00`).toISOString();
 }
 
 function serializeEmployee(row, permissions = []) {
@@ -59,6 +97,10 @@ function serializeEmployee(row, permissions = []) {
     status: row.status,
     must_change_password: Boolean(row.must_change_password),
     is_demo: Boolean(row.is_demo),
+    last_login_at: row.last_login_at || null,
+    company_code: row.company_code == null ? undefined : Number(row.company_code),
+    company_name: row.company_name,
+    company_status: row.company_status,
     permissions,
   };
 }
@@ -150,7 +192,7 @@ export function createAuthService(db, settings, auditLogService) {
       const session = await authModel.findSession(db, hashSessionToken(token));
       if (!session || session.actor_type !== "EMPLOYEE") return null;
       const employee = await authModel.findEmployeeByPk(db, session.employee_pk);
-      if (!employee || employee.status === "DISABLED" || employee.company_status !== "ACTIVE") {
+      if (!canEmployeeSignIn(employee)) {
         return null;
       }
       const permissions = await permissionsForEmployee(db, employee);
@@ -200,6 +242,7 @@ export function createAuthService(db, settings, auditLogService) {
       }
 
       const identifier = `${companyCode}:${employeeId}`;
+      await authModel.markInactiveCompanies(db);
       const employee = await authModel.findEmployeeLogin(db, companyCode, employeeId);
       const fail = async (detail = "Invalid company code, employee ID, or password") => {
         await authModel.insertLoginAttempt(db, {
@@ -214,7 +257,7 @@ export function createAuthService(db, settings, auditLogService) {
         throw httpError(401, detail);
       };
 
-      if (!employee || employee.company_status !== "ACTIVE" || employee.status === "DISABLED") {
+      if (!canEmployeeSignIn(employee)) {
         await fail();
       }
       if (isLocked(employee.locked_until)) {
@@ -231,6 +274,7 @@ export function createAuthService(db, settings, auditLogService) {
       }
 
       await authModel.resetEmployeeLoginFailures(db, employee.id);
+      await authModel.recordEmployeeLogin(db, employee.id);
       await authModel.insertLoginAttempt(db, {
         actor_type: "EMPLOYEE",
         identifier,
@@ -385,14 +429,35 @@ export function createAuthService(db, settings, auditLogService) {
 
     async logoutPlatform(req, res) {
       const token = parseCookies(req.headers.cookie)[PLATFORM_SESSION_COOKIE];
+      const session = token ? await authModel.findSession(db, hashSessionToken(token)) : null;
       if (token) {
         await authModel.deleteSession(db, hashSessionToken(token));
+      }
+      if (session?.platform_admin_id) {
+        await audit(
+          { actor: `platform:${session.platform_admin_id}`, ipAddress: req.ip, userAgent: req.get?.("user-agent") },
+          "LOGOUT",
+          "platform_admin",
+          session.platform_admin_id,
+          { ok: true },
+        );
       }
       res.setHeader("Set-Cookie", clearPlatformSessionCookie(cookieOptions(settings)));
       return { ok: true };
     },
 
-    async listCompanies() {
+    async refreshInactiveCompanies(meta = null) {
+      const changed = await authModel.markInactiveCompanies(db);
+      if (meta) {
+        for (const company of changed) {
+          await audit(meta, "UPDATE", "company", company.id, { status: "INACTIVE", reason: "no_login_60_days" }, company.id);
+        }
+      }
+      return changed;
+    },
+
+    async listCompanies(meta = null) {
+      await this.refreshInactiveCompanies(meta);
       const rows = await authModel.listCompanies(db);
       const companies = [];
       for (const row of rows) {
@@ -401,15 +466,57 @@ export function createAuthService(db, settings, auditLogService) {
           employee_count: await authModel.countCompanyEmployees(db, row.id),
         });
       }
+      if (meta) await audit(meta, "VIEW", "company_list", null, { count: companies.length });
       return { companies };
+    },
+
+    async getCompany(companyId, meta = null) {
+      await this.refreshInactiveCompanies(meta);
+      const company = await authModel.getCompanyById(db, parseId(companyId, "company id"));
+      if (!company) throw httpError(404, "Company not found");
+      const groups = await authModel.listCompanyGroups(db, company.id);
+      if (meta) await audit(meta, "VIEW", "company", company.id, { code: company.code }, company.id);
+      return {
+        company: serializeCompany(company),
+        groups: groups.map((group) => ({ id: String(group.id), code: group.code, name: group.name })),
+      };
+    },
+
+    async getPlatformMetrics(meta = null) {
+      await this.refreshInactiveCompanies(meta);
+      const companies = await authModel.countCompanyStatuses(db);
+      const employees = await authModel.countNewEmployees(db, startOfShopWeek(), startOfShopMonth());
+      const payload = {
+        companies: {
+          active: Number(companies.active || 0),
+          inactive: Number(companies.inactive || 0),
+          suspended: Number(companies.suspended || 0),
+        },
+        employees: {
+          this_week: Number(employees.this_week || 0),
+          this_month: Number(employees.this_month || 0),
+        },
+      };
+      if (meta) await audit(meta, "VIEW", "platform_metrics", null, payload.companies);
+      return payload;
+    },
+
+    async platformMe(platformAuth, meta) {
+      if (meta) {
+        await audit(meta, "VIEW", "platform_admin", platformAuth.platformAdminId, {
+          username: platformAuth.username,
+        });
+      }
+      return { user: { username: platformAuth.username, display_name: platformAuth.displayName } };
     },
 
     async createCompany(body, meta) {
       const name = requiredText(body.name, "name");
-      const logo = optionalText(body.logo);
+      const logo = optionalImage(body.logo, "logo");
       const description = optionalText(body.description);
-      const superAdminName = requiredText(body.super_admin_name, "super_admin_name");
-      const superAdminPic = optionalText(body.super_admin_profile_pic);
+      const uen = optionalText(body.uen);
+      const superAdminName = optionalText(body.super_admin_name);
+      const superAdminPic = optionalImage(body.super_admin_profile_pic, "super_admin_profile_pic");
 
       const created = await withTransaction(db, async (client) => {
         const nextCode = await authModel.nextCompanyCode(client);
@@ -417,10 +524,13 @@ export function createAuthService(db, settings, auditLogService) {
         if (code % COMPANY_CODE_STEP !== 0) {
           throw httpError(500, "Unable to allocate company code");
         }
-        const company = await authModel.insertCompany(client, { code, name, logo, description });
+        const company = await authModel.insertCompany(client, { code, name, logo, description, uen });
         const groups = await seedCompanyGroups(client, company.id);
         await authModel.insertCompanySettings(client, company.id);
         await authModel.insertCompanyReceiptSequence(client, company.id);
+        if (!superAdminName) {
+          return { company, employee: null, temporaryPassword: null };
+        }
         const { employee, temporaryPassword } = await createInvitedEmployee(client, {
           companyId: company.id,
           employeeId: FIRST_EMPLOYEE_ID,
@@ -432,20 +542,35 @@ export function createAuthService(db, settings, auditLogService) {
       });
 
       await audit(meta, "CREATE", "company", created.company.id, serializeCompany(created.company), created.company.id);
-      return {
-        company: serializeCompany(created.company),
-        super_admin: {
+      const payload = { company: serializeCompany(created.company) };
+      if (created.employee) {
+        payload.super_admin = {
           employee_id: FIRST_EMPLOYEE_ID,
           name: created.employee.name,
           group: GROUP_CODES.SUPER_ADMIN,
           status: "INVITED",
-        },
-        credentials: {
+        };
+        payload.credentials = {
           company_code: Number(created.company.code),
           employee_id: FIRST_EMPLOYEE_ID,
           temporary_password: created.temporaryPassword,
-        },
-      };
+        };
+      }
+      return payload;
+    },
+
+    async updateCompany(companyId, body, meta) {
+      const current = await authModel.getCompanyById(db, parseId(companyId, "company id"));
+      if (!current) throw httpError(404, "Company not found");
+      const name = body.name === undefined ? current.name : requiredText(body.name, "name");
+      const logo = body.logo === undefined ? current.logo : optionalImage(body.logo, "logo");
+      const description = body.description === undefined ? current.description : optionalText(body.description);
+      const uen = body.uen === undefined ? current.uen : optionalText(body.uen);
+      const status = body.status === undefined ? current.status : requiredText(body.status, "status");
+      if (!COMPANY_STATUSES.includes(status)) throw httpError(400, "Invalid company status");
+      const updated = await authModel.updateCompany(db, current.id, { name, logo, description, uen, status });
+      await audit(meta, "UPDATE", "company", current.id, serializeCompany(updated), current.id);
+      return serializeCompany(updated);
     },
 
     async createSuperAdminForCompany(companyId, body, meta) {
@@ -467,7 +592,7 @@ export function createAuthService(db, settings, auditLogService) {
         companyId: company.id,
         employeeId: FIRST_EMPLOYEE_ID,
         name: requiredText(body.super_admin_name, "super_admin_name"),
-        profilePic: optionalText(body.super_admin_profile_pic),
+        profilePic: optionalImage(body.super_admin_profile_pic, "super_admin_profile_pic"),
         groupId: superAdminGroup.id,
       });
       await audit(meta, "CREATE", "employee", employee.id, { employee_id: FIRST_EMPLOYEE_ID }, company.id);
@@ -546,7 +671,8 @@ export function createAuthService(db, settings, auditLogService) {
       const groupCode = body.group_code === undefined ? current.group_code : requiredText(body.group_code, "group_code");
       const status = body.status === undefined ? current.status : requiredText(body.status, "status");
       if (!Object.values(GROUP_CODES).includes(groupCode)) throw httpError(400, "Invalid group");
-      if (!["INVITED", "ACTIVE", "DISABLED"].includes(status)) throw httpError(400, "Invalid status");
+      if (!EMPLOYEE_STATUSES.includes(status) && status !== "DISABLED") throw httpError(400, "Invalid status");
+      const normalizedStatus = status === "DISABLED" ? "INACTIVE" : status;
       if (String(current.id) === String(actor.employeePk) && groupCode !== current.group_code) {
         throw httpError(400, "You cannot change your own group");
       }
@@ -555,16 +681,100 @@ export function createAuthService(db, settings, auditLogService) {
         name,
         profile_pic: profilePic,
         group_id: group.id,
-        status,
+        status: normalizedStatus,
       });
-      await audit(meta, "UPDATE", "employee", current.id, { group_code: groupCode, status }, companyId);
+      await audit(meta, "UPDATE", "employee", current.id, { group_code: groupCode, status: normalizedStatus }, companyId);
       return serializeEmployee({ ...updated, group_code: groupCode, is_demo: current.is_demo });
     },
 
-    async listCompanyEmployeesForPlatform(companyId) {
+    async listPlatformEmployees(query = {}, meta = null) {
+      const companyId = query.company_id ? parseId(query.company_id, "company id") : null;
+      const rows = await authModel.listAllEmployees(db, companyId);
+      if (meta) await audit(meta, "VIEW", "employee_list", companyId, { count: rows.length }, companyId);
+      return { employees: rows.map((row) => serializeEmployee(row)) };
+    },
+
+    async createPlatformEmployee(body, meta) {
+      const companyId = parseId(body.company_id, "company id");
+      const company = await authModel.getCompanyById(db, companyId);
+      if (!company) throw httpError(404, "Company not found");
+      const name = requiredText(body.name, "name");
+      const profilePic = optionalImage(body.profile_pic, "profile_pic");
+      const groupCode = requiredText(body.group_code, "group_code");
+      const status = body.status ? requiredText(body.status, "status") : "INVITED";
+      if (!EMPLOYEE_STATUSES.includes(status)) throw httpError(400, "Invalid status");
+      const group = await authModel.getGroupByCode(db, company.id, groupCode);
+      if (!group) throw httpError(400, "Group is not configured for this company");
+      const employeeId = await authModel.nextEmployeeId(db, company.id);
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await hashPassword(temporaryPassword);
+      const employee = await authModel.insertEmployee(db, {
+        company_id: company.id,
+        employee_id: employeeId,
+        name,
+        profile_pic: profilePic,
+        group_id: group.id,
+        status,
+        password_hash: passwordHash,
+        must_change_password: true,
+      });
+      await audit(meta, "CREATE", "employee", employee.id, { employee_id: employeeId, group_code: groupCode, status }, company.id);
+      return {
+        employee: serializeEmployee({ ...employee, group_code: groupCode, company_code: company.code, company_name: company.name }),
+        credentials: {
+          company_code: Number(company.code),
+          employee_id: employeeId,
+          temporary_password: temporaryPassword,
+        },
+      };
+    },
+
+    async updatePlatformEmployee(employeePk, body, meta) {
+      const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
+      if (!current) throw httpError(404, "Employee not found");
+      const name = body.name === undefined ? current.name : requiredText(body.name, "name");
+      const profilePic = body.profile_pic === undefined ? current.profile_pic : optionalImage(body.profile_pic, "profile_pic");
+      const groupCode = body.group_code === undefined ? current.group_code : requiredText(body.group_code, "group_code");
+      const status = body.status === undefined ? current.status : requiredText(body.status, "status");
+      const isDemo = body.is_demo === undefined ? Boolean(current.is_demo) : Boolean(body.is_demo);
+      if (!EMPLOYEE_STATUSES.includes(status)) throw httpError(400, "Invalid status");
+      const group = await authModel.getGroupByCode(db, current.company_id, groupCode);
+      if (!group) throw httpError(400, "Group is not configured for this company");
+      const updated = await authModel.updatePlatformEmployee(db, current.id, {
+        name,
+        profile_pic: profilePic,
+        group_id: group.id,
+        status,
+        is_demo: isDemo,
+      });
+      if (status === "INACTIVE" || status === "SUSPENDED") {
+        await authModel.deleteEmployeeSessions(db, current.id);
+      }
+      await audit(meta, "UPDATE", "employee", current.id, { group_code: groupCode, status, is_demo: isDemo }, current.company_id);
+      return serializeEmployee({ ...updated, group_code: groupCode, company_code: current.company_code, company_name: current.company_name });
+    },
+
+    async resetPlatformEmployeePassword(employeePk, meta) {
+      const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
+      if (!current) throw httpError(404, "Employee not found");
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await hashPassword(temporaryPassword);
+      await authModel.resetEmployeePassword(db, current.id, passwordHash);
+      await authModel.deleteEmployeeSessions(db, current.id);
+      await audit(meta, "PASSWORD_RESET", "employee", current.id, { must_change_password: true }, current.company_id);
+      return {
+        employee_id: Number(current.employee_id),
+        company_code: Number(current.company_code),
+        temporary_password: temporaryPassword,
+        must_change_password: true,
+      };
+    },
+
+    async listCompanyEmployeesForPlatform(companyId, meta = null) {
       const company = await authModel.getCompanyById(db, parseId(companyId, "company id"));
       if (!company) throw httpError(404, "Company not found");
       const rows = await authModel.listEmployees(db, company.id);
+      if (meta) await audit(meta, "VIEW", "company_employees", company.id, { count: rows.length }, company.id);
       return {
         company: serializeCompany(company),
         employees: rows.map((row) => serializeEmployee(row)),

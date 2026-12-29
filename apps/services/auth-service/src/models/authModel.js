@@ -11,8 +11,66 @@ export async function insertCompany(db, row) {
     row.name,
     row.logo,
     row.description,
+    row.uen || "",
   ]);
   return result.rows[0];
+}
+
+export async function updateCompany(db, id, row) {
+  const result = await db.query(await readQuery("update_company.sql"), [
+    id,
+    row.name,
+    row.logo,
+    row.description,
+    row.uen || "",
+    row.status,
+  ]);
+  return result.rows[0] ?? null;
+}
+
+export async function markInactiveCompanies(db) {
+  const result = await db.query(await readQuery("mark_inactive_companies.sql"));
+  return result.rows;
+}
+
+export async function countCompanyStatuses(db) {
+  const result = await db.query(await readQuery("count_company_statuses.sql"));
+  return result.rows[0];
+}
+
+export async function countNewEmployees(db, weekStart, monthStart) {
+  const result = await db.query(await readQuery("count_new_employees.sql"), [weekStart, monthStart]);
+  return result.rows[0];
+}
+
+export async function listAllEmployees(db, companyId = null) {
+  const result = await db.query(await readQuery("list_all_employees.sql"), [companyId]);
+  return result.rows;
+}
+
+export async function updatePlatformEmployee(db, id, row) {
+  const result = await db.query(await readQuery("update_platform_employee.sql"), [
+    id,
+    row.name,
+    row.profile_pic,
+    row.group_id,
+    row.status,
+    Boolean(row.is_demo),
+  ]);
+  return result.rows[0] ?? null;
+}
+
+export async function resetEmployeePassword(db, id, passwordHash) {
+  const result = await db.query(await readQuery("reset_employee_password.sql"), [id, passwordHash]);
+  return result.rows[0] ?? null;
+}
+
+export async function deleteEmployeeSessions(db, employeePk) {
+  await db.query(await readQuery("delete_employee_sessions.sql"), [employeePk]);
+}
+
+export async function recordEmployeeLogin(db, id) {
+  await db.query(await readQuery("record_employee_login.sql"), [id]);
 }
 
 export async function listCompanies(db) {

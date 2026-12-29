@@ -1,33 +1,71 @@
 {
   "header": {
-    "logout": "退出登录"
+    "logout": "退出登录",
+    "themeLight": "浅色",
+    "themeDark": "深色"
   },
   "auth": {
     "password": "密码",
     "signIn": "登录"
+  },
+  "nav": {
+    "dashboard": "仪表板",
+    "companyManagement": "公司管理",
+    "company": "公司",
+    "employee": "员工",
+    "menu": "菜单"
+  },
+  "common": {
+    "loading": "加载中…"
+  },
+  "status": {
+    "active": "启用",
+    "inactive": "停用",
+    "suspended": "暂停",
+    "invited": "已邀请"
+  },
+  "metrics": {
+    "thisWeek": "本周新增",
+    "thisMonth": "本月新增"
   },
   "platform": {
     "title": "GR POS 管理系统",
     "loginTitle": "平台登录",
     "username": "用户名",
     "createCompany": "创建公司",
+    "editCompany": "编辑公司",
+    "saveCompany": "保存公司",
     "companyName": "公司名称",
-    "logo": "标志链接",
+    "companyId": "公司 ID",
+    "logo": "标志",
+    "defaultLogo": "默认标志",
+    "uen": "UEN",
     "description": "简介",
+    "status": "状态",
     "superAdminName": "超级管理员姓名",
-    "superAdminPic": "超级管理员头像",
-    "created": "公司已创建。请将以下凭据一次性交给店主。",
+    "created": "请一次性保存以下凭据。",
+    "saved": "公司已保存。",
+    "companyCode": "公司代码",
+    "employeeId": "员工编号",
     "companies": "公司列表",
-    "code": "代码",
     "employees": "员工数",
     "createSuperAdmin": "创建超级管理员",
     "noCompanies": "暂无公司。",
-    "viewEmployees": "查看员工",
-    "hideEmployees": "收起员工",
+    "edit": "编辑",
+    "createEmployee": "创建员工",
+    "editEmployee": "编辑员工",
+    "saveEmployee": "保存员工",
+    "employeeName": "姓名",
+    "profilePic": "头像",
+    "defaultAvatar": "默认头像",
+    "group": "组别",
+    "filterCompany": "按公司筛选",
+    "allCompanies": "全部公司",
+    "chooseCompany": "请选择公司",
+    "resetPassword": "设置临时密码",
+    "tempPassword": "临时密码",
     "demoAccount": "演示账号",
     "markDemo": "设为演示账号",
-    "unmarkDemo": "取消演示账号",
-    "noEmployees": "该公司暂无员工。",
-    "demoUpdated": "演示标记已更新。"
+    "unmarkDemo": "取消演示账号"
   }
 }

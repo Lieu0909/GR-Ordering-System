@@ -35,6 +35,14 @@ export function createAuthMiddleware(authService) {
     next();
   }
 
+  function requireActiveEmployee(req, _res, next) {
+    if (req.auth?.status !== "ACTIVE") {
+      next(httpError(403, "Only active employees can use the POS"));
+      return;
+    }
+    next();
+  }
+
   function requirePermission(permission) {
     return (req, _res, next) => {
       if (!req.auth?.permissions?.includes(permission)) {
@@ -58,6 +66,7 @@ export function createAuthMiddleware(authService) {
     attachPlatformAuth,
     requireShopAuth,
     requirePasswordChanged,
+    requireActiveEmployee,
     requirePermission,
     requirePlatformAuth,
   };
