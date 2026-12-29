@@ -217,7 +217,9 @@
     "duplicateBody": "Receipt ID {receipt} is already used. Choose another ID before saving.",
     "ok": "OK",
     "close": "Close",
-    "errorTitle": "Unable to save"
+    "successTitle": "Success",
+    "errorTitle": "Unable to complete",
+    "infoTitle": "Notice"
   },
   "toast": {
     "saved": "Order saved",

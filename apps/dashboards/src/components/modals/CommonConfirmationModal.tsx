@@ -1,9 +1,6 @@
 "use client";
 
-import { ButtonDanger } from "@/components/buttons/ButtonDanger";
-import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
-import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
-import { BaseModal } from "@/components/modals/BaseModal";
+import { AlertButton, AlertModal, type AlertButtonTone, type AlertTone } from "@/components/modals/AlertModal";
 import { useApp } from "@/context/AppContext";
 
 type ExtraAction = {
@@ -16,6 +13,7 @@ type Props = {
   open: boolean;
   title: string;
   body: string;
+  tone?: AlertTone;
   confirmLabel?: string;
   confirmVariant?: "primary" | "danger";
   extraActions?: ExtraAction[];
@@ -23,14 +21,17 @@ type Props = {
   onClose: () => void;
 };
 
-function extraVariant(action: ExtraAction): "primary" | "secondary" | "danger" {
-  return action.variant ?? "secondary";
+function extraTone(action: ExtraAction): AlertButtonTone {
+  if (action.variant === "danger") return "danger";
+  if (action.variant === "secondary") return "secondary";
+  return "warning";
 }
 
 export function CommonConfirmationModal({
   open,
   title,
   body,
+  tone = "warning",
   confirmLabel,
   confirmVariant = "primary",
   extraActions,
@@ -38,55 +39,38 @@ export function CommonConfirmationModal({
   onClose,
 }: Props) {
   const { translate } = useApp();
+  const hasActions = Boolean(onConfirm || extraActions?.length);
 
   return (
-    <BaseModal
+    <AlertModal
       open={open}
+      tone={tone}
       title={title}
-      size="sm"
+      body={body}
       onClose={onClose}
       footer={
         <>
-          <ButtonSecondary type="button" onClick={onClose}>
-            {translate("modal.cancel")}
-          </ButtonSecondary>
-          {extraActions?.map((action) => {
-            const variant = extraVariant(action);
-            if (variant === "danger") {
-              return (
-                <ButtonDanger key={action.label} type="button" onClick={action.onClick}>
-                  {action.label}
-                </ButtonDanger>
-              );
-            }
-            if (variant === "secondary") {
-              return (
-                <ButtonSecondary key={action.label} type="button" onClick={action.onClick}>
-                  {action.label}
-                </ButtonSecondary>
-              );
-            }
-            return (
-              <ButtonPrimary key={action.label} type="button" onClick={action.onClick}>
-                {action.label}
-              </ButtonPrimary>
-            );
-          })}
+          {hasActions ? (
+            <AlertButton tone="secondary" onClick={onClose}>
+              {translate("modal.cancel")}
+            </AlertButton>
+          ) : (
+            <AlertButton tone={tone} onClick={onClose}>
+              {translate("modal.ok")}
+            </AlertButton>
+          )}
+          {extraActions?.map((action) => (
+            <AlertButton key={action.label} tone={extraTone(action)} onClick={action.onClick}>
+              {action.label}
+            </AlertButton>
+          ))}
           {onConfirm ? (
-            confirmVariant === "danger" ? (
-              <ButtonDanger type="button" onClick={onConfirm}>
-                {confirmLabel ?? translate("modal.confirm")}
-              </ButtonDanger>
-            ) : (
-              <ButtonPrimary type="button" onClick={onConfirm}>
-                {confirmLabel ?? translate("modal.confirm")}
-              </ButtonPrimary>
-            )
+            <AlertButton tone={confirmVariant === "danger" ? "danger" : tone} onClick={onConfirm}>
+              {confirmLabel ?? translate("modal.confirm")}
+            </AlertButton>
           ) : null}
         </>
       }
-    >
-      <p className="m-0 text-sm text-neutral-600 dark:text-neutral-300">{body}</p>
-    </BaseModal>
+    />
   );
 }

@@ -1,53 +1,39 @@
 "use client";
 
-import { useEffect } from "react";
-import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
-import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
-import { BaseModal } from "@/components/modals/BaseModal";
+import { AlertButton, AlertModal, type AlertTone } from "@/components/modals/AlertModal";
 import { useApp } from "@/context/AppContext";
+import type { NotificationTone } from "@/types";
+
+function noticeTitle(tone: NotificationTone, translate: (path: string) => string) {
+  if (tone === "success") return translate("modal.successTitle");
+  if (tone === "error") return translate("modal.errorTitle");
+  return translate("modal.infoTitle");
+}
+
+function noticeTone(tone: NotificationTone): AlertTone {
+  if (tone === "success" || tone === "error") return tone;
+  return "info";
+}
 
 export function NotificationModal() {
   const { notice, setNotice, translate } = useApp();
 
-  useEffect(() => {
-    if (!notice || notice.tone === "error") return;
-    const timer = window.setTimeout(() => setNotice(null), 2800);
-    return () => window.clearTimeout(timer);
-  }, [notice, setNotice]);
-
   if (!notice) return null;
 
-  if (notice.tone === "error") {
-    return (
-      <BaseModal
-        open
-        title={translate("modal.errorTitle")}
-        size="sm"
-        onClose={() => setNotice(null)}
-        footer={
-          <ButtonPrimary type="button" onClick={() => setNotice(null)}>
-            {translate("modal.ok")}
-          </ButtonPrimary>
-        }
-      >
-        <p className="m-0 text-sm text-neutral-700 dark:text-neutral-200">{notice.message}</p>
-      </BaseModal>
-    );
-  }
+  const tone = noticeTone(notice.tone);
 
   return (
-    <div
-      className={`fixed right-4 bottom-4 z-50 flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 shadow-2xl dark:bg-black ${
-        notice.tone === "success"
-          ? "border-green-500"
-          : "border-neutral-200 dark:border-neutral-800"
-      }`}
-      role="status"
-    >
-      <span className="text-sm text-neutral-800 dark:text-neutral-100">{notice.message}</span>
-      <ButtonSecondary type="button" className="min-h-8 px-3 py-1.5" onClick={() => setNotice(null)}>
-        {translate("modal.ok")}
-      </ButtonSecondary>
-    </div>
+    <AlertModal
+      open
+      tone={tone}
+      title={noticeTitle(notice.tone, translate)}
+      body={notice.message}
+      onClose={() => setNotice(null)}
+      footer={
+        <AlertButton tone={tone} onClick={() => setNotice(null)}>
+          {translate("modal.ok")}
+        </AlertButton>
+      }
+    />
   );
 }

@@ -217,7 +217,9 @@
     "duplicateBody": "单据编号 {receipt} 已被使用，请更换后再保存。",
     "ok": "知道了",
     "close": "关闭",
-    "errorTitle": "无法保存"
+    "successTitle": "成功",
+    "errorTitle": "无法完成",
+    "infoTitle": "提示"
   },
   "toast": {
     "saved": "订单已保存",
