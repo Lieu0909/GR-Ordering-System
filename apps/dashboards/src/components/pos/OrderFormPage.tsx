@@ -13,6 +13,8 @@ import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationM
 import { CategoryPills } from "@/components/pos/CategoryPills";
 import { DishCard } from "@/components/pos/DishCard";
 import { OrderPanel } from "@/components/pos/OrderPanel";
+import { WeightPickerModal } from "@/components/pos/WeightPickerModal";
+import type { MenuItem } from "@/types";
 import { ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useOrderForm } from "@/hooks/useOrderForm";
@@ -30,6 +32,7 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [userPayInvalid, setUserPayInvalid] = useState(false);
+  const [weightItem, setWeightItem] = useState<MenuItem | null>(null);
 
   const visibleItems = useMemo(() => {
     const filtered = items.filter((item) => {
@@ -138,7 +141,10 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
                 key={item.id}
                 item={item}
                 quantity={quantityByItem.get(item.id) ?? 0}
-                onAdd={form.addDish}
+                onAdd={(item) => {
+                  if (item.weights_enabled) setWeightItem(item);
+                  else form.addDish(item);
+                }}
                 onQty={setDishQuantity}
               />
             ))}
@@ -180,6 +186,14 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
           {translate("header.openCart")} · {form.draft.items.length}
         </button>
       )}
+      <WeightPickerModal
+        item={weightItem}
+        onClose={() => setWeightItem(null)}
+        onPick={(weight_kg, price) => {
+          if (weightItem) form.addDish(weightItem, { weight_kg, price });
+          setWeightItem(null);
+        }}
+      />
       <CommonConfirmationModal
         open={duplicateOpen}
         title={translate("modal.duplicateTitle")}

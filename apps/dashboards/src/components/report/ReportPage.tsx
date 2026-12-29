@@ -43,7 +43,7 @@ export function ReportPage() {
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [totals, setTotals] = useState<ReportTotals>({ orders: 0, sum: 0, paid: 0, unpaid: 0 });
+  const [totals, setTotals] = useState<ReportTotals>({ orders: 0, sum: 0, paid: 0, unpaid: 0, weight_kg: 0 });
   const [itemMetrics, setItemMetrics] = useState<ReportMetric[]>([]);
   const [categoryMetrics, setCategoryMetrics] = useState<ReportMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function ReportPage() {
       source.map((row) => {
         const lines = (row.items ?? []).map((line) => {
           const menuItem = items.find((item) => item.id === (line as { menu_item_id?: string }).menu_item_id);
-          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string };
+          const named = line as { name?: string; item_name?: string; item_name_en?: string; item_name_zh?: string; quantity: number; options?: string[]; selected_options?: string[]; remarks?: string; weight_kg?: number | null };
           return {
             name: menuItem
               ? getDisplayName(menuItem, locale)
@@ -90,6 +90,7 @@ export function ReportPage() {
               return option ? getDisplayName(option, locale) : optionName;
             }),
             remarks: named.remarks ?? "",
+            weight_kg: named.weight_kg ?? null,
           };
         });
         return { ...row, items: lines, order: formatOrderExport(lines) };
@@ -125,6 +126,7 @@ export function ReportPage() {
       name_en: category.name_en,
       name_zh: category.name_zh,
       quantity: category.quantity,
+      weight_kg: category.weight_kg ?? 0,
       items: itemMetrics
         .filter((item) => item.category_id === category.id)
         .map((item) => ({
@@ -132,6 +134,8 @@ export function ReportPage() {
           name_en: item.name_en,
           name_zh: item.name_zh,
           quantity: item.quantity,
+          weight_kg: item.weight_kg ?? 0,
+          weights: item.weights ?? [],
         })),
     }));
     const uncategorized = itemMetrics.filter((item) => !item.category_id);
@@ -141,11 +145,14 @@ export function ReportPage() {
         name_en: "Other",
         name_zh: "其他",
         quantity: uncategorized.reduce((sum, item) => sum + item.quantity, 0),
+        weight_kg: uncategorized.reduce((sum, item) => sum + (item.weight_kg ?? 0), 0),
         items: uncategorized.map((item) => ({
           id: item.id,
           name_en: item.name_en,
           name_zh: item.name_zh,
           quantity: item.quantity,
+          weight_kg: item.weight_kg ?? 0,
+          weights: item.weights ?? [],
         })),
       });
     }
@@ -191,7 +198,7 @@ export function ReportPage() {
 
   return (
     <PageBody>
-      <section className="panel listing-panel">
+      <section className={`panel listing-panel ${!error && rows.length === 0 ? "is-empty" : ""}`}>
         <div className="page-heading">
           <PageTitle>{translate("report.title")}</PageTitle>
           <div className="heading-actions">
@@ -369,7 +376,12 @@ export function ReportPage() {
         {!error && rows.length === 0 ? <div className="empty-state">{translate("report.empty")}</div> : null}
         <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
       </section>
-      <ReportSummaryModal open={summaryOpen} groups={summaryGroups} onClose={() => setSummaryOpen(false)} />
+      <ReportSummaryModal
+        open={summaryOpen}
+        groups={summaryGroups}
+        weightTotal={totals.weight_kg ?? 0}
+        onClose={() => setSummaryOpen(false)}
+      />
     </PageBody>
   );
 }

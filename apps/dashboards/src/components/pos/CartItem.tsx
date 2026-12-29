@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import type { MenuOption, OrderItem } from "@/types";
 import { getDisplayName, optionsForMenuItem } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
+import { itemNameWithWeight } from "@/utils/weight";
 
 type Props = {
   item: OrderItem;
@@ -19,7 +20,7 @@ type Props = {
 export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
   const { locale, translate, items } = useApp();
   const menuItem = items.find((entry) => entry.id === item.menu_item_id);
-  const displayName = menuItem ? getDisplayName(menuItem, locale) : item.item_name;
+  const displayName = itemNameWithWeight(menuItem ? getDisplayName(menuItem, locale) : item.item_name, item.weight_kg);
   const itemOptions = optionsForMenuItem(menuItem, options);
   const [open, setOpen] = useState(false);
   const selectedLabels = item.selected_options.map((optionName) => {
@@ -28,7 +29,7 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
     );
     return option ? getDisplayName(option, locale) : optionName;
   });
-  const detailText = [...selectedLabels, item.remarks.trim()].filter(Boolean).join(" · ");
+  const optionText = selectedLabels.length > 0 ? `- ${selectedLabels.join(", ")}` : "";
 
   return (
     <article className="cart-item">
@@ -60,9 +61,14 @@ export function CartItem({ item, options, onQty, onRemove, onChange }: Props) {
             </button>
           </div>
         </div>
-        <button className="cart-item-details" type="button" onClick={() => setOpen((value) => !value)}>
-          {detailText || translate("pos.addNotes")}
-        </button>
+        <div className="cart-item-notes-row">
+          <button className="cart-item-options" type="button" onClick={() => setOpen((value) => !value)}>
+            {optionText || translate("pos.modifiers")}
+          </button>
+          <button className="cart-item-remarks" type="button" onClick={() => setOpen((value) => !value)}>
+            {item.remarks.trim() || translate("pos.remarksAction")}
+          </button>
+        </div>
         {open ? (
           <div className="cart-notes">
             {itemOptions.length > 0 ? <p>{translate("pos.modifiers")}</p> : null}

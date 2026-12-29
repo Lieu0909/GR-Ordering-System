@@ -76,6 +76,7 @@ export function OrderListingPage() {
           return option ? getDisplayName(option, locale) : optionName;
         }),
         remarks: line.remarks,
+        weight_kg: line.weight_kg ?? null,
       };
     });
   }
@@ -104,7 +105,7 @@ export function OrderListingPage() {
 
   return (
     <PageBody>
-      <section className="panel listing-panel">
+      <section className={`panel listing-panel ${!error && rows.length === 0 ? "is-empty" : ""}`}>
         <div className="page-heading">
           <PageTitle>{translate("listing.title")}</PageTitle>
           <Link href={ROUTES.preOrderNew}>

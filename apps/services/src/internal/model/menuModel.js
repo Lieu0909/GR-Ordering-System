@@ -4,7 +4,7 @@ const CATEGORY_COLUMNS = `
 
 const ITEM_COLUMNS = `
   id, category_id, name, name_en, name_zh, description, description_zh,
-  price, image, image_url, is_active, created_at, updated_at
+  price, image, image_url, weights_enabled, is_active, created_at, updated_at
 `;
 
 const OPTION_COLUMNS = `
@@ -70,8 +70,8 @@ export async function insertItem(db, row) {
   const result = await db.query(
     `INSERT INTO menu_items (
        category_id, name, name_en, name_zh, description, description_zh,
-       price, image, image_url, is_active
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       price, image, image_url, weights_enabled, is_active
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING ${ITEM_COLUMNS}`,
     [
       row.category_id,
@@ -83,6 +83,7 @@ export async function insertItem(db, row) {
       row.price,
       row.image,
       row.image_url,
+      row.weights_enabled,
       row.is_active,
     ],
   );
@@ -94,7 +95,7 @@ export async function updateItem(db, id, row) {
     `UPDATE menu_items
      SET category_id = $2, name = $3, name_en = $4, name_zh = $5,
          description = $6, description_zh = $7, price = $8, image = $9,
-         image_url = $10, is_active = $11, updated_at = NOW()
+         image_url = $10, weights_enabled = $11, is_active = $12, updated_at = NOW()
      WHERE id = $1
      RETURNING ${ITEM_COLUMNS}`,
     [
@@ -108,6 +109,7 @@ export async function updateItem(db, id, row) {
       row.price,
       row.image,
       row.image_url,
+      row.weights_enabled,
       row.is_active,
     ],
   );
@@ -183,4 +185,35 @@ export async function replaceItemOptions(db, itemId, optionIds) {
 export async function optionExists(db, id) {
   const result = await db.query(`SELECT 1 FROM menu_options WHERE id = $1`, [id]);
   return result.rowCount > 0;
+}
+
+export async function listItemWeights(db) {
+  const result = await db.query(
+    `SELECT id, menu_item_id, weight_kg, price, sort_order
+     FROM menu_item_weights
+     ORDER BY menu_item_id, sort_order, weight_kg`,
+  );
+  return result.rows;
+}
+
+export async function listWeightsForItem(db, itemId) {
+  const result = await db.query(
+    `SELECT id, menu_item_id, weight_kg, price, sort_order
+     FROM menu_item_weights
+     WHERE menu_item_id = $1
+     ORDER BY sort_order, weight_kg`,
+    [itemId],
+  );
+  return result.rows;
+}
+
+export async function replaceItemWeights(db, itemId, options) {
+  await db.query(`DELETE FROM menu_item_weights WHERE menu_item_id = $1`, [itemId]);
+  for (const option of options) {
+    await db.query(
+      `INSERT INTO menu_item_weights (menu_item_id, weight_kg, price, sort_order)
+       VALUES ($1, $2, $3, $4)`,
+      [itemId, option.weight_kg, option.price, option.sort_order],
+    );
+  }
 }

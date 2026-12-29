@@ -13,7 +13,15 @@ export function serializeCategory(row) {
   };
 }
 
-export function serializeItem(row, optionIds = []) {
+export function serializeWeightOption(row) {
+  return {
+    id: asId(row.id) || "",
+    weight_kg: Number(row.weight_kg),
+    price: asMoney(row.price) ?? 0,
+  };
+}
+
+export function serializeItem(row, optionIds = [], weightOptions = []) {
   return {
     id: asId(row.id),
     category_id: asId(row.category_id) || "",
@@ -26,6 +34,8 @@ export function serializeItem(row, optionIds = []) {
     image: row.image || "",
     image_url: row.image_url || "",
     option_ids: optionIds,
+    weights_enabled: Boolean(row.weights_enabled),
+    weight_options: weightOptions.map(serializeWeightOption),
     is_active: Boolean(row.is_active),
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
@@ -62,6 +72,7 @@ export function serializeOrderItem(row) {
     line_total: asMoney(row.line_total) ?? 0,
     selected_options: options,
     remarks: row.remarks || "",
+    weight_kg: row.weight_kg === null || row.weight_kg === undefined ? null : Number(row.weight_kg),
   };
 }
 

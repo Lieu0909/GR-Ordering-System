@@ -70,9 +70,16 @@ export function useOrderForm(orderId?: string) {
   const userPay = parseMoney(draft.user_pay);
   const payBack = changeDue(userPay, sumTotal);
 
-  function addDish(item: MenuItem) {
+  function addDish(item: MenuItem, weight?: { weight_kg: number; price: number }) {
     setDraft((current) => {
-      const existing = current.items.find((line) => line.menu_item_id === item.id && !line.remarks);
+      const weightKg = weight?.weight_kg ?? null;
+      const unitPrice = weight?.price ?? item.price;
+      const existing = current.items.find(
+        (line) =>
+          line.menu_item_id === item.id &&
+          !line.remarks &&
+          (line.weight_kg ?? null) === weightKg,
+      );
       if (existing) {
         return {
           ...current,
@@ -88,10 +95,11 @@ export function useOrderForm(orderId?: string) {
         menu_item_id: item.id,
         item_name: getDisplayName(item, "en") || getDisplayName(item, "zh"),
         quantity: 1,
-        unit_price: item.price,
-        line_total: item.price,
+        unit_price: unitPrice,
+        line_total: unitPrice,
         selected_options: [],
         remarks: "",
+        weight_kg: weightKg,
       };
       return { ...current, items: [...current.items, line] };
     });

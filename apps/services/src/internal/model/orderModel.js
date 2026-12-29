@@ -5,7 +5,7 @@ const ORDER_COLUMNS = `
 
 const ITEM_COLUMNS = `
   id, pre_order_id, menu_item_id, category_id, item_name, item_name_en, item_name_zh,
-  quantity, unit_price, line_total, selected_options, remarks, created_at
+  quantity, unit_price, line_total, selected_options, remarks, weight_kg, created_at
 `;
 
 export async function findOrderByReceipt(db, receiptId, excludeId = null) {
@@ -117,8 +117,8 @@ export async function replaceOrderItems(db, orderId, items) {
     const result = await db.query(
       `INSERT INTO pre_order_items (
          pre_order_id, menu_item_id, category_id, item_name, item_name_en, item_name_zh,
-         quantity, unit_price, line_total, selected_options, remarks
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11)
+         quantity, unit_price, line_total, selected_options, remarks, weight_kg
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12)
        RETURNING ${ITEM_COLUMNS}`,
       [
         orderId,
@@ -132,6 +132,7 @@ export async function replaceOrderItems(db, orderId, items) {
         item.line_total,
         JSON.stringify(item.selected_options ?? []),
         item.remarks,
+        item.weight_kg,
       ],
     );
     inserted.push(result.rows[0]);
@@ -158,7 +159,7 @@ export async function listOrders(db, whereSql, values, limit, offset) {
 
 export async function getMenuItemForOrder(db, id) {
   const result = await db.query(
-    `SELECT id, category_id, name, name_en, name_zh, price, is_active
+    `SELECT id, category_id, name, name_en, name_zh, price, weights_enabled, is_active
      FROM menu_items WHERE id = $1`,
     [id],
   );

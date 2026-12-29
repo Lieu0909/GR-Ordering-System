@@ -15,6 +15,12 @@ export type MenuCategory = {
   is_active: boolean;
 };
 
+export type MenuWeightOption = {
+  id?: string;
+  weight_kg: number;
+  price: number;
+};
+
 export type MenuItem = {
   id: string;
   category_id: string;
@@ -27,6 +33,8 @@ export type MenuItem = {
   image: string;
   image_url?: string;
   option_ids?: string[];
+  weights_enabled?: boolean;
+  weight_options?: MenuWeightOption[];
   is_active: boolean;
 };
 
@@ -50,6 +58,7 @@ export type OrderItem = {
   line_total: number;
   selected_options: string[];
   remarks: string;
+  weight_kg?: number | null;
 };
 
 export type PreOrder = {
@@ -111,6 +120,7 @@ export type ReportOrderLine = {
   quantity: number;
   options: string[];
   remarks: string;
+  weight_kg?: number | null;
 };
 
 export type ReportRow = {

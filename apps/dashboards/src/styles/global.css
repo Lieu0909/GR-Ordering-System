@@ -488,9 +488,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .panel, .panel-block { padding: 1rem; }
 .panel {
-  flex: 1;
   display: flex;
   flex-direction: column;
+}
+.panel.is-empty {
+  flex: 1;
   min-height: 0;
 }
 .page-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
@@ -794,15 +796,34 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cart-item-top, .cart-item-bottom { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; }
 .cart-item strong { font-size: 0.95rem; }
 .cart-item p { margin: 0; color: var(--muted); font-size: 0.86rem; }
-.cart-item-details {
+.cart-item-notes-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.cart-item-options,
+.cart-item-remarks {
   border: 0;
   background: transparent;
   color: #F37021;
-  text-align: left;
   padding: 0;
   cursor: pointer;
   font-size: 0.78rem;
   line-height: 1.3;
+}
+.cart-item-options {
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cart-item-remarks {
+  flex: 0 0 auto;
+  text-align: right;
+  font-weight: 600;
 }
 .qty-ctrl { display: flex; align-items: center; gap: 0.5rem; }
 .qty-ctrl button, .icon-btn, .text-btn, .chip-btn { cursor: pointer; }
@@ -864,6 +885,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .table-wrap {
   overflow: auto;
+}
+.panel.is-empty .table-wrap {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1117,6 +1140,11 @@ th button {
   padding: 0;
 }
 
+.summary-weight-total {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+}
+
 .summary-list {
   display: grid;
   gap: 0.5rem;
@@ -1327,17 +1355,21 @@ th button {
   margin: 0 0 0.75rem;
 }
 
-.order-lines { display: grid; gap: 0.35rem; min-width: 160px; padding-bottom: 0.2rem; }
-.order-lines-toggle { line-height: 1.3; }
+.order-lines { display: grid; gap: 0.35rem; min-width: 160px; padding-bottom: 0.35rem; overflow: visible; }
 .order-lines-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  line-height: 1.5;
   border: 0;
   background: transparent;
   color: var(--accent);
   cursor: pointer;
-  padding: 0;
+  padding: 0.15rem 0 0.2rem;
   text-align: left;
   font-weight: 600;
-  margin-top: 0.15rem;
+  margin-top: 0.2rem;
+  overflow: visible;
 }
 .order-lines ul {
   list-style: none;

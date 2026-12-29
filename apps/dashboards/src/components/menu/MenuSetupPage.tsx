@@ -20,6 +20,7 @@ import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoriesModal } from "@/components/menu/CategoriesModal";
 import { MenuItemModal, type MenuItemDraft } from "@/components/menu/MenuItemModal";
+import { MenuWeightsModal } from "@/components/menu/MenuWeightsModal";
 import { OptionalRequestsModal } from "@/components/menu/OptionalRequestsModal";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
 import { CommonConfirmationModal } from "@/components/modals/CommonConfirmationModal";
@@ -44,6 +45,7 @@ export function MenuSetupPage() {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [itemModalOpen, setItemModalOpen] = useState(false);
+  const [weightsItem, setWeightsItem] = useState<MenuItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
@@ -104,6 +106,12 @@ export function MenuSetupPage() {
       image: draft.image || "",
       image_url: draft.image_url,
       option_ids: draft.option_ids,
+      weights_enabled: draft.weights_enabled,
+      weight_options: draft.weights_enabled
+        ? draft.weight_options
+            .map((option) => ({ weight_kg: Number(option.weight_kg), price: Number(option.price) }))
+            .filter((option) => option.weight_kg > 0)
+        : [],
       is_active: true,
     };
     await withMenuError(async () => {
@@ -128,6 +136,8 @@ export function MenuSetupPage() {
         image: patch.image ?? item.image,
         image_url: patch.image_url ?? item.image_url,
         option_ids: patch.option_ids ?? item.option_ids,
+        weights_enabled: patch.weights_enabled ?? item.weights_enabled,
+        weight_options: patch.weight_options ?? item.weight_options,
         is_active: item.is_active,
       });
       await afterSave();
@@ -181,7 +191,7 @@ export function MenuSetupPage() {
 
   return (
     <PageBody>
-      <section className="panel menu-listing-panel">
+      <section className={`panel menu-listing-panel ${visibleItems.length === 0 ? "is-empty" : ""}`}>
         <div className="page-heading menu-listing-heading">
           <PageTitle>{translate("menu.foodListing")}</PageTitle>
           <div className="heading-actions">
@@ -249,6 +259,7 @@ export function MenuSetupPage() {
                 <th>{translate("menu.category")}</th>
                 <th>{translate("menu.price")}</th>
                 <th>{translate("menu.optionalRequests")}</th>
+                <th>{translate("menu.weights")}</th>
                 <th>{translate("listing.actions")}</th>
               </tr>
             </thead>
@@ -314,6 +325,13 @@ export function MenuSetupPage() {
                     />
                   </td>
                   <td>
+                    <button className="text-btn" type="button" onClick={() => setWeightsItem(item)}>
+                      {item.weights_enabled
+                        ? (item.weight_options ?? []).map((option) => `${option.weight_kg}kg`).join(", ") || translate("menu.weights")
+                        : translate("menu.weightsOff")}
+                    </button>
+                  </td>
+                  <td>
                     <div className="row-actions">
                       <button
                         className="icon-btn danger"
@@ -334,6 +352,13 @@ export function MenuSetupPage() {
         <PaginationBar page={paged.page} pageSize={paged.page_size} total={paged.total} onPageChange={setPage} />
       </section>
 
+      <MenuWeightsModal
+        item={weightsItem}
+        onClose={() => setWeightsItem(null)}
+        onSave={async (item, patch) => {
+          await patchItem(item, patch);
+        }}
+      />
       <MenuItemModal
         open={itemModalOpen}
         item={null}

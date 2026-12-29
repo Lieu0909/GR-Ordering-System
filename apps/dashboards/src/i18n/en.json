@@ -52,6 +52,7 @@
     "removeItem": "Remove item",
     "modifiers": "Optional requests",
     "itemRemarks": "Item remarks",
+    "remarksAction": "Remarks",
     "remarks": "Remarks",
     "sumTotal": "Sum Total",
     "userPay": "User Pay",
@@ -62,7 +63,8 @@
     "noDishes": "No dishes match this search.",
     "emptyMenu": "No dishes yet. Add a category and item in Pre-Order Menu first.",
     "manualReceipt": "Enter receipt ID",
-    "autoReceipt": "Auto generated"
+    "autoReceipt": "Auto generated",
+    "chooseWeight": "Choose a weight"
   },
   "listing": {
     "title": "Order Listing",
@@ -119,6 +121,12 @@
     "needNames": "Enter a Chinese name or an English name.",
     "needPrice": "Enter a valid price.",
     "needCategory": "Select a category.",
+    "enableWeights": "Enable weights",
+    "weights": "Weights",
+    "weightsOff": "Off",
+    "weightKg": "Weight (kg)",
+    "addWeight": "Add weight",
+    "needWeights": "Add at least one weight greater than 0 with a price.",
     "deleteCategoryWithItems": "This category still has {count} dishes. Move or delete those dishes first."
   },
   "report": {
@@ -160,7 +168,8 @@
     "tomorrow": "Tomorrow",
     "thisWeek": "This week",
     "thisMonth": "This month",
-    "custom": "Custom"
+    "custom": "Custom",
+    "weightTotal": "Total weight"
   },
   "common": {
     "retry": "Retry"

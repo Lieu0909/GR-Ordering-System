@@ -22,6 +22,12 @@ export async function listMenu(): Promise<MenuPayload> {
         category_id: String(item.category_id),
         option_ids: (item.option_ids ?? []).map(String),
         price: Number(item.price),
+        weights_enabled: Boolean(item.weights_enabled),
+        weight_options: (item.weight_options ?? []).map((option) => ({
+          ...option,
+          weight_kg: Number(option.weight_kg),
+          price: Number(option.price),
+        })),
       }),
     ),
     options: live.options.map((option) => hydrateMenuOption(asStringId(option))),
