@@ -44,8 +44,7 @@ function formatPieceZh(value) {
 
 function formatPieceEn(value) {
   const amount = roundWeightKg(value);
-  if (amount === 0.5) return "Half";
-  if (amount === 1) return "1 pc";
+  if (amount === 1 || amount === 0.5) return `${amount} pc`;
   return `${amount} pcs`;
 }
 

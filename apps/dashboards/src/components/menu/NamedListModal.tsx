@@ -5,6 +5,7 @@ import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
+import { FIELD_CLASS } from "@/styles/formStyles";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 
 export type NamedListRow = {
@@ -111,8 +112,7 @@ export function NamedListModal({
     }
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] dark:border-neutral-700 dark:bg-black dark:text-white";
+  const inputClass = FIELD_CLASS.replace("mt-1 ", "");
 
   return (
     <BaseModal open={open} title={title} subtitle={subtitle} size="lg" onClose={onClose}>

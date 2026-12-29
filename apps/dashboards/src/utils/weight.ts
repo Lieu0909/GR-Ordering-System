@@ -25,9 +25,13 @@ function formatPieceZh(value: number): string {
 
 function formatPieceEn(value: number): string {
   const amount = roundWeightKg(value);
-  if (amount === 0.5) return "Half";
-  if (amount === 1) return "1 pc";
+  if (amount === 1 || amount === 0.5) return `${amount} pc`;
   return `${amount} pcs`;
+}
+
+export function formatWeightUnitLabel(unit: WeightUnit | string | null | undefined, locale: WeightLocale = "en"): string {
+  if (normalizeWeightUnit(unit) === "kg") return "kg";
+  return locale === "zh" ? "只" : "pc";
 }
 
 export function formatWeightValue(

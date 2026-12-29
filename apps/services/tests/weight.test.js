@@ -26,7 +26,8 @@ test("piece units format in Chinese and English", () => {
   assert.equal(formatWeightValue(1, "只", "zh"), "一只");
   assert.equal(formatWeightValue(2, "只", "zh"), "两只");
   assert.equal(formatWeightValue(1.5, "只", "zh"), "一只半");
-  assert.equal(formatWeightValue(0.5, "只", "en"), "Half");
+  assert.equal(formatWeightValue(0.5, "只", "en"), "0.5 pc");
+  assert.equal(formatWeightValue(1, "只", "en"), "1 pc");
   assert.equal(formatWeightValue(2, "只", "en"), "2 pcs");
 });
 
@@ -36,6 +37,7 @@ test("stripWeightSuffix removes a matching display suffix only", () => {
   assert.equal(stripWeightSuffix("烧肉（1kg）", 1), "烧肉");
   assert.equal(stripWeightSuffix("烧肉（半只）", 0.5, "只"), "烧肉");
   assert.equal(stripWeightSuffix("Roasted Pork (Half)", 0.5, "只"), "Roasted Pork");
+  assert.equal(stripWeightSuffix("Roasted Pork (0.5 pc)", 0.5, "只"), "Roasted Pork");
   assert.equal(stripWeightSuffix("Roasted Pork (1kg)", 0.5), "Roasted Pork");
   assert.equal(stripWeightSuffix("Roasted Pork", 0.5), "Roasted Pork");
 });

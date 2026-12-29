@@ -83,9 +83,9 @@ export function OptionalRequestsSelect({ options, value, onChange, compact = fal
   }
 
   return (
-    <div className="relative" ref={rootRef}>
+    <div className="relative min-w-0" ref={rootRef}>
       {compact ? null : (
-        <span className="mb-1 block text-sm text-neutral-700 dark:text-neutral-300">
+        <span className="mb-1 block text-sm text-muted">
           {translate("menu.optionalRequests")}
         </span>
       )}
@@ -93,13 +93,13 @@ export function OptionalRequestsSelect({ options, value, onChange, compact = fal
         ? createPortal(
             <ul
               ref={menuRef}
-              className="fixed z-50 max-h-52 overflow-y-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-xl dark:border-neutral-800 dark:bg-black"
+              className="fixed z-50 max-h-52 overflow-y-auto rounded-lg border border-modal-border bg-modal-surface py-1 shadow-xl"
               style={{ top: menuStyle.top, left: menuStyle.left, width: menuStyle.width }}
               role="listbox"
               aria-multiselectable="true"
             >
               {sorted.length === 0 ? (
-                <li className="px-3 py-2 text-sm text-neutral-500">{translate("menu.optionalRequestsEmpty")}</li>
+                <li className="px-3 py-2 text-sm text-muted">{translate("menu.optionalRequestsEmpty")}</li>
               ) : (
                 sorted.map((option) => {
                   const checked = value.includes(option.id);
@@ -109,14 +109,14 @@ export function OptionalRequestsSelect({ options, value, onChange, compact = fal
                         type="button"
                         role="option"
                         aria-selected={checked}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-neutral-800 transition-colors hover:bg-neutral-50 dark:text-neutral-100 dark:hover:bg-neutral-900"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-text transition-colors hover:bg-surface-muted"
                         onClick={() => toggle(option.id)}
                       >
                         <span
                           className={`grid h-4 w-4 place-items-center rounded border text-[10px] ${
                             checked
-                              ? "border-[#F37021] bg-[#F37021] text-white"
-                              : "border-neutral-300 dark:border-neutral-600"
+                              ? "border-accent bg-accent text-accent-text"
+                              : "border-border"
                           }`}
                         >
                           {checked ? "✓" : ""}
@@ -134,8 +134,8 @@ export function OptionalRequestsSelect({ options, value, onChange, compact = fal
       <button
         ref={buttonRef}
         type="button"
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-white text-left text-sm text-neutral-800 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] focus-visible:ring-offset-2 dark:border-neutral-700 dark:bg-black dark:text-neutral-100 dark:hover:bg-neutral-900 ${
-          compact ? "min-h-10 min-w-[160px] px-2 py-1.5" : "min-h-10 px-3 py-2"
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface text-left text-sm text-text transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+          compact ? "min-h-10 min-w-0 px-2 py-1.5" : "min-h-10 px-3 py-2"
         }`}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -144,26 +144,26 @@ export function OptionalRequestsSelect({ options, value, onChange, compact = fal
       >
         <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {selected.length === 0 ? (
-            <span className="text-neutral-500 dark:text-neutral-400">{translate("menu.optionalRequestsPlaceholder")}</span>
+            <span className="text-muted">{translate("menu.optionalRequestsPlaceholder")}</span>
           ) : (
             <>
               {visibleSelected.map((option) => (
                 <span
                   key={option.id}
-                  className="rounded-full bg-[#FFF4EC] px-2 py-0.5 text-xs font-medium text-[#C25110] dark:bg-[#2A1A10] dark:text-[#F37021]"
+                  className="option-chip"
                 >
                   {getDisplayName(option, locale)}
                 </span>
               ))}
               {hiddenCount > 0 ? (
-                <span className="rounded-full bg-[#FFF4EC] px-2 py-0.5 text-xs font-medium text-[#C25110] dark:bg-[#2A1A10] dark:text-[#F37021]">
+                <span className="option-chip">
                   +{hiddenCount}
                 </span>
               ) : null}
             </>
           )}
         </span>
-        <span aria-hidden="true" className="text-neutral-400">
+        <span aria-hidden="true" className="text-muted">
           ▾
         </span>
       </button>

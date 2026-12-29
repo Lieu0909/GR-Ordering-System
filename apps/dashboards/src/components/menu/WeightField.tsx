@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
-import type { WeightUnit } from "@/utils/weight";
+import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
+import { formatWeightUnitLabel, type WeightUnit } from "@/utils/weight";
 
 type Props = {
   enabled: boolean;
@@ -15,12 +16,11 @@ type Props = {
 };
 
 export function WeightField({ enabled, weightKg, unit, onEnabled, onChange, onUnitChange, compact = false }: Props) {
-  const { translate } = useApp();
+  const { locale, translate } = useApp();
   const [draftEnabled, setDraftEnabled] = useState(enabled);
   const [draftWeight, setDraftWeight] = useState(weightKg);
   const [draftUnit, setDraftUnit] = useState<WeightUnit>(unit);
-  const fieldClass =
-    "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] dark:border-neutral-700 dark:bg-black dark:text-white";
+  const fieldClass = FIELD_CLASS.replace("mt-1 ", "");
 
   useEffect(() => {
     setDraftEnabled(enabled);
@@ -43,7 +43,7 @@ export function WeightField({ enabled, weightKg, unit, onEnabled, onChange, onUn
 
   return (
     <div className={compact ? "menu-weight-field is-compact" : "grid gap-3 p-3"}>
-      <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+      <label className={`flex items-center gap-2 ${FIELD_LABEL_CLASS}`}>
         <input
           type="checkbox"
           checked={compact ? draftEnabled : enabled}
@@ -62,7 +62,7 @@ export function WeightField({ enabled, weightKg, unit, onEnabled, onChange, onUn
       </label>
       {showFields ? (
         <div className={compact ? "menu-weight-controls" : "grid gap-2 sm:grid-cols-[1fr_auto]"}>
-          <label className={compact ? "menu-weight-input" : "text-sm text-neutral-700 dark:text-neutral-300"}>
+          <label className={compact ? "menu-weight-input" : FIELD_LABEL_CLASS}>
             {compact ? null : translate("menu.weightSize")}
             <input
               className={compact ? "inline-edit-input" : fieldClass}
@@ -85,7 +85,7 @@ export function WeightField({ enabled, weightKg, unit, onEnabled, onChange, onUn
               }}
             />
           </label>
-          <label className={compact ? "menu-weight-unit" : "text-sm text-neutral-700 dark:text-neutral-300"}>
+          <label className={compact ? "menu-weight-unit" : FIELD_LABEL_CLASS}>
             {compact ? <span className="sr-only">{translate("menu.weightUnit")}</span> : translate("menu.weightUnit")}
             <select
               className={compact ? "inline-edit-input" : fieldClass}
@@ -101,8 +101,8 @@ export function WeightField({ enabled, weightKg, unit, onEnabled, onChange, onUn
                 }
               }}
             >
-              <option value="kg">kg</option>
-              <option value="只">只</option>
+              <option value="kg">{formatWeightUnitLabel("kg", locale)}</option>
+              <option value="只">{formatWeightUnitLabel("只", locale)}</option>
             </select>
           </label>
         </div>

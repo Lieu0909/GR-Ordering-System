@@ -59,6 +59,16 @@ CRUD for:
 - Export: Excel (`.xlsx`) and PDF (`.pdf`)
 - Pagination: always **20** per page
 
+## Rebranding colors
+
+All dashboard colors are defined once in [`apps/dashboards/src/styles/colorPalette.ts`](apps/dashboards/src/styles/colorPalette.ts). Light and Dark tokens use semantic names such as `success-color`, `error-color-soft`, `header-color`, `button-primary-color`, and `surface-color`. The root layout injects CSS variables from that file, and PDF/Excel exports plus the viewport theme color read the same palette.
+
+To rebrand:
+
+1. Edit the values in `colorPalette.ts`. Keep the token names.
+2. Update `apps/dashboards/public/manifest.json`, `apps/dashboards/public/icon.svg`, and `apps/dashboards/app/icon.svg` so the installable app matches `theme-color`, `background-color`, `accent-soft-color`, and `text-color`.
+3. Do not paste new hex values into components or `global.css`. `npm test --workspace=@gr/dashboards` fails if `src/components` contains a raw hex color.
+
 ## Architecture
 
 The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/*`) + Turbo, a Next.js BFF proxy, Express 4 ESM MVC, PostgreSQL, Audit Log, and a Report Query Registry. Hosting target is **Oracle Cloud Free Tier**.

@@ -2,9 +2,14 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import ExcelJS from "exceljs";
 import { SHOP_NAME, SHOP_TIMEZONE } from "@/constants";
+import { exportPalette } from "@/styles/colorPalette";
 import type { Locale, ReportRow } from "@/types";
 import { t } from "@/utils/i18n";
 import { flattenOrderLines, formatOrderExport } from "@/utils/orderLines";
+
+function colorPaletteHex(rgb: [number, number, number]) {
+  return rgb.map((part) => part.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
 
 export const PDF_FONT_FILE = "NotoSansSC-Regular.ttf";
 export const PDF_FONT_NAME = "NotoSansSC";
@@ -155,6 +160,7 @@ function statusLabel(labels: ReportExportLabels, value: string) {
 
 export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportOptions): Promise<ArrayBuffer> {
   const labels = reportExportLabels(options.locale);
+  const colors = exportPalette();
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(labels.fileStem.slice(0, 31) || "Report");
   sheet.columns = [
@@ -166,7 +172,15 @@ export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportO
     { header: labels.payment, key: "payment", width: 14 },
     { header: labels.status, key: "status", width: 14 },
   ];
-  sheet.getRow(1).font = { bold: true };
+  const headerRow = sheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: `FF${colorPaletteHex(colors.headerText)}` } };
+  headerRow.eachCell((cell) => {
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: `FF${colorPaletteHex(colors.header)}` },
+    };
+  });
   sheet.getColumn(4).alignment = { wrapText: true, vertical: "top" };
   for (const row of rows) {
     const excelRow = sheet.addRow({
@@ -201,6 +215,7 @@ function drawOrderCell(
   locale: Locale,
 ) {
   const lines = flattenOrderLines(row.items?.length ? row.items : [], locale);
+  const colors = exportPalette();
   const paddingX = 2;
   const paddingY = 3.2;
   let cursorY = cell.y + paddingY;
@@ -208,7 +223,7 @@ function drawOrderCell(
   for (const line of lines) {
     const detail = line.kind === "detail";
     doc.setFontSize(detail ? 7 : 9);
-    doc.setTextColor(detail ? 110 : 17);
+    doc.setTextColor(...(detail ? colors.detail : colors.text));
     const text = detail ? line.text.replace(/^•\s*/, "") : line.text;
     const wrapped = doc.splitTextToSize(text, cell.width - paddingX * 2 - (detail ? 4 : 0)) as string[];
     for (const part of wrapped) {
@@ -216,12 +231,13 @@ function drawOrderCell(
       cursorY += detail ? 3.4 : 4.2;
     }
   }
-  doc.setTextColor(17);
+  doc.setTextColor(...colors.text);
   doc.setFontSize(9);
 }
 
 export async function buildPdfDocument(rows: ReportRow[], options: ReportExportOptions): Promise<jsPDF> {
   const labels = reportExportLabels(options.locale);
+  const colors = exportPalette();
   const fontBase64 = await loadPdfFontBase64(options.fontBytes);
   const doc = new jsPDF({ orientation: "landscape", compress: true });
   registerPdfFont(doc, fontBase64);
@@ -241,13 +257,13 @@ export async function buildPdfDocument(rows: ReportRow[], options: ReportExportO
       cellPadding: 2,
       valign: "top",
       overflow: "linebreak",
-      textColor: 17,
+      textColor: colors.text,
     },
     headStyles: {
       font: PDF_FONT_NAME,
       fontStyle: "bold",
-      fillColor: [243, 112, 33],
-      textColor: 255,
+      fillColor: colors.header,
+      textColor: colors.headerText,
       valign: "middle",
     },
     columnStyles: {
@@ -285,7 +301,7 @@ export async function buildPdfDocument(rows: ReportRow[], options: ReportExportO
     didDrawPage: () => {
       doc.setFont(PDF_FONT_NAME, "bold");
       doc.setFontSize(14);
-      doc.setTextColor(17);
+      doc.setTextColor(...colors.text);
       doc.text(labels.title, 12, 12);
       doc.setFont(PDF_FONT_NAME, "normal");
       doc.setFontSize(9);
@@ -298,7 +314,7 @@ export async function buildPdfDocument(rows: ReportRow[], options: ReportExportO
     doc.setPage(page);
     doc.setFont(PDF_FONT_NAME, "normal");
     doc.setFontSize(8);
-    doc.setTextColor(80);
+    doc.setTextColor(...colors.page);
     const label = labels.page.replace("{page}", String(page)).replace("{pages}", String(pageCount));
     doc.text(label, pageWidth - 12, pageHeight - 8, { align: "right" });
   }

@@ -2,16 +2,10 @@
 
 import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useApp } from "@/context/AppContext";
+import { toneStroke } from "@/styles/colorPalette";
 
 export type AlertTone = "success" | "error" | "warning" | "info";
 export type AlertButtonTone = AlertTone | "danger" | "secondary";
-
-const TONE_STROKE: Record<AlertTone, { from: string; to: string }> = {
-  success: { from: "#B7E4C7", to: "#7EC8E3" },
-  error: { from: "#F5B7B1", to: "#E74C3C" },
-  warning: { from: "#F8C471", to: "#F37021" },
-  info: { from: "#AED6F1", to: "#5DADE2" },
-};
 
 type AlertModalProps = {
   open: boolean;
@@ -34,7 +28,7 @@ function gradientId(rawId: string) {
 function AlertIcon({ tone }: { tone: AlertTone }) {
   const rawId = useId();
   const id = gradientId(rawId);
-  const colors = TONE_STROKE[tone];
+  const colors = toneStroke(tone);
 
   return (
     <svg className="alert-modal-icon" viewBox="0 0 88 88" aria-hidden="true">
