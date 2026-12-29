@@ -1,15 +1,14 @@
 /**
  * GDigital name card placeholders.
  *
- * Grace: replace the two values below when the real name and photo are ready.
- * - NAME_CARD_DISPLAY_NAME: the name shown on the card
- * - NAME_CARD_PROFILE_PICTURE_PATH: a public path such as /gdigital/profile.jpg
+ * Grace: replace NAME_CARD_DISPLAY_NAME when the real name is ready.
+ * NAME_CARD_PROFILE_PICTURE_PATH uses the GDigital POS logo.
  *
  * Leave NAME_CARD_PROFILE_PICTURE_PATH as PLACEHOLDER_PROFILE_PICTURE_PATH
  * to keep the neutral avatar.
  */
 export const NAME_CARD_DISPLAY_NAME = "GDigital";
-export const NAME_CARD_PROFILE_PICTURE_PATH = "/gdigital/profile.jpg";
+export const NAME_CARD_PROFILE_PICTURE_PATH = "/gdigital-pos-logo.png";
 
 export function hasCustomNameCardPhoto(path = NAME_CARD_PROFILE_PICTURE_PATH) {
   const value = path.trim();

@@ -18,7 +18,10 @@
     "expand": "展开导航"
   },
   "common": {
-    "loading": "加载中…"
+    "loading": "加载中…",
+    "actions": "操作",
+    "cancel": "取消",
+    "close": "关闭"
   },
   "status": {
     "active": "启用",
@@ -53,6 +56,7 @@
     "employees": "员工数",
     "createSuperAdmin": "创建超级管理员",
     "noCompanies": "暂无公司。",
+    "noEmployees": "暂无员工。",
     "edit": "编辑",
     "createEmployee": "创建员工",
     "editEmployee": "编辑员工",

@@ -60,9 +60,6 @@ export function DemoExperience() {
               <span className="gdigital-rocket-flame" />
             </div>
             <h2 id="gdigital-welcome-title">{translate("gdigital.welcomeTitle")}</h2>
-            <p>{translate("gdigital.welcomeLead")}</p>
-            <p>{translate("gdigital.welcomeBody")}</p>
-            <p>{translate("gdigital.welcomeAsk")}</p>
             <p className="gdigital-welcome-demo">{translate("gdigital.welcomeDemoLine")}</p>
             <button className="gdigital-primary-btn" type="button" onClick={closeWelcome}>
               {translate("gdigital.welcomeClose")}

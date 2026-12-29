@@ -1,3 +1,4 @@
+
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -45,12 +46,17 @@ export function LoginPage() {
       <form className="panel auth-card" onSubmit={(event) => void onSubmit(event)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="auth-logo" src={APP_LOGO_SRC} alt={APP_NAME} />
-        <h1>{translate("auth.loginTitle")}</h1>
-        <label className={FIELD_LABEL_CLASS}>
+
+        <h1 className="auth-login-title">
+          {translate("auth.loginTitle")}
+        </h1>
+
+        <label className={`${FIELD_LABEL_CLASS} auth-login-label`}>
           {translate("auth.employeeId")}
           <input className={FIELD_CLASS} value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} />
         </label>
-        <label className={FIELD_LABEL_CLASS}>
+
+        <label className={`${FIELD_LABEL_CLASS} auth-login-label`}>
           {translate("auth.password")}
           <input
             className={FIELD_CLASS}
@@ -59,7 +65,9 @@ export function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </label>
+
         {error ? <p className="auth-error">{error}</p> : null}
+
         <ButtonPrimary type="submit" loading={loading}>
           {translate("auth.signIn")}
         </ButtonPrimary>

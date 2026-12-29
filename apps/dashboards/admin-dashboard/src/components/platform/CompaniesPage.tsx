@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   createCompany,
   createCompanySuperAdmin,
@@ -11,6 +11,8 @@ import {
 } from "@/api/auth";
 import { statusLabel, useAdminLocale } from "@/components/platform/AdminShell";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
+import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { BaseModal } from "@/components/modals/BaseModal";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { t } from "@/utils/i18n";
 import { fileToDataUrl } from "@/utils/image";
@@ -25,11 +27,12 @@ export function CompaniesPage() {
   const [companies, setCompanies] = useState<CompanyRow[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [credentials, setCredentials] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
-  const formRef = useRef<HTMLFormElement>(null);
 
   async function reload() {
     const data = await listCompanies();
@@ -40,25 +43,39 @@ export function CompaniesPage() {
     void reload().catch((err) => setError(err instanceof Error ? err.message : "Unable to load companies"));
   }, []);
 
+  function openCreate() {
+    setEditingId("");
+    setForm(EMPTY_FORM);
+    setFormError("");
+    setNotice("");
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    setModalOpen(false);
+    setEditingId("");
+    setForm(EMPTY_FORM);
+    setFormError("");
+  }
+
   async function onLogo(file?: File) {
     if (!file) return;
     try {
       const logo = await fileToDataUrl(file);
       setForm((current) => ({ ...current, logo }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to read image");
+      setFormError(err instanceof Error ? err.message : "Unable to read image");
     }
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
-    setError("");
+    setFormError("");
     setNotice("");
     try {
       if (editingId) {
         await updateCompany(editingId, form);
-        setNotice(translate("platform.saved"));
       } else {
         await createCompany({
           name: form.name,
@@ -66,13 +83,12 @@ export function CompaniesPage() {
           uen: form.uen,
           description: form.description,
         });
-        setNotice(translate("platform.saved"));
       }
-      setForm(EMPTY_FORM);
-      setEditingId("");
+      setNotice(translate("platform.saved"));
+      closeModal();
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to save company");
+      setFormError(err instanceof Error ? err.message : "Unable to save company");
     } finally {
       setLoading(false);
     }
@@ -88,25 +104,109 @@ export function CompaniesPage() {
       description: data.company.description || "",
       status: data.company.status || "ACTIVE",
     });
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormError("");
+    setNotice("");
+    setModalOpen(true);
   }
 
   return (
     <section className="admin-page">
       <div className="admin-page-head">
         <h1>{translate("nav.company")}</h1>
-        <ButtonPrimary
-          type="button"
-          onClick={() => {
-            setEditingId("");
-            setForm(EMPTY_FORM);
-          }}
-        >
+        <ButtonPrimary type="button" onClick={openCreate}>
           {translate("platform.createCompany")}
         </ButtonPrimary>
       </div>
-      <form ref={formRef} className="panel admin-form" onSubmit={(event) => void onSubmit(event)}>
-        <h2>{editingId ? translate("platform.editCompany") : translate("platform.createCompany")}</h2>
+      {error ? <p className="auth-error">{error}</p> : null}
+      {notice ? <p className="auth-note">{notice}</p> : null}
+      {credentials ? (
+        <p>
+          {translate("platform.created")} <strong>{credentials}</strong>
+        </p>
+      ) : null}
+      <div className="panel table-wrap">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>{translate("platform.logo")}</th>
+              <th>{translate("platform.companyCode")}</th>
+              <th>{translate("platform.companyName")}</th>
+              <th>{translate("platform.status")}</th>
+              <th>{translate("platform.employees")}</th>
+              <th>{translate("common.actions")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {companies.length === 0 ? (
+              <tr>
+                <td colSpan={6}>{translate("platform.noCompanies")}</td>
+              </tr>
+            ) : (
+              companies.map((company) => (
+                <tr key={company.id}>
+                  <td>
+                    <div className="logo-preview logo-preview-sm">
+                      {company.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={company.logo} alt="" />
+                      ) : (
+                        <span>{translate("platform.defaultLogo")}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td>{company.code}</td>
+                  <td>{company.name}</td>
+                  <td>{statusLabel(locale, company.status)}</td>
+                  <td>{company.employee_count}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button className="chip-btn" type="button" onClick={() => void startEdit(company.id)}>
+                        {translate("platform.edit")}
+                      </button>
+                      {company.employee_count === 0 ? (
+                        <button
+                          className="chip-btn"
+                          type="button"
+                          onClick={() => {
+                            const adminName = window.prompt(translate("platform.superAdminName")) || "";
+                            if (!adminName) return;
+                            void createCompanySuperAdmin(company.id, { super_admin_name: adminName }).then((created) => {
+                              setCredentials(
+                                `${translate("platform.companyCode")} ${created.credentials.company_code} · ${translate("platform.employeeId")} ${created.credentials.employee_id} · ${translate("platform.tempPassword")} ${created.credentials.temporary_password}`,
+                              );
+                              return reload();
+                            });
+                          }}
+                        >
+                          {translate("platform.createSuperAdmin")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <BaseModal
+        open={modalOpen}
+        title={editingId ? translate("platform.editCompany") : translate("platform.createCompany")}
+        closeLabel={translate("common.close")}
+        onClose={closeModal}
+        asForm
+        onSubmit={(event) => void onSubmit(event)}
+        footer={
+          <>
+            <ButtonSecondary type="button" onClick={closeModal}>
+              {translate("common.cancel")}
+            </ButtonSecondary>
+            <ButtonPrimary type="submit" loading={loading}>
+              {editingId ? translate("platform.saveCompany") : translate("platform.createCompany")}
+            </ButtonPrimary>
+          </>
+        }
+      >
         {editingId ? (
           <label className={FIELD_LABEL_CLASS}>
             {translate("platform.companyId")}
@@ -115,7 +215,12 @@ export function CompaniesPage() {
         ) : null}
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.logo")}
-          <input className={FIELD_CLASS} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void onLogo(event.target.files?.[0])} />
+          <input
+            className={FIELD_CLASS}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(event) => void onLogo(event.target.files?.[0])}
+          />
         </label>
         <div className="logo-preview">
           {form.logo ? (
@@ -127,7 +232,12 @@ export function CompaniesPage() {
         </div>
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.companyName")}
-          <input className={FIELD_CLASS} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
+          <input
+            className={FIELD_CLASS}
+            value={form.name}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+            required
+          />
         </label>
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.uen")}
@@ -135,7 +245,11 @@ export function CompaniesPage() {
         </label>
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.description")}
-          <input className={FIELD_CLASS} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+          <input
+            className={FIELD_CLASS}
+            value={form.description}
+            onChange={(event) => setForm({ ...form, description: event.target.value })}
+          />
         </label>
         {editingId ? (
           <label className={FIELD_LABEL_CLASS}>
@@ -147,61 +261,8 @@ export function CompaniesPage() {
             </select>
           </label>
         ) : null}
-        {error ? <p className="auth-error">{error}</p> : null}
-        {notice ? <p className="auth-note">{notice}</p> : null}
-        <ButtonPrimary type="submit" loading={loading}>
-          {editingId ? translate("platform.saveCompany") : translate("platform.createCompany")}
-        </ButtonPrimary>
-      </form>
-      {credentials ? (
-        <p>
-          {translate("platform.created")} <strong>{credentials}</strong>
-        </p>
-      ) : null}
-      <div className="stack-cards">
-        {companies.map((company) => (
-          <article className="panel stack-card" key={company.id}>
-            <div className="logo-preview">
-              {company.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={company.logo} alt="" />
-              ) : (
-                <span>{translate("platform.defaultLogo")}</span>
-              )}
-            </div>
-            <strong>
-              {company.code} · {company.name}
-            </strong>
-            <span>
-              {translate("platform.status")}: {statusLabel(locale, company.status)}
-            </span>
-            <span>
-              {translate("platform.employees")}: {company.employee_count}
-            </span>
-            <button className="chip-btn" type="button" onClick={() => void startEdit(company.id)}>
-              {translate("platform.edit")}
-            </button>
-            {company.employee_count === 0 ? (
-              <button
-                className="chip-btn"
-                type="button"
-                onClick={() => {
-                  const adminName = window.prompt(translate("platform.superAdminName")) || "";
-                  if (!adminName) return;
-                  void createCompanySuperAdmin(company.id, { super_admin_name: adminName }).then((created) => {
-                    setCredentials(
-                      `${translate("platform.companyCode")} ${created.credentials.company_code} · ${translate("platform.employeeId")} ${created.credentials.employee_id} · ${translate("platform.tempPassword")} ${created.credentials.temporary_password}`,
-                    );
-                    return reload();
-                  });
-                }}
-              >
-                {translate("platform.createSuperAdmin")}
-              </button>
-            ) : null}
-          </article>
-        ))}
-      </div>
+        {formError ? <p className="auth-error">{formError}</p> : null}
+      </BaseModal>
     </section>
   );
 }

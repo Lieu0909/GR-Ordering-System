@@ -24,7 +24,7 @@ test("welcome popup waits 3 seconds after login", () => {
 test("name card keeps obvious placeholders until Grace supplies values", () => {
   assert.equal(nameCardDisplayName("PLACEHOLDER_NAME_CARD_NAME"), "");
   assert.equal(hasCustomNameCardPhoto("PLACEHOLDER_PROFILE_PICTURE_PATH"), false);
-  assert.equal(hasCustomNameCardPhoto("/gdigital/profile.jpg"), true);
+  assert.equal(hasCustomNameCardPhoto("/gdigital-pos-logo.png"), true);
 });
 
 test("GDigital strings exist in English and Chinese", () => {
@@ -34,4 +34,8 @@ test("GDigital strings exist in English and Chinese", () => {
   assert.equal(t("zh", "gdigital.send"), "提交咨询");
   assert.equal(t("en", "gdigital.copyright"), "© 2026 GDigital");
   assert.equal(t("zh", "gdigital.copyright"), "© 2026 GDigital");
+  assert.equal(t("en", "gdigital.switchLanguage"), "Switch language");
+  assert.equal(t("zh", "gdigital.switchLanguage"), "切换语言");
+  assert.equal(t("en", "gdigital.aboutHeadingLead"), "Technology.");
+  assert.equal(t("zh", "gdigital.aboutHeadingLead"), "科技。");
 });
