@@ -13,22 +13,41 @@ const databaseUrl =
   process.env.DATABASE_URL ||
   "postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering_test";
 
-const pool = createPool(databaseUrl);
-await migrate(pool);
-await resetBusinessData(pool);
+async function connectTestDatabase() {
+  let pool;
+  try {
+    pool = createPool(databaseUrl);
+    await pool.query("SELECT 1");
+    await migrate(pool);
+    await resetBusinessData(pool);
+    return { pool, skipReason: null };
+  } catch (error) {
+    if (pool) {
+      await pool.end().catch(() => undefined);
+    }
+    const skipReason = `PostgreSQL is unavailable (${error instanceof Error ? error.message : "connection failed"})`;
+    console.log(`Skipping API integration tests: ${skipReason}`);
+    return { pool: null, skipReason };
+  }
+}
 
-const app = createApp({
-  db: pool,
-  auditLogService: createAuditLogService(pool),
-  settings: { corsOrigins: "http://localhost:2000" },
-  reportRegistry,
-});
+const { pool, skipReason } = await connectTestDatabase();
+const integration = { skip: skipReason || false };
+
+const app = pool
+  ? createApp({
+      db: pool,
+      auditLogService: createAuditLogService(pool),
+      settings: { corsOrigins: "http://localhost:2000" },
+      reportRegistry,
+    })
+  : null;
 
 test.after(async () => {
-  await pool.end();
+  if (pool) await pool.end();
 });
 
-test("menu starts empty and supports bilingual CRUD", async () => {
+test("menu starts empty and supports bilingual CRUD", integration, async () => {
   const empty = await request(app).get("/v1/menu");
   assert.equal(empty.status, 200);
   assert.deepEqual(empty.body.categories, []);
@@ -69,7 +88,7 @@ test("menu starts empty and supports bilingual CRUD", async () => {
   assert.match(blocked.body.detail, /still has/);
 });
 
-test("orders calculate totals, reject duplicates, and keep lines after item delete", async () => {
+test("orders calculate totals, reject duplicates, and keep lines after item delete", integration, async () => {
   const menu = await request(app).get("/v1/menu");
   const item = menu.body.items[0];
   const pickup = "2026-12-29T03:30:00.000Z";
@@ -112,7 +131,7 @@ test("orders calculate totals, reject duplicates, and keep lines after item dele
   assert.equal(kept.body.items[0].menu_item_id, "");
 });
 
-test("reports filter by shop timezone, paginate, export all rows, and write audit logs", async () => {
+test("reports filter by shop timezone, paginate, export all rows, and write audit logs", integration, async () => {
   const category = await request(app).post("/v1/menu/categories").send({ name_en: "Rice", name_zh: "饭" });
   const item = await request(app).post("/v1/menu/items").send({
     category_id: category.body.id,
@@ -162,7 +181,7 @@ test("reports filter by shop timezone, paginate, export all rows, and write audi
   assert.ok(audit.body.rows.some((row) => row.entity_type === "menu_item" && row.action === "DELETE"));
 });
 
-test("invalid input returns 4xx", async () => {
+test("invalid input returns 4xx", integration, async () => {
   const badPage = await request(app).get("/v1/orders").query({ status: "NOPE" });
   assert.equal(badPage.status, 400);
   const badReport = await request(app).get("/v1/reports").query({ report_id: "DROP TABLE" });

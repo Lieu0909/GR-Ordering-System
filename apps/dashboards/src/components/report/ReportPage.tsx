@@ -198,46 +198,48 @@ export function ReportPage() {
             </ButtonPrimary>
           </div>
         </div>
-        <Tabs
-          tabs={REPORT_TABS.map((entry) => ({
-            id: entry,
-            label: entry === "ALL" ? translate("report.allStatuses") : translate(`status.${entry}`),
-          }))}
-          value={status}
-          onChange={setStatus}
-        />
-        <div className="filter-row report-filter-row">
-          <label>
-            {translate("report.quickRange")}
-            <select
-              value={quickRange}
-              onChange={(event) => {
-                const next = event.target.value as QuickRange;
-                if (next === "custom") {
-                  setQuickRange("custom");
-                  return;
-                }
-                const range = shopRangeForPreset(next);
-                applyRange(range.from, range.to, next);
-              }}
-            >
-              <option value="today">{translate("report.today")}</option>
-              <option value="tomorrow">{translate("report.tomorrow")}</option>
-              <option value="this_week">{translate("report.thisWeek")}</option>
-              <option value="this_month">{translate("report.thisMonth")}</option>
-              <option value="custom">{translate("report.custom")}</option>
-            </select>
-          </label>
-          <DateTimePicker
-            label={translate("report.fromDateTime")}
-            value={fromDateTime}
-            onChange={(value) => applyRange(value, toDateTime)}
+        <div className="report-toolbar-row">
+          <Tabs
+            tabs={REPORT_TABS.map((entry) => ({
+              id: entry,
+              label: entry === "ALL" ? translate("report.allStatuses") : translate(`status.${entry}`),
+            }))}
+            value={status}
+            onChange={setStatus}
           />
-          <DateTimePicker
-            label={translate("report.toDateTime")}
-            value={toDateTime}
-            onChange={(value) => applyRange(fromDateTime, value)}
-          />
+          <div className="filter-row report-filter-row">
+            <label>
+              {translate("report.quickRange")}
+              <select
+                value={quickRange}
+                onChange={(event) => {
+                  const next = event.target.value as QuickRange;
+                  if (next === "custom") {
+                    setQuickRange("custom");
+                    return;
+                  }
+                  const range = shopRangeForPreset(next);
+                  applyRange(range.from, range.to, next);
+                }}
+              >
+                <option value="today">{translate("report.today")}</option>
+                <option value="tomorrow">{translate("report.tomorrow")}</option>
+                <option value="this_week">{translate("report.thisWeek")}</option>
+                <option value="this_month">{translate("report.thisMonth")}</option>
+                <option value="custom">{translate("report.custom")}</option>
+              </select>
+            </label>
+            <DateTimePicker
+              label={translate("report.fromDateTime")}
+              value={fromDateTime}
+              onChange={(value) => applyRange(value, toDateTime)}
+            />
+            <DateTimePicker
+              label={translate("report.toDateTime")}
+              value={toDateTime}
+              onChange={(value) => applyRange(fromDateTime, value)}
+            />
+          </div>
         </div>
         <div className="report-metrics">
           <div className="report-metric-toolbar">
@@ -259,7 +261,7 @@ export function ReportPage() {
                 <strong>{totals.unpaid}</strong>
               </article>
             </div>
-            <ButtonSecondary type="button" onClick={() => setSummaryOpen(true)}>
+            <ButtonSecondary className="report-summary-btn" type="button" onClick={() => setSummaryOpen(true)}>
               {translate("report.summary")}
             </ButtonSecondary>
           </div>
@@ -359,7 +361,7 @@ export function ReportPage() {
             </article>
           ))}
         </div>
-        {!error && rows.length === 0 ? <p className="muted">{translate("report.empty")}</p> : null}
+        {!error && rows.length === 0 ? <div className="empty-state">{translate("report.empty")}</div> : null}
         <PaginationBar
           page={page}
           pageSize={pageSize}

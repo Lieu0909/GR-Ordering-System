@@ -329,7 +329,7 @@ export function MenuSetupPage() {
               ))}
             </tbody>
           </table>
-          {visibleItems.length === 0 ? <p className="muted">{emptyMessage}</p> : null}
+          {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
         </div>
         <PaginationBar
           page={paged.page}

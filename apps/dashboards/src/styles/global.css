@@ -419,7 +419,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: 1;
 }
 
-.header-actions, .heading-actions, .row-actions, .modal-actions, .order-actions, .tab-row, .filter-row, .summary-bar, .pager {
+.header-actions, .heading-actions, .row-actions, .modal-actions, .order-actions, .tabs, .filter-row, .summary-bar, .pager {
   display: flex;
   gap: 0.55rem;
   align-items: center;
@@ -433,7 +433,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 0.75rem 0 0;
 }
 
-.tab-row .toggle {
+.tabs .toggle {
   margin-left: 0.4rem;
   display: inline-flex;
   align-items: center;
@@ -525,17 +525,59 @@ button, input, select, textarea { font: inherit; color: inherit; }
   overflow: hidden;
 }
 .category-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.9rem 0; }
-.category-pills button, .tab-row button, .chip-row button {
+.category-pills button, .chip-row button {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 999px;
   padding: 0.45rem 0.85rem;
   cursor: pointer;
 }
-.category-pills button.is-active, .tab-row button.is-active, .chip-row button.is-active {
+.category-pills button.is-active, .chip-row button.is-active {
   background: var(--accent);
   color: white;
   border-color: var(--accent);
+}
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.15rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.tabs button[role="tab"] {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.7rem 0.85rem 0.65rem;
+  margin-bottom: -1px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.tabs button[role="tab"]:hover {
+  color: var(--text);
+}
+
+.tabs button[role="tab"].is-active {
+  color: #F37021;
+  background: transparent;
+  border-bottom-color: #F37021;
+  font-weight: 700;
+}
+
+.tabs button[role="tab"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(243, 112, 33, 0.28);
+}
+
+.tabs .toggle {
+  margin-left: auto;
+  margin-bottom: 0.45rem;
 }
 
 .dish-grid {
@@ -749,7 +791,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 
-.listing-panel .tab-row,
+.listing-panel .tabs,
 .listing-panel .search-field,
 .listing-panel .stack-card,
 .listing-panel .table-wrap {
@@ -929,9 +971,28 @@ th button {
   margin: 0.8rem 0;
 }
 
+.report-toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-toolbar-row .tabs {
+  flex: 1 1 280px;
+  border-bottom: 0;
+}
+
+.report-toolbar-row .report-filter-row {
+  padding-bottom: 0.45rem;
+}
+
 .report-filter-row {
   justify-content: flex-end;
-  width: 100%;
+  margin-left: auto;
 }
 
 .report-metrics {
@@ -943,8 +1004,21 @@ th button {
 .report-metric-toolbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0.75rem;
+}
+
+.report-summary-btn {
+  align-self: stretch;
+  min-height: 100%;
+  white-space: nowrap;
+}
+
+.empty-state {
+  padding: 1.25rem 0.75rem;
+  text-align: center;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .report-metric-toolbar .report-metric-cards {
@@ -1292,6 +1366,13 @@ th button {
   }
   .desktop-only { display: none; }
   .mobile-only, .stack-cards { display: grid; gap: 0.75rem; }
+  .report-toolbar-row {
+    align-items: stretch;
+  }
+  .report-filter-row {
+    width: 100%;
+    margin-left: 0;
+  }
   .stack-card { padding: 0.9rem; }
   .menu-toolbar { flex-direction: column; align-items: stretch; }
   .menu-toolbar select { min-width: 0; }
