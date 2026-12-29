@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
 echo Checking Docker...
@@ -32,6 +32,24 @@ if not exist ".env" (
   echo Created .env from .env.example. Adjust values if needed.
 )
 
+set "MISSING="
+call :require_key POSTGRES_USER
+call :require_key POSTGRES_PASSWORD
+call :require_key POSTGRES_DB
+call :require_key DATABASE_URL
+call :require_key AUTH_SECRET
+call :require_key AUTH_STAFF_USERNAME
+call :require_key AUTH_STAFF_PASSWORD
+if defined MISSING (
+  echo.
+  echo Your .env is missing required values. Add these lines, then run start-local.bat again:
+  echo !MISSING!
+  echo See .env.example for local placeholders. Do not commit real secrets.
+  echo.
+  pause
+  exit /b 1
+)
+
 echo Building and starting the local stack...
 docker compose up --build -d --wait
 if errorlevel 1 (
@@ -48,3 +66,14 @@ echo App is ready at http://localhost:2000
 echo.
 start "" http://localhost:2000
 pause
+exit /b 0
+
+:require_key
+findstr /B /C:"%~1=" ".env" >nul
+if errorlevel 1 (
+  set "LINE="
+  for /f "usebackq delims=" %%L in (`findstr /B /C:"%~1=" ".env.example"`) do set "LINE=%%L"
+  if not defined LINE set "LINE=%~1="
+  set "MISSING=!MISSING!  !LINE!"
+)
+exit /b 0

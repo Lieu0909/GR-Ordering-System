@@ -1,12 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
+import { loadEnv } from "../loadEnv.js";
 import { createPool } from "./pool.js";
 import { readQuery } from "./readQuery.js";
 
-dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
-dotenv.config();
+loadEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../"));
 
 const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 

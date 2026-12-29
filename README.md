@@ -78,7 +78,12 @@ Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to
 ```text
 grsphere-ordering/
 ├── apps/dashboards/   # Next.js / React + PWA, BFF proxy, i18n
-├── apps/services/     # Express 4 ESM MVC, PostgreSQL, audit log, report registry
+├── apps/services/     # Express 4 ESM composition root + domain services
+│   ├── main.js
+│   ├── items-service/     # menu, orders, settings
+│   ├── report-service/    # report registry and report queries
+│   ├── auth-service/      # auth helpers; login/signup/OTP later
+│   └── utils-services/    # config, db, middleware, audit log
 ├── docker-compose.yml
 ├── turbo.json
 └── package.json
@@ -112,7 +117,7 @@ docker compose version
 
 Copy `.env.example` to `.env`. Compose reads these values:
 
-| Variable | Default | Used by |
+| Variable | Example | Used by |
 | --- | --- | --- |
 | `POSTGRES_USER` | `gr_ordering` | PostgreSQL user |
 | `POSTGRES_PASSWORD` | `gr_ordering` | PostgreSQL password (URL-safe) |
@@ -120,7 +125,13 @@ Copy `.env.example` to `.env`. Compose reads these values:
 | `DATABASE_URL` | `postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering` | API when running outside Compose |
 | `API_PORT` | `8002` | API listen port outside Compose (`PORT` inside the container) |
 | `CORS_ORIGINS` | `http://localhost:2000,http://127.0.0.1:2000` | API CORS allow-list |
+| `AUTH_SECRET` | `change-me-local-auth-secret` | Token signing secret. Required in production |
+| `AUTH_STAFF_USERNAME` | `staff` | Staff username reserved for later login |
+| `AUTH_STAFF_PASSWORD` | `change-me-staff-password` | Staff password reserved for later login. Required in production |
+| `AUTH_STAFF_DISPLAY_NAME` | `Staff` | Staff display name reserved for later login |
 | `POS_API_URL` | `http://127.0.0.1:8002` | Next.js BFF proxy target (`http://services:8002` in Compose) |
+
+Production startup fails with a clear error if `DATABASE_URL`, `AUTH_SECRET`, `AUTH_STAFF_USERNAME`, or `AUTH_STAFF_PASSWORD` is missing. Local `npm run dev` generates a process-only `AUTH_SECRET` and `AUTH_STAFF_PASSWORD` when those two values are absent, and prints which `.env` keys to add.
 
 ### Onboarding
 
@@ -157,7 +168,7 @@ docker compose up --build -d
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The app starts with an empty menu so staff can add their own categories and dishes.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `AUTH_STAFF_USERNAME`, or `AUTH_STAFF_PASSWORD`. It then runs `docker compose up --build -d --wait`, opens [http://localhost:2000](http://localhost:2000), and pauses so you can read the status. The app starts with an empty menu so staff can add their own categories and dishes.
 - **`stop-local.bat`** — Runs `docker compose down`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
@@ -234,7 +245,7 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 ### Phase 2 — Backend API (`apps/services`)
 
-- [x] Scaffold Express 4 ESM MVC (`main.js`, `shared/express`, routes, controllers, services, models)
+- [x] Scaffold Express 4 ESM MVC (`main.js` composition root, `items-service`, `report-service`, `auth-service`, `utils-services`)
 - [x] Add global constants, including `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`
 - [x] Implement the Audit Log service and write an `audit_logs` row on create, update, status change, delete, setting change, and report export
 - [x] Implement the Setting API (theme, language, Receipt ID mode, Self Payment Confirm)

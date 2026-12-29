@@ -9,7 +9,7 @@ import {
   RECEIPT_SEQUENCE_START,
   SHOP_NAME,
   SHOP_TIMEZONE,
-} from "../src/constants.js";
+} from "../utils-services/src/constants.js";
 
 test("pagination and shop constants match the MVP spec", () => {
   assert.equal(DEFAULT_PAGE_SIZE, 20);

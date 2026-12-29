@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch main.js",
     "start": "node main.js",
-    "build": "mkdir -p dist && node --check main.js && cp main.js dist/main.js",
+    "build": "mkdir -p dist && node --check main.js && node --check createPosApp.js && cp main.js dist/main.js && cp createPosApp.js dist/createPosApp.js",
     "lint": "eslint .",
     "test": "node --test ./tests/*.js",
     "migrate": "node utils-services/src/db/migrate.js",

@@ -161,26 +161,39 @@ grsphere-ordering/
 │   │   │   ├── utils/                      # Helper functions (currency, date, receipt formatting)
 │   │   │   └── i18n/                       # en.json, zh.json
 │   └── services/                           # Node 20 + Express 4 ESM (MVC) + PostgreSQL
-│       ├── main.js                         # Composition root wiring services -> createApp()
-│       ├── src/
-│       │   ├── constants/                  # Global backend constants (DEFAULT_PAGE_SIZE=20, MAX_PAGE_SIZE=50, statuses)
-│       │   ├── shared/
-│       │   │   ├── db/                     # PostgreSQL pool, migrations, SQL query files
-│       │   │   │   ├── readQuery.js        # Shared fs.readFile loader for queries/*.sql
-│       │   │   │   └── queries/            # insert_audit_log.sql and other named queries
-│       │   │   └── express/
-│       │   │       ├── app.js              # app.locals, CORS, Helmet, /health, /v1, ExpressErrorHandler
-│       │   │       ├── middleware/         # asyncHandler, ExpressErrorHandler, validation, auditMiddleware
-│       │   │       └── routes/v1/index.js  # Mounts /orders, /menu, /reports, /settings, /audit-logs
-│       │   ├── internal/
-│       │   │   ├── express.routes/         # order.js, menu.js, report.js, setting.js
-│       │   │   ├── express.controller/     # PascalCase async controllers (validate -> service -> JSON)
-│       │   │   ├── service/                # orderService.js, menuService.js, reportService.js, settingService.js, auditLogService.js
-│       │   │   └── model/                  # PostgreSQL repositories
-│       │   └── reports/                    # Report Query Registry
-│       │       ├── registry.js             # Maps reportId -> query module (e.g. GET_ALL_ORDER_REPORT: getAllOrderReport)
+│       ├── main.js                         # Composition root wiring domain services into one Express process
+│       ├── createPosApp.js                 # Mounts /v1 menu, orders, settings, reports, audit-logs
+│       ├── items-service/                  # Orders, menu, optional requests, item weights, settings
+│       │   └── src/
+│       │       ├── routes/                 # menu.js, order.js, setting.js
+│       │       ├── controllers/            # Validate -> service -> JSON
+│       │       ├── services/               # menuService.js, orderService.js, settingService.js
+│       │       ├── models/                 # Repositories that load named .sql files
+│       │       └── queries/                # Menu, order, and settings SQL
+│       ├── report-service/                 # Report Query Registry and report queries
+│       │   └── src/
+│       │       ├── routes/report.js
+│       │       ├── controllers/reportController.js
+│       │       ├── services/reportService.js
+│       │       ├── reports/
+│       │       │   ├── registry.js         # GET_ALL_ORDER_REPORT
+│       │       │   └── getAllOrderReport.js
+│       │       └── queries/                # Report SQL files
+│       ├── auth-service/                   # Auth helpers; login, signup, and OTP land here later
+│       │   └── src/
+│       │       ├── auth.js                 # hashPassword, verifyPassword, signToken, verifyToken
+│       │       ├── routes/                 # Future auth routes (not mounted yet)
+│       │       ├── controllers/
+│       │       ├── services/
+│       │       ├── models/
 │       │       └── queries/
-│       │           └── getAllOrderReport.js
+│       └── utils-services/                 # Shared config, constants, db, middleware, audit log
+│           └── src/
+│               ├── constants.js            # DEFAULT_PAGE_SIZE=20, MAX_PAGE_SIZE=50, statuses
+│               ├── config.js               # process.env secrets; production fails if required values are missing
+│               ├── db/                     # Pool, migrations, readQuery.js, shared SQL
+│               ├── express/                # CORS, Helmet, /health, ExpressErrorHandler
+│               └── audit/                  # Audit log routes, controller, and model
 ├── docker-compose.yml                      # dashboards (:2000), services (internal :8002), postgres (internal :5432)
 ├── turbo.json
 └── package.json
@@ -198,7 +211,7 @@ grsphere-ordering/
   - `MAX_PAGE_SIZE = 50`
   - Enforced server-side on every list and report endpoint. The dashboard always requests 20 rows per page.
 - **Report Query Registry:**
-  - Report requests pass a `report_id` (e.g., `GET_ALL_ORDER_REPORT`), resolved via `reports/registry.js` to its dedicated SQL query file (`reports/queries/getAllOrderReport.js`).
+  - Report requests pass a `report_id` (e.g., `GET_ALL_ORDER_REPORT`), resolved via `report-service/src/reports/registry.js` to its dedicated query module and `.sql` files.
   - Only whitelisted `report_id` keys and whitelisted `sort_by` / `sort_dir` columns are permitted (prevents SQL injection).
 - **Audit Logging (`audit_logs` table):**
   - Every create, update, status transition, delete, setting change, and report export writes an immutable audit log entry (`id`, `actor`, `action`, `entity_type`, `entity_id`, `before_data`, `after_data`, `ip_address`, `user_agent`, `created_at`).

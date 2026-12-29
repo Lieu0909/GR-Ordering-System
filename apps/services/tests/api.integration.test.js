@@ -1,19 +1,29 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 import request from "supertest";
+import { createPosApp } from "../createPosApp.js";
+import { registry as reportRegistry } from "../report-service/src/reports/registry.js";
 import { createAuditLogService } from "../utils-services/src/auditLogService.js";
 import { migrate } from "../utils-services/src/db/migrate.js";
 import { createPool } from "../utils-services/src/db/pool.js";
 import { resetBusinessData } from "../utils-services/src/db/reset.js";
-import { registry as reportRegistry } from "../report-service/src/reports/registry.js";
-import { createApp } from "../src/shared/express/app.js";
 
-const databaseUrl =
-  process.env.TEST_DATABASE_URL ||
-  process.env.DATABASE_URL ||
-  "postgresql://gr_ordering:gr_ordering@localhost:5432/gr_ordering_test";
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+dotenv.config({ path: path.join(repoRoot, ".env") });
+dotenv.config({ path: path.join(repoRoot, ".env.example") });
+
+const databaseUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
 
 async function connectTestDatabase() {
+  if (!databaseUrl) {
+    const skipReason = "TEST_DATABASE_URL or DATABASE_URL is not set";
+    console.log(`Skipping API integration tests: ${skipReason}`);
+    return { pool: null, skipReason };
+  }
+
   let pool;
   try {
     pool = createPool(databaseUrl);
@@ -35,7 +45,7 @@ const { pool, skipReason } = await connectTestDatabase();
 const integration = { skip: skipReason || false };
 
 const app = pool
-  ? createApp({
+  ? createPosApp({
       db: pool,
       auditLogService: createAuditLogService(pool),
       settings: { corsOrigins: "http://localhost:2000" },
