@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { resolveInlineEditAction, shouldCommitInlineEdit } from "@/utils/inlineEdit";
+
+type Props = {
+  value: string;
+  displayValue?: string;
+  ariaLabel: string;
+  inputMode?: "text" | "decimal";
+  onSave: (next: string) => Promise<void> | void;
+};
+
+export function InlineEditField({ value, displayValue, ariaLabel, inputMode = "text", onSave }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const skipBlur = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!editing) setDraft(value);
+  }, [editing, value]);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  async function finish(action: "enter" | "blur" | "escape") {
+    if (resolveInlineEditAction(action) === "cancel") {
+      skipBlur.current = true;
+      setDraft(value);
+      setEditing(false);
+      return;
+    }
+    const next = draft.trim();
+    setEditing(false);
+    if (!shouldCommitInlineEdit(next, value)) return;
+    await onSave(next);
+  }
+
+  if (!editing) {
+    return (
+      <button className="inline-edit-display" type="button" aria-label={ariaLabel} onClick={() => setEditing(true)}>
+        {displayValue ?? value}
+      </button>
+    );
+  }
+
+  return (
+    <input
+      ref={inputRef}
+      className="inline-edit-input"
+      value={draft}
+      inputMode={inputMode}
+      aria-label={ariaLabel}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          void finish("enter");
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          void finish("escape");
+        }
+      }}
+      onBlur={() => {
+        if (skipBlur.current) {
+          skipBlur.current = false;
+          return;
+        }
+        void finish("blur");
+      }}
+    />
+  );
+}

@@ -2,28 +2,33 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { buildReportRows, summarize } from "@/api/report";
+import { buildReportRows, filterOrdersForReport, summarize } from "@/api/report";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { PageBody } from "@/components/layout/PageBody";
+import { CategoryFilterSelect } from "@/components/report/CategoryFilterSelect";
 import { OrderLinesCell } from "@/components/report/OrderLinesCell";
-import { DEFAULT_PAGE_SIZE } from "@/constants";
+import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
-import type { ReportSortBy, SortDir } from "@/types";
+import { sortByAlphabetOrPinyin } from "@/lib/sort";
+import type { OrderStatus, ReportSortBy, SortDir } from "@/types";
 import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 import { countOrderLines, formatOrderExport } from "@/utils/orderLines";
 import { paginate } from "@/utils/pagination";
+import { aggregateCategoryQuantities, aggregateMenuItemQuantities } from "@/utils/reportMetrics";
 
 export function ReportPage() {
   const searchParams = useSearchParams();
   const { categories, items, options, orders, locale, translate } = useApp();
   const [categoryId, setCategoryId] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDateTime, setFromDateTime] = useState("");
+  const [toDateTime, setToDateTime] = useState("");
+  const [status, setStatus] = useState<OrderStatus | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<ReportSortBy>("pickup");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
@@ -31,18 +36,26 @@ export function ReportPage() {
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const query = searchParams.get("q") ?? "";
 
+  const sortedCategories = useMemo(
+    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    [categories, locale],
+  );
+
   const filters = useMemo(
     () => ({
       category_id: categoryId || undefined,
-      from_date: fromDate || undefined,
-      to_date: toDate || undefined,
+      from_datetime: fromDateTime || undefined,
+      to_datetime: toDateTime || undefined,
+      status,
       sort_by: sortBy,
       sort_dir: sortDir,
       page,
       page_size: pageSize,
     }),
-    [categoryId, fromDate, toDate, sortBy, sortDir, page, pageSize],
+    [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, page, pageSize],
   );
+
+  const filteredOrders = useMemo(() => filterOrdersForReport(filters, orders), [filters, orders]);
 
   const rows = useMemo(() => {
     const built = buildReportRows(filters, orders).map((row) => {
@@ -50,11 +63,11 @@ export function ReportPage() {
       const lines = (order?.items ?? []).map((line) => {
         const menuItem = items.find((item) => item.id === line.menu_item_id);
         return {
-          name: menuItem ? localizedName(locale, menuItem) : line.item_name,
+          name: menuItem ? getDisplayName(menuItem, locale) : line.item_name,
           quantity: line.quantity,
           options: line.selected_options.map((optionName) => {
             const option = options.find((entry) => entry.name === optionName);
-            return option ? localizedName(locale, option) : optionName;
+            return option ? getDisplayName(option, locale) : optionName;
           }),
           remarks: line.remarks,
         };
@@ -65,14 +78,28 @@ export function ReportPage() {
     return built.filter((row) => `${row.receipt_id} ${row.order}`.toLowerCase().includes(query.toLowerCase()));
   }, [filters, query, orders, items, options, locale]);
 
+  const metricOrders = useMemo(() => {
+    if (!query) return filteredOrders;
+    const visibleIds = new Set(rows.map((row) => row.id));
+    return filteredOrders.filter((order) => visibleIds.has(order.id));
+  }, [filteredOrders, query, rows]);
+
   const paged = paginate(rows, page, pageSize);
   const totals = summarize(rows);
+  const categoryMetrics = useMemo(
+    () => aggregateCategoryQuantities(metricOrders, items, categories, locale),
+    [metricOrders, items, categories, locale],
+  );
+  const itemMetrics = useMemo(
+    () => aggregateMenuItemQuantities(metricOrders, items, locale),
+    [metricOrders, items, locale],
+  );
   const expandableIds = rows.filter((row) => countOrderLines(row.items) > 4).map((row) => row.id);
   const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedIds.includes(id));
 
   useEffect(() => {
     setPage(1);
-  }, [categoryId, fromDate, toDate, sortBy, sortDir, pageSize, query]);
+  }, [categoryId, fromDateTime, toDateTime, status, sortBy, sortDir, pageSize, query]);
 
   function toggleSort(next: ReportSortBy) {
     if (sortBy === next) setSortDir((current) => (current === "asc" ? "desc" : "asc"));
@@ -90,6 +117,10 @@ export function ReportPage() {
     setExpandedIds(allExpanded ? [] : expandableIds);
   }
 
+  const categoryFilter = (
+    <CategoryFilterSelect categories={sortedCategories} value={categoryId} onChange={setCategoryId} />
+  );
+
   return (
     <PageBody>
       <section className="panel">
@@ -104,40 +135,71 @@ export function ReportPage() {
             </ButtonPrimary>
           </div>
         </div>
-        <div className="filter-row">
-          <label>
-            {translate("report.category")}
-            <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-              <option value="">{translate("report.allCategories")}</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {localizedName(locale, category)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {translate("report.fromDate")}
-            <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
-          </label>
-          <label>
-            {translate("report.toDate")}
-            <input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
-          </label>
+        <div className="tab-row">
+          <button className={status === "ALL" ? "is-active" : ""} type="button" onClick={() => setStatus("ALL")}>
+            {translate("report.allStatuses")}
+          </button>
+          {LISTING_TABS.map((entry) => (
+            <button key={entry} className={status === entry ? "is-active" : ""} type="button" onClick={() => setStatus(entry)}>
+              {translate(`status.${entry}`)}
+            </button>
+          ))}
         </div>
-        <div className="summary-bar">
-          <span>
-            {translate("report.totalOrders")}: {totals.orders}
-          </span>
-          <span>
-            {translate("report.totalSum")}: {formatMoney(totals.sum)}
-          </span>
-          <span>
-            {translate("report.paidCount")}: {totals.paid}
-          </span>
-          <span>
-            {translate("report.unpaidCount")}: {totals.unpaid}
-          </span>
+        <div className="filter-row">
+          <DateTimePicker
+            label={translate("report.fromDateTime")}
+            value={fromDateTime}
+            onChange={setFromDateTime}
+          />
+          <DateTimePicker
+            label={translate("report.toDateTime")}
+            value={toDateTime}
+            onChange={setToDateTime}
+          />
+        </div>
+        <div className="report-metrics">
+          <div className="report-metric-cards">
+            <article className="report-metric-card">
+              <small>{translate("report.totalOrders")}</small>
+              <strong>{totals.orders}</strong>
+            </article>
+            <article className="report-metric-card">
+              <small>{translate("report.totalSum")}</small>
+              <strong>{formatMoney(totals.sum)}</strong>
+            </article>
+            <article className="report-metric-card">
+              <small>{translate("report.paidCount")}</small>
+              <strong>{totals.paid}</strong>
+            </article>
+            <article className="report-metric-card">
+              <small>{translate("report.unpaidCount")}</small>
+              <strong>{totals.unpaid}</strong>
+            </article>
+          </div>
+          {categoryMetrics.length > 0 ? (
+            <div className="report-metric-chips" aria-label={translate("report.categoryMetrics")}>
+              {categoryMetrics.map((metric) => (
+                <span key={metric.id} className="report-metric-chip">
+                  {metric.name} × {metric.quantity}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {itemMetrics.length > 0 ? (
+            <div className="report-metric-chips" aria-label={translate("report.itemMetrics")}>
+              {itemMetrics.map((metric) => (
+                <span key={metric.id} className="report-metric-chip">
+                  {metric.name} × {metric.quantity}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="mobile-only report-mobile-filter">
+          <label className="order-col-filter">
+            {translate("report.category")}
+            {categoryFilter}
+          </label>
         </div>
         {expandableIds.length > 0 ? (
           <div className="report-toolbar">
@@ -161,7 +223,12 @@ export function ReportPage() {
                   </button>
                 </th>
                 <th>{translate("report.pickupTime")}</th>
-                <th>{translate("report.order")}</th>
+                <th>
+                  <div className="order-col-filter">
+                    <span>{translate("report.order")}</span>
+                    {categoryFilter}
+                  </div>
+                </th>
                 <th>
                   <button type="button" onClick={() => toggleSort("sum")}>
                     {translate("report.sum")}

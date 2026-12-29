@@ -3,7 +3,7 @@
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
 import type { MenuItem } from "@/types";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 import { formatMoney } from "@/utils/money";
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
 
 export function DishCard({ item, quantity, onAdd, onQty }: Props) {
   const { locale, translate } = useApp();
-  const name = localizedName(locale, item);
+  const name = getDisplayName(item, locale);
   const description = locale === "zh" ? item.description_zh || item.description : item.description;
 
   return (

@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type DragEvent, type FormEvent } from "react";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
+import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
-import { localizedName } from "@/utils/i18n";
 import { fileToCompressedDataUrl } from "@/utils/image";
-import { englishName, menuItemImageSrc } from "@/utils/menu";
+import { englishName, getDisplayName, hasAtLeastOneName, menuItemImageSrc } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
 
 export type MenuItemDraft = {
@@ -47,7 +47,7 @@ function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
 function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDraft {
   return {
     name_en: englishName(item),
-    name_zh: item.name_zh,
+    name_zh: item.name_zh ?? "",
     price: item.price.toFixed(2),
     category_id: item.category_id,
     image: item.image,
@@ -59,6 +59,10 @@ function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDra
 export function MenuItemModal({ open, item, categories, options, onClose, onSave }: Props) {
   const { locale, translate } = useApp();
   const defaultOptionIds = options.filter((option) => option.is_active).map((option) => option.id);
+  const sortedCategories = useMemo(
+    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    [categories, locale],
+  );
   const [draft, setDraft] = useState<MenuItemDraft>(emptyDraft(categories[0]?.id ?? "", defaultOptionIds));
   const [saving, setSaving] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -69,8 +73,8 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     setError("");
     setSaving(false);
     const fallback = options.filter((option) => option.is_active).map((option) => option.id);
-    setDraft(item ? draftFromItem(item, fallback) : emptyDraft(categories[0]?.id ?? "", fallback));
-  }, [open, item, categories, options]);
+    setDraft(item ? draftFromItem(item, fallback) : emptyDraft(sortedCategories[0]?.id ?? categories[0]?.id ?? "", fallback));
+  }, [open, item, categories, options, sortedCategories]);
 
   async function applyFile(file: File | undefined) {
     if (!file || !file.type.startsWith("image/")) return;
@@ -83,12 +87,16 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     const nameEn = draft.name_en.trim();
     const nameZh = draft.name_zh.trim();
     const price = parseMoney(draft.price);
-    if (!nameEn || !nameZh) {
+    if (!hasAtLeastOneName(nameEn, nameZh)) {
       setError(translate("menu.needNames"));
       return;
     }
     if (price === null || price < 0) {
       setError(translate("menu.needPrice"));
+      return;
+    }
+    if (!draft.category_id) {
+      setError(translate("menu.needCategory"));
       return;
     }
     setSaving(true);
@@ -111,7 +119,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
   }
 
   const previewSrc = menuItemImageSrc(draft);
-  const previewLabel = draft.name_en || draft.name_zh || translate("menu.uploadPicture");
+  const previewLabel = getDisplayName(draft, locale) || translate("menu.uploadPicture");
   const fieldClass =
     "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] dark:border-neutral-700 dark:bg-black dark:text-white";
 
@@ -134,7 +142,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 p-3 sm:grid-cols-2">
         <label className="text-sm text-neutral-700 dark:text-neutral-300">
           {translate("menu.chineseName")}
           <input
@@ -178,7 +186,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         </div>
         <small className="muted">{translate("menu.uploadHint")}</small>
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 p-3 sm:grid-cols-2">
         <label className="text-sm text-neutral-700 dark:text-neutral-300">
           {translate("menu.price")}
           <input
@@ -200,9 +208,9 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
             value={draft.category_id}
             onChange={(event) => setDraft((current) => ({ ...current, category_id: event.target.value }))}
           >
-            {categories.map((category) => (
+            {sortedCategories.map((category) => (
               <option key={category.id} value={category.id}>
-                {localizedName(locale, category)}
+                {getDisplayName(category, locale)}
               </option>
             ))}
           </select>

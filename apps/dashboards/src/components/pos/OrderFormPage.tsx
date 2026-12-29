@@ -15,7 +15,7 @@ import { ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useOrderForm } from "@/hooks/useOrderForm";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
-import { localizedName } from "@/utils/i18n";
+import { getDisplayName } from "@/utils/menu";
 
 export function OrderFormPage({ orderId }: { orderId?: string }) {
   const router = useRouter();
@@ -35,7 +35,7 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
       const haystack = `${item.name_en || item.name} ${item.name_zh}`.toLowerCase();
       return haystack.includes(query.toLowerCase());
     });
-    return sortByAlphabetOrPinyin(filtered, (item) => localizedName(locale, item), { locale });
+    return sortByAlphabetOrPinyin(filtered, (item) => getDisplayName(item, locale), { locale });
   }, [items, categoryId, query, locale]);
 
   const quantityByItem = useMemo(() => {

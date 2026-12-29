@@ -11,6 +11,7 @@ import {
   utcIsoToLocalDateTimeInput,
 } from "@/utils/date";
 import { createId } from "@/utils/id";
+import { getDisplayName } from "@/utils/menu";
 import { changeDue, lineTotal, parseMoney, sumItems } from "@/utils/money";
 import { isDuplicateReceipt } from "@/utils/receipt";
 
@@ -80,7 +81,7 @@ export function useOrderForm(orderId?: string) {
       const line: OrderItem = {
         id: createId("line"),
         menu_item_id: item.id,
-        item_name: item.name_en || item.name,
+        item_name: getDisplayName(item, "en") || getDisplayName(item, "zh"),
         quantity: 1,
         unit_price: item.price,
         line_total: item.price,

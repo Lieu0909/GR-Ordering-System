@@ -26,7 +26,8 @@
 - **Status Actions:** Set order status to `Pre-Order`, `Taken`, `Cancelled`, or `Archived`
 - **CRUD Actions:** Create new order, Edit existing order, Delete order (via `CommonConfirmationModal`)
 - **Search:** Search function across orders (Receipt ID, items, remarks, etc.)
-- **Pagination:** Default **20** records per page, max **50** per page
+- **Pagination:** Default **20** records per page, max **50** per page. Pagination controls sit on the **right end** of the table.
+- **Layout:** Listing cells, cards, filters, and the tabs area use at least `p-3` padding. The Status column has a minimum width so status values stay on one line.
 
 ### 2.2 Order Form Page (`/pre-order/new` & `/pre-order/:id/edit`)
 - **Receipt ID (`TextInput`):**
@@ -34,6 +35,7 @@
     - **Auto Generate:** System auto-generates starting from `100000` in format `O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, etc. Mobile field is not required in auto-generate mode.
     - **Manual Input:** User manually enters Receipt ID.
 - **Pick Up Date & Time (`取餐日期与时间`):** a single `DateTimePicker` (`datetime-local`)
+  - The picker is a shared styled `DateTimePicker` (calendar/clock icon, rounded border, Hermès orange focus ring, Light/Dark `color-scheme`).
   - The picker shows the staff member's local date and time.
   - On save, the local value is converted to UTC and stored as `pickup_at` (`TIMESTAMPTZ` / ISO-8601 ending in `Z`, for example `"2026-12-28T03:30:00.000Z"`).
   - On edit, stored UTC `pickup_at` is converted back to the local timezone for the DateTimePicker.
@@ -44,6 +46,7 @@
   - **Optional Field (Multiple Choice):** Configurable chips/checkboxes from the item's Optional Requests (e.g., `Need Onion`, `No Onion`, `Less soy sauce`)
   - **Remarks:** Free-text note per order/item
 - **Payment Calculation:**
+  - Order Summary header, item rows, remarks, sum, payment, change, save, and cancel use compact icons.
   - `Sum Total`: Auto-calculated from all items × quantities (e.g., `25`)
   - `User Pay`: Numeric input (e.g., `50`)
   - `Pay Back to User`: Auto-calculated change (`User Pay - Sum Total`, e.g., `25`)
@@ -54,10 +57,13 @@
     - If `Self Payment Confirm` is **Disabled** → user simply clicks confirm without selecting payment status.
 
 ### 2.3 Pre-Order Menu Setup (`/pre-order/menu`)
+- Page heading: **Pre-Order Menu** (`预订菜单`).
 - Full **CRUD** for:
-  - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()`. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
-  - Menu Items (name, category, price, picture, active status). Create / Edit Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
+  - Food Categories (e.g., `Chicken`, `Wanton Mee`) — dynamically feeds the Order Form and Report category filter. Managed in the **Categories** modal, always sorted with `sortByAlphabetOrPinyin()` using the display name. Close with the top-right `×` icon, Escape, or backdrop click. Inline Enter-to-save shows `Saved successfully`. `[+ New]` appends a row at the bottom.
+  - Menu Items (name, category, price, picture, active status). **Create New Item** uses the shared modal with body padding of at least `p-3`, a subtle scrollbar, and a **Categories** dropdown sorted by `sortByAlphabetOrPinyin()`. Saved `category_id` is used by the report category filter. Create Item includes an **Optional Requests** multi-select; saved `option_ids` become the selectable remarks for that dish on the Order Form.
+  - Existing items are edited **inline** on the listing: click English name, Chinese name, or price to edit; **Enter** saves; **blur** (clicking elsewhere or tapping away on mobile) also saves; **Escape** cancels. Category is a row dropdown. Click the picture to upload a new image. Delete stays on the row. There is no Edit button. Successful saves show `Saved successfully`.
   - Optional Request Choices (e.g., `Need Onion` / `要葱`, `No Onion` / `不要葱`, `Less soy sauce` / `少酱油`). Managed in the **Optional Request** (`可选要求`) modal next to **Categories**, with the same create / edit / remove flow as Categories. Defaults are pre-seeded in local store.
+- **Bilingual names:** For menu items, categories, and optional requests, **at least one** of Chinese name / English name is required; the other is optional. Show an inline error only when both are empty. Display uses `getDisplayName(entity, language)`: current UI language first, then the other language if that name is blank. Seed data may keep both names; at least one sample item (`例汤`) has only a Chinese name.
 
 ### 2.4 Pre-Order Report (`/pre-order/report`)
 - **Report Table Columns:**
@@ -67,13 +73,17 @@
   - Pick Up Date & Time (`asc`, `desc`) — sorted by UTC `pickup_at`, displayed in local time
   - Sum (`asc`, `desc`)
 - **Filtering:**
-  - Food Category (dynamic from user's configured menu, e.g., `Chicken`, `Wanton Mee`)
-  - Date Range (`fromDate` – `toDate`) — compared against the local pickup date derived from UTC `pickup_at`
+  - Food Category is a dropdown on the **Order** (`订单`) column header (dynamic from the menu, sorted with `sortByAlphabetOrPinyin()`, plus **All**). The Order cell still shows 4 inline lines and expands when there are more than 4 lines.
+  - Date **and time** range (`from` – `to`) using the shared `DateTimePicker`. Compare against UTC `pickup_at` converted to local time.
+  - Status tabs (`All`, `Pre-Order`, `Taken`, `Cancelled`)
+- **Metrics:** Above the table, show total orders, total sum, and total quantity per category and per menu item for the currently filtered orders (for example `油鸡 × 42`, `例汤 × 2`). Metrics follow the active date/time, category, and status filters.
 - **Export:**
   - Export to **Excel (`.xlsx`)**
   - Export to **PDF (`.pdf`)**
+  - Exports use the currently filtered rows
   - `Pick Up Date` (`取餐日期`) and `Pick Up Time` (`取餐时间`) are formatted in the local timezone from `pickup_at`
-- **Pagination:** Default **20** per page, max **50** per page
+  - Item and category names in the Order column and exports use `getDisplayName()`
+- **Pagination:** Default **20** per page, max **50** per page, right-aligned
 
 ### 2.5 Setting (`/setting`)
 - **Setting > General (`/setting/general`):**
@@ -89,7 +99,8 @@ Shared `BaseModal` layout for every dashboard modal:
 - **Container:** `rounded-2xl`, `border border-neutral-200 dark:border-neutral-800 shadow-2xl`. Light Mode uses `bg-white`; Dark Mode uses true black `bg-black`.
 - **Max width:** confirmations / alerts `max-w-md`; forms, editing, and lists `max-w-lg` or `max-w-xl`.
 - **Header:** title (`text-lg font-semibold`), optional subtitle, top-right close `×`.
-- **Body:** `py-4` / `space-y-4`. Tall content scrolls in the body only (`max-h-[70vh] overflow-y-auto`) so header and footer stay pinned.
+- **Body:** at least `p-3` / `space-y-4`. Tall content scrolls in the body only (`max-h-[70vh] overflow-y-auto`) so header and footer stay pinned. Scrollbars are thin (~6px) with a transparent track.
+- **Scrollbars (app-wide):** thin width, transparent track, low-contrast rounded thumb that darkens slightly on hover, in both Light and Dark Mode (`scrollbar-width: thin` plus WebKit pseudo-elements).
 - **Footer:** `border-t` with actions right-aligned on desktop and stacked full-width on narrow screens (`flex-col-reverse sm:flex-row sm:justify-end`). Limit to 2–3 actions.
 
 Button hierarchy:

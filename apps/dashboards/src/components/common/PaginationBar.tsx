@@ -17,7 +17,7 @@ export function PaginationBar({ page, pageSize, total, onPageChange, onPageSizeC
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="pager">
+    <div className="pager flex w-full items-center justify-end gap-2">
       <label>
         {translate("pager.size")}
         <select value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))}>

@@ -96,6 +96,29 @@ export function localDateAndTimeToUtcIso(date: string, time: string): string {
   return localDateTimeInputToUtcIso(`${date.trim()}T${withSeconds.slice(0, 8)}`);
 }
 
+export function localDateTimeBound(value: string | undefined, edge: "start" | "end"): string {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return "";
+  if (trimmed.includes("T") || trimmed.includes(" ")) {
+    return trimmed.replace(" ", "T").slice(0, 16);
+  }
+  return edge === "start" ? `${trimmed}T00:00` : `${trimmed}T23:59`;
+}
+
+export function isUtcInLocalDateTimeRange(
+  pickupAt: string,
+  from?: string,
+  to?: string,
+): boolean {
+  const local = utcIsoToLocalDateTimeInput(pickupAt);
+  if (!local) return false;
+  const fromBound = localDateTimeBound(from, "start");
+  const toBound = localDateTimeBound(to, "end");
+  if (fromBound && local < fromBound) return false;
+  if (toBound && local > toBound) return false;
+  return true;
+}
+
 export function comparePickupAt(a: string, b: string): number {
   return (parseInstant(a)?.getTime() ?? 0) - (parseInstant(b)?.getTime() ?? 0);
 }

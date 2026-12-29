@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   createCategory,
   createMenu,
@@ -13,6 +13,7 @@ import {
   updateOption,
 } from "@/api/menu";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { InlineEditField } from "@/components/common/InlineEditField";
 import { SearchField } from "@/components/common/SearchField";
 import { PageBody } from "@/components/layout/PageBody";
 import { CategoriesModal } from "@/components/menu/CategoriesModal";
@@ -23,9 +24,9 @@ import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
-import { localizedName } from "@/utils/i18n";
-import { chineseName, englishName } from "@/utils/menu";
-import { formatMoney } from "@/utils/money";
+import { fileToCompressedDataUrl } from "@/utils/image";
+import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
+import { formatMoney, parseMoney } from "@/utils/money";
 
 type PendingDelete =
   | { type: "item"; id: string }
@@ -38,10 +39,16 @@ export function MenuSetupPage() {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [itemModalOpen, setItemModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [pending, setPending] = useState<PendingDelete>(null);
+  const uploadItemId = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const sortedCategories = useMemo(
+    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    [categories, locale],
+  );
 
   const itemCountByCategory = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -57,7 +64,7 @@ export function MenuSetupPage() {
     });
     return sortByAlphabetOrPinyin(
       filtered,
-      (item) => (locale === "zh" ? chineseName(item) : englishName(item)),
+      (item) => getDisplayName(item, locale),
       { locale },
     );
   }, [items, categoryId, query, locale]);
@@ -69,23 +76,73 @@ export function MenuSetupPage() {
 
   async function saveItem(draft: MenuItemDraft) {
     const payload = {
-      name: draft.name_en,
+      name: draft.name_en || draft.name_zh,
       name_en: draft.name_en,
       name_zh: draft.name_zh,
       category_id: draft.category_id || categories[0]?.id || "",
-      description: draft.name_en,
-      description_zh: draft.name_zh,
+      description: draft.name_en || draft.name_zh,
+      description_zh: draft.name_zh || draft.name_en,
       price: Number.parseFloat(draft.price) || 0,
       image: draft.image || "soy-chicken",
       image_url: draft.image_url,
       option_ids: draft.option_ids,
-      is_active: editingItem?.is_active ?? true,
+      is_active: true,
     };
-    if (editingItem) await updateMenu(editingItem.id, payload);
-    else await createMenu(payload);
+    await createMenu(payload);
     setItemModalOpen(false);
-    setEditingItem(null);
     await afterSave();
+  }
+
+  async function patchItem(item: MenuItem, patch: Partial<MenuItem>) {
+    const nameEn = patch.name_en ?? englishName(item);
+    const nameZh = patch.name_zh ?? chineseName(item);
+    await updateMenu(item.id, {
+      name: nameEn || nameZh,
+      name_en: nameEn,
+      name_zh: nameZh,
+      category_id: patch.category_id ?? item.category_id,
+      description: nameEn || item.description,
+      description_zh: nameZh || item.description_zh,
+      price: patch.price ?? item.price,
+      image: patch.image ?? item.image,
+      image_url: patch.image_url ?? item.image_url,
+      option_ids: item.option_ids,
+      is_active: item.is_active,
+    });
+    await afterSave();
+  }
+
+  async function saveEnglishName(item: MenuItem, next: string) {
+    if (!hasAtLeastOneName(next, chineseName(item))) {
+      setNotice({ tone: "error", message: translate("menu.needNames") });
+      return;
+    }
+    await patchItem(item, { name_en: next });
+  }
+
+  async function saveChineseName(item: MenuItem, next: string) {
+    if (!hasAtLeastOneName(englishName(item), next)) {
+      setNotice({ tone: "error", message: translate("menu.needNames") });
+      return;
+    }
+    await patchItem(item, { name_zh: next });
+  }
+
+  async function savePrice(item: MenuItem, next: string) {
+    const price = parseMoney(next);
+    if (price === null || price < 0) {
+      setNotice({ tone: "error", message: translate("menu.needPrice") });
+      return;
+    }
+    await patchItem(item, { price });
+  }
+
+  async function applyImage(file: File | undefined) {
+    const itemId = uploadItemId.current;
+    const item = items.find((entry) => entry.id === itemId);
+    if (!file || !item || !file.type.startsWith("image/")) return;
+    const imageUrl = await fileToCompressedDataUrl(file);
+    await patchItem(item, { image_url: imageUrl });
   }
 
   const deleteBody =
@@ -109,10 +166,7 @@ export function MenuSetupPage() {
               className="add-icon-btn"
               type="button"
               aria-label={translate("menu.createItem")}
-              onClick={() => {
-                setEditingItem(null);
-                setItemModalOpen(true);
-              }}
+              onClick={() => setItemModalOpen(true)}
             >
               +
             </button>
@@ -123,13 +177,24 @@ export function MenuSetupPage() {
           <SearchField value={query} onChange={setQuery} placeholder={translate("menu.searchItems")} />
           <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} aria-label={translate("menu.category")}>
             <option value="all">{translate("menu.allCategories")}</option>
-            {categories.map((category) => (
+            {sortedCategories.map((category) => (
               <option key={category.id} value={category.id}>
-                {localizedName(locale, category)}
+                {getDisplayName(category, locale)}
               </option>
             ))}
           </select>
         </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            void applyImage(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
 
         <div className="table-wrap">
           <table className="food-listing-table">
@@ -138,6 +203,7 @@ export function MenuSetupPage() {
                 <th>{translate("menu.picture")}</th>
                 <th>{translate("menu.englishName")}</th>
                 <th>{translate("menu.chineseName")}</th>
+                <th>{translate("menu.category")}</th>
                 <th>{translate("menu.price")}</th>
                 <th>{translate("listing.actions")}</th>
               </tr>
@@ -146,26 +212,57 @@ export function MenuSetupPage() {
               {visibleItems.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <div className="food-thumb">
-                      <DishVisual image={item.image} imageUrl={item.image_url} label={englishName(item)} />
-                    </div>
+                    <button
+                      className="food-thumb food-thumb-upload"
+                      type="button"
+                      aria-label={translate("menu.uploadPicture")}
+                      onClick={() => {
+                        uploadItemId.current = item.id;
+                        fileInputRef.current?.click();
+                      }}
+                    >
+                      <DishVisual image={item.image} imageUrl={item.image_url} label={getDisplayName(item, locale)} />
+                    </button>
                   </td>
-                  <td>{englishName(item)}</td>
-                  <td>{chineseName(item)}</td>
-                  <td>{formatMoney(item.price)}</td>
+                  <td>
+                    <InlineEditField
+                      value={englishName(item)}
+                      ariaLabel={translate("menu.englishName")}
+                      onSave={(next) => saveEnglishName(item, next)}
+                    />
+                  </td>
+                  <td>
+                    <InlineEditField
+                      value={chineseName(item)}
+                      ariaLabel={translate("menu.chineseName")}
+                      onSave={(next) => saveChineseName(item, next)}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      className="inline-edit-input"
+                      value={item.category_id}
+                      aria-label={translate("menu.category")}
+                      onChange={(event) => void patchItem(item, { category_id: event.target.value })}
+                    >
+                      {sortedCategories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {getDisplayName(category, locale)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <InlineEditField
+                      value={item.price.toFixed(2)}
+                      displayValue={formatMoney(item.price)}
+                      ariaLabel={translate("menu.price")}
+                      inputMode="decimal"
+                      onSave={(next) => savePrice(item, next)}
+                    />
+                  </td>
                   <td>
                     <div className="row-actions">
-                      <button
-                        className="icon-btn"
-                        type="button"
-                        aria-label={translate("listing.edit")}
-                        onClick={() => {
-                          setEditingItem(item);
-                          setItemModalOpen(true);
-                        }}
-                      >
-                        ✎
-                      </button>
                       <button
                         className="icon-btn danger"
                         type="button"
@@ -186,13 +283,10 @@ export function MenuSetupPage() {
 
       <MenuItemModal
         open={itemModalOpen}
-        item={editingItem}
-        categories={categories}
+        item={null}
+        categories={sortedCategories}
         options={options}
-        onClose={() => {
-          setItemModalOpen(false);
-          setEditingItem(null);
-        }}
+        onClose={() => setItemModalOpen(false)}
         onSave={saveItem}
       />
       <CategoriesModal
@@ -201,7 +295,7 @@ export function MenuSetupPage() {
         onClose={() => setCategoriesOpen(false)}
         onSave={async (id, draft) => {
           await updateCategory(id, {
-            name: draft.name_en,
+            name: draft.name_en || draft.name_zh,
             name_en: draft.name_en,
             name_zh: draft.name_zh,
           });
@@ -209,7 +303,7 @@ export function MenuSetupPage() {
         }}
         onCreate={async (draft) => {
           await createCategory({
-            name: draft.name_en,
+            name: draft.name_en || draft.name_zh,
             name_en: draft.name_en,
             name_zh: draft.name_zh,
             sort_order: categories.length + 1,
@@ -225,7 +319,7 @@ export function MenuSetupPage() {
         onClose={() => setOptionsOpen(false)}
         onSave={async (id, draft) => {
           await updateOption(id, {
-            name: draft.name_en,
+            name: draft.name_en || draft.name_zh,
             name_en: draft.name_en,
             name_zh: draft.name_zh,
           });
@@ -233,7 +327,7 @@ export function MenuSetupPage() {
         }}
         onCreate={async (draft) => {
           await createOption({
-            name: draft.name_en,
+            name: draft.name_en || draft.name_zh,
             name_en: draft.name_en,
             name_zh: draft.name_zh,
             is_active: true,

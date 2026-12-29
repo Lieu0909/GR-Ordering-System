@@ -93,6 +93,9 @@ export type ReportFilters = {
   category_id?: string;
   from_date?: string;
   to_date?: string;
+  from_datetime?: string;
+  to_datetime?: string;
+  status?: OrderStatus | "ALL";
   sort_by: ReportSortBy;
   sort_dir: SortDir;
   page: number;

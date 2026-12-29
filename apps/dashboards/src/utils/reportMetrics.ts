@@ -1,0 +1,52 @@
+import { sortByAlphabetOrPinyin } from "@/lib/sort";
+import type { Locale, MenuCategory, MenuItem, PreOrder } from "@/types";
+import { getDisplayName } from "@/utils/menu";
+
+export type QuantityMetric = {
+  id: string;
+  name: string;
+  quantity: number;
+};
+
+export function aggregateMenuItemQuantities(
+  orders: PreOrder[],
+  items: MenuItem[],
+  locale: Locale,
+): QuantityMetric[] {
+  const counts = new Map<string, QuantityMetric>();
+
+  for (const order of orders) {
+    for (const line of order.items) {
+      const menuItem = items.find((item) => item.id === line.menu_item_id);
+      const name = menuItem ? getDisplayName(menuItem, locale) : line.item_name;
+      const id = line.menu_item_id || name;
+      const current = counts.get(id);
+      if (current) current.quantity += line.quantity;
+      else counts.set(id, { id, name, quantity: line.quantity });
+    }
+  }
+
+  return sortByAlphabetOrPinyin([...counts.values()], (entry) => entry.name, { locale });
+}
+
+export function aggregateCategoryQuantities(
+  orders: PreOrder[],
+  items: MenuItem[],
+  categories: MenuCategory[],
+  locale: Locale,
+): QuantityMetric[] {
+  const counts = new Map<string, QuantityMetric>();
+
+  for (const order of orders) {
+    for (const line of order.items) {
+      const menuItem = items.find((item) => item.id === line.menu_item_id);
+      const category = categories.find((entry) => entry.id === menuItem?.category_id);
+      if (!category) continue;
+      const current = counts.get(category.id);
+      if (current) current.quantity += line.quantity;
+      else counts.set(category.id, { id: category.id, name: getDisplayName(category, locale), quantity: line.quantity });
+    }
+  }
+
+  return sortByAlphabetOrPinyin([...counts.values()], (entry) => entry.name, { locale });
+}

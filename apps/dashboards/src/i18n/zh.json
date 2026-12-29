@@ -81,7 +81,7 @@
   },
   "menu": {
     "title": "预订单菜单",
-    "foodListing": "菜品列表",
+    "foodListing": "预订菜单",
     "categories": "菜品分类",
     "categoriesButton": "分类",
     "categoriesManage": "分类管理",
@@ -113,8 +113,9 @@
     "uploadHint": "点击或拖放图片。在接通上传前会保存在本地。",
     "searchItems": "搜索英文或中文名称",
     "emptyItems": "没有符合搜索的菜品。",
-    "needNames": "请填写英文名称和中文名称。",
+    "needNames": "请至少填写中文名称或英文名称。",
     "needPrice": "请输入有效价格。",
+    "needCategory": "请选择分类。",
     "deleteCategoryWithItems": "此分类仍有 {count} 道菜。删除后这些菜品也会一并移除。"
   },
   "report": {
@@ -130,6 +131,11 @@
     "allCategories": "全部分类",
     "fromDate": "开始日期",
     "toDate": "结束日期",
+    "fromDateTime": "开始日期与时间",
+    "toDateTime": "结束日期与时间",
+    "allStatuses": "全部",
+    "categoryMetrics": "分类数量",
+    "itemMetrics": "菜品数量",
     "exportExcel": "Excel",
     "exportPdf": "PDF",
     "totalOrders": "订单数",
