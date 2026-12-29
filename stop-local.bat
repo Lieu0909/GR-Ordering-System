@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo Stopping the local GR Ordering System stack...
-docker compose down --remove-orphans
+docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans
 if errorlevel 1 (
   echo.
   echo Failed to stop the Docker Compose stack.

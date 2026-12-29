@@ -50,8 +50,8 @@ if defined MISSING (
   exit /b 1
 )
 
-echo Building and starting the local stack...
-docker compose up --build -d --wait --remove-orphans
+echo Building and starting the local stack with hot reload...
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait --remove-orphans
 if errorlevel 1 (
   echo.
   echo Failed to start the Docker Compose stack.
@@ -64,6 +64,7 @@ if errorlevel 1 (
 echo.
 echo Company dashboard is ready at http://localhost:2000
 echo Admin dashboard is ready at http://localhost:2000/admin/login
+echo Code changes reload automatically. Rebuild only after package.json or Dockerfile changes.
 echo.
 start "" http://localhost:2000
 start "" http://localhost:2000/admin/login

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch main.js",
+    "dev:docker": "nodemon --legacy-watch --polling-interval 1000 --watch . --ext js,json,sql --exec node main.js",
     "start": "node main.js",
     "build": "mkdir -p dist && node --check main.js && node --check createPosApp.js && node --check enquiry-service/src/index.js && cp main.js dist/main.js && cp createPosApp.js dist/createPosApp.js",
     "lint": "eslint .",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "eslint": "^9.39.1",
+    "nodemon": "^3.1.11",
     "supertest": "^7.1.4"
   }
 }

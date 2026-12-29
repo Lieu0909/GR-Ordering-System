@@ -1861,8 +1861,8 @@ th button {
 }
 .auth-logo {
   display: block;
-  width: min(180px, 56vw);
-  height: auto;
+  width: min(50px, 50vw);
+  height: 50px;
   margin: 0 auto;
   object-fit: contain;
 }

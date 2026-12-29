@@ -1,0 +1,19 @@
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/services/package.json ./apps/services/package.json
+COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
+COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
+RUN npm ci --workspace=@gr/services
+
+COPY apps/services ./apps/services
+
+WORKDIR /app/apps/services
+
+ENV NODE_ENV=development
+ENV PORT=8002
+EXPOSE 8002
+
+CMD ["npx", "nodemon", "--legacy-watch", "--polling-interval", "1000", "--watch", ".", "--ext", "js,json,sql", "--exec", "node", "main.js"]

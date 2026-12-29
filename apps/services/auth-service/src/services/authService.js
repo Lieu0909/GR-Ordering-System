@@ -248,17 +248,29 @@ export function createAuthService(db, settings, auditLogService) {
 
     async loginShop(body, meta, res) {
       await assertLoginRate(db, meta.ipAddress);
-      const companyCode = Number.parseInt(String(body.company_code ?? ""), 10);
       const employeeId = Number.parseInt(String(body.employee_id ?? ""), 10);
       const password = String(body.password ?? "");
-      if (!Number.isInteger(companyCode) || !Number.isInteger(employeeId) || !password) {
-        throw httpError(400, "Company code, employee ID, and password are required");
+      if (!Number.isInteger(employeeId) || !password) {
+        throw httpError(400, "Employee ID and password are required");
       }
 
-      const identifier = `${companyCode}:${employeeId}`;
+      const identifier = String(employeeId);
       await authModel.markInactiveCompanies(db);
-      const employee = await authModel.findEmployeeLogin(db, companyCode, employeeId);
-      const fail = async (detail = "Invalid company code, employee ID, or password") => {
+      const matches = await authModel.findEmployeeLogin(db, employeeId);
+      let employee = matches.length === 1 ? matches[0] : null;
+      if (matches.length > 1) {
+        const passwordMatches = [];
+        for (const row of matches) {
+          if (row.password_hash && (await verifyPassword(password, row.password_hash))) {
+            passwordMatches.push(row);
+          }
+        }
+        if (passwordMatches.length === 1) {
+          employee = passwordMatches[0];
+        }
+      }
+
+      const fail = async (detail = "Invalid employee ID or password") => {
         await authModel.insertLoginAttempt(db, {
           actor_type: "EMPLOYEE",
           identifier,

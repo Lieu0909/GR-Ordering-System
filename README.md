@@ -4,7 +4,7 @@ Pre-Order MVP for **老香港油鸡**. A responsive web app and installable **PW
 
 Shop name is hardcoded for this MVP. Full technical specification: [docs/pre-order-spec.md](docs/pre-order-spec.md).
 
-Company accounts are created only by **GR POS Management System**. There is no public Sign Up. Shop login is always **company code + employee ID + password**. After platform login, the admin console has **Dashboard**, **Company**, and **Employee** pages. Only **Active** employees of **Active** companies can use the POS. **Invited** employees can sign in to change a temporary password, then become Active. **Inactive** and **Suspended** employees cannot sign in. A company with no employee login for 60 days becomes Inactive automatically; Suspended companies stay Suspended.
+Company accounts are created only by **GR POS Management System**. There is no public Sign Up. Shop login is always **employee ID + password**. The company is resolved from the employee record. After platform login, the admin console has **Dashboard**, **Company**, and **Employee** pages. Only **Active** employees of **Active** companies can use the POS. **Invited** employees can sign in to change a temporary password, then become Active. **Inactive** and **Suspended** employees cannot sign in. A company with no employee login for 60 days becomes Inactive automatically; Suspended companies stay Suspended.
 
 ## What the app does
 
@@ -101,6 +101,7 @@ grsphere-ordering/
 │   ├── enquiry-service/   # GDigital contact enquiries, rate limit, optional SMTP
 │   └── utils-services/    # config, db, middleware, audit log
 ├── docker-compose.yml
+├── docker-compose.dev.yml
 ├── turbo.json
 └── package.json
 ```
@@ -196,7 +197,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2000/admin/login](http://localhost:2000/admin/login), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with company code, employee ID, and the one-time temporary password. The first login forces a password change.
+The API applies versioned SQL migrations on startup. Existing single-shop data is attached to company `1000`. Create the Super Admin from **GR POS Management** at [http://localhost:2000/admin/login](http://localhost:2000/admin/login), then sign in at [http://localhost:2000/login](http://localhost:2000/login) with employee ID and the one-time temporary password. The first login forces a password change.
 
 4. Open the shop app at [http://localhost:2000](http://localhost:2000) and GR POS Management at [http://localhost:2000/admin/login](http://localhost:2000/admin/login).
 
@@ -206,12 +207,20 @@ To run in the background:
 docker compose up --build -d
 ```
 
+For local hot reload, use the development overlay (this is what `start-local.bat` runs):
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+After that stack is up, save a file and refresh the browser. Dashboard edits use Next.js hot reload. API and SQL edits restart the Express process.
+
 ### Windows one-click scripts
 
 On Windows, double-click these files in the repository root (or run them from Explorer). Each script changes to the repo folder first, so the working directory is always correct.
 
-- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose up --build -d --wait --remove-orphans`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2000/admin/login](http://localhost:2000/admin/login), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes.
-- **`stop-local.bat`** — Runs `docker compose down --remove-orphans`, keeps the database volume, prints a confirmation, and pauses.
+- **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait --remove-orphans`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2000/admin/login](http://localhost:2000/admin/login), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes. This local stack mounts the source folders and hot-reloads dashboard and API changes. Rebuild again only after `package.json`, lockfile, or Dockerfile changes.
+- **`stop-local.bat`** — Runs `docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans`, keeps the database volume, prints a confirmation, and pauses.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
 

@@ -6,4 +6,4 @@ SELECT
 FROM employees e
 JOIN company_groups g ON g.id = e.group_id
 JOIN companies c ON c.id = e.company_id
-WHERE c.code = $1 AND e.employee_id = $2
+WHERE e.employee_id = $1

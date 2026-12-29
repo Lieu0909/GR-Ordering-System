@@ -111,7 +111,6 @@ test("password reset forces a change and revokes existing sessions", integration
   assert.equal(staleSession.status, 401);
 
   const login = await request(app).post("/v1/auth/login").send({
-    company_code: shop.company.code,
     employee_id: owner.employee_id,
     password: reset.body.temporary_password,
   });
@@ -136,7 +135,6 @@ test("only active employees of active companies can use the POS", integration, a
   assert.equal(created.status, 201);
 
   const invitedLogin = await request(app).post("/v1/auth/login").send({
-    company_code: created.body.credentials.company_code,
     employee_id: created.body.credentials.employee_id,
     password: created.body.credentials.temporary_password,
   });
@@ -149,7 +147,6 @@ test("only active employees of active companies can use the POS", integration, a
     .set("Cookie", shop.platformCookie)
     .send({ status: "SUSPENDED" });
   const suspendedLogin = await request(app).post("/v1/auth/login").send({
-    company_code: created.body.credentials.company_code,
     employee_id: created.body.credentials.employee_id,
     password: created.body.credentials.temporary_password,
   });

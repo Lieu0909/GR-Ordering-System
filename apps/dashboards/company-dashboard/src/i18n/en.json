@@ -211,8 +211,8 @@
     "saveProfile": "Save profile"
   },
   "auth": {
-    "loginTitle": "Shop login",
-    "loginHint": "Sign in with the company code, employee ID, and password from GR POS Management.",
+    "loginTitle": "Login",
+    "loginHint": "Sign in with the employee ID and password from GR POS Management.",
     "companyCode": "Company code",
     "employeeId": "Employee ID",
     "password": "Password",
@@ -224,7 +224,6 @@
     "confirmPassword": "Confirm password",
     "changePassword": "Change password",
     "mismatch": "New password and confirmation do not match.",
-    "noSignup": "Accounts are created by GR POS Management. There is no public sign up."
   },
   "employees": {
     "add": "Add employee",

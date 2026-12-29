@@ -39,7 +39,6 @@ export async function bootstrapShop(app, { name = "Test Shop", superAdminName = 
     });
   const credentials = created.body.credentials;
   const login = await request(app).post("/v1/auth/login").set("X-Forwarded-For", ip).send({
-    company_code: credentials.company_code,
     employee_id: credentials.employee_id,
     password: credentials.temporary_password,
   });

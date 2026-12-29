@@ -38,7 +38,6 @@ export function LoginForm() {
       <form className="panel auth-card" onSubmit={(event) => void onLogin(event)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="auth-logo" src="/admin/gdigital-pos-logo.png" alt="GDigital POS System" />
-        <h1>{translate("platform.loginTitle")}</h1>
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.username")}
           <input className={FIELD_CLASS} value={username} onChange={(event) => setUsername(event.target.value)} />

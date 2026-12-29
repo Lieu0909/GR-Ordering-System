@@ -55,7 +55,6 @@ async function createStaffSession(shop, groupCode = "STAFF") {
     .send({ name: `${groupCode} User`, group_code: groupCode });
   assert.equal(created.status, 201);
   const login = await request(app).post("/v1/auth/login").send({
-    company_code: shop.company.code,
     employee_id: created.body.credentials.employee_id,
     password: created.body.credentials.temporary_password,
   });

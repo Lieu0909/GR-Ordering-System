@@ -149,9 +149,9 @@ export async function insertEmployee(db, row) {
   return result.rows[0];
 }
 
-export async function findEmployeeLogin(db, companyCode, employeeId) {
-  const result = await db.query(await readQuery("select_employee_login.sql"), [companyCode, employeeId]);
-  return result.rows[0] ?? null;
+export async function findEmployeeLogin(db, employeeId) {
+  const result = await db.query(await readQuery("select_employee_login.sql"), [employeeId]);
+  return result.rows;
 }
 
 export async function findEmployeeByPk(db, id) {

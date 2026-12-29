@@ -49,7 +49,6 @@ test.after(async () => {
 test("login and /auth/me return is_demo false by default", integration, async () => {
   const shop = await bootstrapShop(app, { name: "Demo Default Shop", superAdminName: "Owner" });
   const login = await request(app).post("/v1/auth/login").set("X-Forwarded-For", "198.51.100.21").send({
-    company_code: shop.company.code,
     employee_id: 1001,
     password: shop.password,
   });
@@ -100,7 +99,6 @@ test("company users cannot set is_demo and platform admin can", integration, asy
   assert.equal(marked.body.is_demo, true);
 
   const login = await request(app).post("/v1/auth/login").set("X-Forwarded-For", "198.51.100.22").send({
-    company_code: shop.company.code,
     employee_id: 1001,
     password: shop.password,
   });

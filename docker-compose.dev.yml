@@ -1,0 +1,93 @@
+# Local hot-reload overlay. Use with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# start-local.bat applies this automatically.
+
+services:
+  services:
+    build:
+      context: .
+      dockerfile: apps/services/Dockerfile.dev
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./apps/services:/app/apps/services
+      - /app/apps/services/node_modules
+    command:
+      [
+        "npx",
+        "nodemon",
+        "--legacy-watch",
+        "--polling-interval",
+        "1000",
+        "--watch",
+        ".",
+        "--ext",
+        "js,json,sql",
+        "--exec",
+        "node",
+        "main.js",
+      ]
+    working_dir: /app/apps/services
+
+  company-dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboards/company-dashboard/Dockerfile.dev
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./apps/dashboards/company-dashboard:/app/apps/dashboards/company-dashboard
+      - /app/apps/dashboards/company-dashboard/node_modules
+      - company_dashboard_next:/app/apps/dashboards/company-dashboard/.next
+    command: ["npm", "run", "dev"]
+    working_dir: /app/apps/dashboards/company-dashboard
+    depends_on:
+      admin-dashboard:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:2000/login').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboards/admin-dashboard/Dockerfile.dev
+    environment:
+      NODE_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./apps/dashboards/admin-dashboard:/app/apps/dashboards/admin-dashboard
+      - /app/apps/dashboards/admin-dashboard/node_modules
+      - admin_dashboard_next:/app/apps/dashboards/admin-dashboard/.next
+    command: ["npm", "run", "dev"]
+    working_dir: /app/apps/dashboards/admin-dashboard
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:2001/admin/login').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+volumes:
+  company_dashboard_next:
+  admin_dashboard_next:

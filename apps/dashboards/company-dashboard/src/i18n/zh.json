@@ -212,7 +212,7 @@
   },
   "auth": {
     "loginTitle": "店铺登录",
-    "loginHint": "请使用 GR POS 管理系统提供的公司代码、员工编号和密码登录。",
+    "loginHint": "请使用 GR POS 管理系统提供的员工编号和密码登录。",
     "companyCode": "公司代码",
     "employeeId": "员工编号",
     "password": "密码",

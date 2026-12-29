@@ -38,7 +38,7 @@ export type ShopSession = {
   must_change_password: boolean;
 };
 
-export async function loginShop(body: { company_code: string; employee_id: string; password: string }) {
+export async function loginShop(body: { employee_id: string; password: string }) {
   return sendJson<ShopSession>("/auth/login", "post", body);
 }
 

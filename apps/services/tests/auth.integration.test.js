@@ -97,7 +97,6 @@ test("platform creates a company and super admin with a one-time password", inte
   assert.equal(created.body.super_admin.status, "INVITED");
 
   const shopLogin = await request(app).post("/v1/auth/login").send({
-    company_code: created.body.credentials.company_code,
     employee_id: 1001,
     password: created.body.credentials.temporary_password,
   });
@@ -138,7 +137,6 @@ test("staff cannot open employees API and tenant data stays isolated", integrati
   assert.equal(createdStaff.body.credentials.employee_id, 1002);
 
   const staffLogin = await request(app).post("/v1/auth/login").send({
-    company_code: shop.company.code,
     employee_id: 1002,
     password: createdStaff.body.credentials.temporary_password,
   });
@@ -167,14 +165,12 @@ test("login locks after repeated failures", integration, async () => {
   const shop = await bootstrapShop(app, { name: "Lock Shop", superAdminName: "Lock Owner" });
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const failed = await request(app).post("/v1/auth/login").send({
-      company_code: shop.company.code,
       employee_id: 1001,
       password: "wrong-password",
     });
     assert.equal(failed.status, 401);
   }
   const locked = await request(app).post("/v1/auth/login").send({
-    company_code: shop.company.code,
     employee_id: 1001,
     password: shop.password,
   });

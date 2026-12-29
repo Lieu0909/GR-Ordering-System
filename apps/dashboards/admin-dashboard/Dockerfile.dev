@@ -1,0 +1,23 @@
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/services/package.json ./apps/services/package.json
+COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
+COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
+RUN npm ci --workspace=@gr/admin-dashboard --include-workspace-root=false
+
+COPY apps/dashboards/admin-dashboard ./apps/dashboards/admin-dashboard
+
+WORKDIR /app/apps/dashboards/admin-dashboard
+
+ENV NODE_ENV=development
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=2001
+ENV HOSTNAME=0.0.0.0
+ENV WATCHPACK_POLLING=true
+ENV CHOKIDAR_USEPOLLING=true
+EXPOSE 2001
+
+CMD ["npm", "run", "dev"]

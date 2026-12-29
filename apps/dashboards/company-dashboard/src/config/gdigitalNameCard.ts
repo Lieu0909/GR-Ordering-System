@@ -8,8 +8,8 @@
  * Leave NAME_CARD_PROFILE_PICTURE_PATH as PLACEHOLDER_PROFILE_PICTURE_PATH
  * to keep the neutral avatar.
  */
-export const NAME_CARD_DISPLAY_NAME = "PLACEHOLDER_NAME_CARD_NAME";
-export const NAME_CARD_PROFILE_PICTURE_PATH = "PLACEHOLDER_PROFILE_PICTURE_PATH";
+export const NAME_CARD_DISPLAY_NAME = "GDigital";
+export const NAME_CARD_PROFILE_PICTURE_PATH = "/gdigital/profile.jpg";
 
 export function hasCustomNameCardPhoto(path = NAME_CARD_PROFILE_PICTURE_PATH) {
   const value = path.trim();
