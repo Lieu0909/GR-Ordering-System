@@ -77,7 +77,7 @@
 - **Filtering:**
   - Food Category is a dropdown on the **Order** (`订单`) column header (dynamic from the menu, sorted with `sortByAlphabetOrPinyin()`, plus **All**). The Order cell still shows 4 inline lines and expands when there are more than 4 lines.
   - Date **and time** range (`from` – `to`) using the shared `DateTimePicker`, aligned to the right end. Default is the first moment of the current shop month through the last moment of that month in `Asia/Kuala_Lumpur`. A quick-range dropdown offers Today, Tomorrow, This week, This month, and Custom.
-  - Status tabs (`All`, `Pre-Order`, `Taken`, `Cancelled`)
+  - Status filters are real tabs (`All`, `Pre-Order`, `Taken`, `Cancelled`): text labels on a shared baseline with an orange underline on the active tab. On desktop the tabs share a row with the right-aligned date-time filters.
 - **Metrics:** Above the table, keep compact headline totals (orders, total amount, paid, unpaid). A **Summary** button at the right end opens a modal with quantities grouped by category; each category expands to show its items.
 - **Order lines:** Listing and report Order cells show each item on its own line with a bullet (`•`). Up to 4 lines show inline; more than 4 are expandable.
 - **Export:**

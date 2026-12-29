@@ -185,10 +185,10 @@ Stop containers **and delete the database volume** (full local reset):
 docker compose down -v
 ```
 
-To clear menu, orders, and audit rows while keeping the schema, run the optional reset command. This is destructive and is never applied automatically:
+To clear menu, orders, and audit rows while keeping the schema, run the optional reset command. This is destructive and is never applied automatically. The command refuses to run unless `--confirm` is passed:
 
 ```sh
-docker compose exec services npm run reset-db
+docker compose exec services npm run reset-db -- --confirm
 ```
 
 ### Local npm workflow
@@ -208,10 +208,10 @@ npm run dev --workspace=@gr/services
 npm run dev --workspace=@gr/dashboards
 ```
 
-Optional destructive reset for a local database that already has data:
+Optional destructive reset for a local database that already has data. The command prints a warning and exits unless `--confirm` is passed:
 
 ```sh
-npm run reset-db --workspace=@gr/services
+npm run reset-db --workspace=@gr/services -- --confirm
 ```
 
 ## Development To-Do List

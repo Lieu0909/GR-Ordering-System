@@ -202,7 +202,7 @@ export function OrderListingPage() {
             </article>
           ))}
         </div>
-        {!error && rows.length === 0 ? <p className="muted">{translate("listing.empty")}</p> : null}
+        {!error && rows.length === 0 ? <div className="empty-state">{translate("listing.empty")}</div> : null}
         <PaginationBar
           page={page}
           pageSize={pageSize}
