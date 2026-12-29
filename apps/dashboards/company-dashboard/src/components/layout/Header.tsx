@@ -6,18 +6,16 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { PERMISSIONS } from "@/constants";
 import { useRouter } from "next/navigation";
-import { SearchField } from "@/components/common/SearchField";
+import { CompanyBrand } from "@/components/common/CompanyBrand";
 
 type Props = {
-  search: string;
   sidebarCollapsed: boolean;
-  onSearch: (value: string) => void;
   onMenu: () => void;
 };
 
-export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
+export function Header({ sidebarCollapsed, onMenu }: Props) {
   const { translate, theme, locale, saveSettings } = useApp();
-  const { logout, hasPermission, user } = useAuth();
+  const { logout, hasPermission, user, company } = useAuth();
   const router = useRouter();
   const canManageSettings = hasPermission(PERMISSIONS.MANAGE_GENERAL_SETTING);
   const health = useHealth();
@@ -33,6 +31,7 @@ export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
 
   const menuLabel =
     !isMobile && sidebarCollapsed ? translate("header.expandMenu") : translate("header.openMenu");
+  const companyName = company?.name?.trim() || "";
 
   return (
     <header className="app-header">
@@ -45,7 +44,7 @@ export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
       >
         ☰
       </button>
-      <SearchField value={search} onChange={onSearch} placeholder={translate("header.search")} />
+      <CompanyBrand name={companyName} logo={company?.logo} />
       <div className="header-actions">
         <span className={`health-pill ${health.data ? "is-ok" : "is-down"}`}>
           {health.data ? translate("header.healthOk") : translate("header.healthDown")}
@@ -68,7 +67,7 @@ export function Header({ search, sidebarCollapsed, onSearch, onMenu }: Props) {
             </button>
           </>
         ) : null}
-        {user ? <span className="health-pill is-ok">{user.name}</span> : null}
+        {user ? <span className="health-pill is-ok header-user">{user.name}</span> : null}
         <button
           className="chip-btn"
           type="button"

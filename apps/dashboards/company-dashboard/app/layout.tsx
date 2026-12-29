@@ -3,17 +3,17 @@ import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { AppProvider } from "@/context/AppContext";
 import { AuthProvider } from "@/context/AuthContext";
-import { SHOP_NAME } from "@/constants";
+import { APP_NAME } from "@/constants";
 import { colorPalette, paletteCss } from "@/styles/colorPalette";
 import "@/styles/global.css";
 
 export const metadata: Metadata = {
-  title: SHOP_NAME,
-  description: "Pre-Order MVP for 老香港油鸡",
+  title: APP_NAME,
+  description: "GDigital POS System for shop pre-orders",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: SHOP_NAME,
+    title: APP_NAME,
   },
 };
 

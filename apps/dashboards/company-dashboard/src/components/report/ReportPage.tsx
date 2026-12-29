@@ -9,6 +9,7 @@ import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { LoadError } from "@/components/common/LoadError";
 import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
+import { SearchField } from "@/components/common/SearchField";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Tabs } from "@/components/common/Tabs";
 import { PageBody } from "@/components/layout/PageBody";
@@ -17,6 +18,7 @@ import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { ReportSummaryModal, type SummaryCategory } from "@/components/report/ReportSummaryModal";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { OrderStatus, ReportRow, ReportSortBy, SortDir } from "@/types";
 import { detectQuickRange, shopRangeForPreset, type QuickRange } from "@/utils/date";
@@ -30,6 +32,7 @@ const REPORT_TABS: Array<OrderStatus | "ALL"> = ["ALL", ...LISTING_TABS];
 export function ReportPage() {
   const searchParams = useSearchParams();
   const { categories, items, options, locale, translate, setNotice } = useApp();
+  const { company } = useAuth();
   const defaultRange = shopRangeForPreset("this_month");
   const [categoryId, setCategoryId] = useState("");
   const [fromDateTime, setFromDateTime] = useState(defaultRange.from);
@@ -48,7 +51,7 @@ export function ReportPage() {
   const [categoryMetrics, setCategoryMetrics] = useState<ReportMetric[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const query = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
   const sortedCategories = useMemo(
     () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
@@ -192,6 +195,7 @@ export function ReportPage() {
         locale,
         fromDateTime,
         toDateTime,
+        companyName: company?.name,
       };
       if (kind === "excel") await downloadExcel(exported, exportOptions);
       else await downloadPdf(exported, exportOptions);
@@ -218,6 +222,7 @@ export function ReportPage() {
             </ButtonPrimary>
           </div>
         </div>
+        <SearchField value={query} onChange={setQuery} placeholder={translate("report.search")} />
         <div className="report-toolbar-row">
           <Tabs
             tabs={REPORT_TABS.map((entry) => ({

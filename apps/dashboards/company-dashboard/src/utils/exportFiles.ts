@@ -37,6 +37,7 @@ export type ReportExportOptions = {
   toDateTime?: string;
   now?: Date;
   fontBytes?: ArrayBuffer | Uint8Array;
+  companyName?: string;
 };
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -73,9 +74,9 @@ export function exportFilename(name: string, extension: "pdf" | "xlsx", date = n
   return `${stem}_${shopExportStamp(date)}.${extension}`;
 }
 
-export function reportExportLabels(locale: Locale): ReportExportLabels {
+export function reportExportLabels(locale: Locale, companyName = SHOP_NAME): ReportExportLabels {
   return {
-    title: `${t(locale, "report.title")} — ${SHOP_NAME}`,
+    title: `${t(locale, "report.title")} — ${companyName.trim() || SHOP_NAME}`,
     fileStem: t(locale, "report.exportFileStem"),
     receiptId: t(locale, "report.receiptId"),
     pickupDate: t(locale, "report.pickupDate"),
@@ -159,7 +160,7 @@ function statusLabel(labels: ReportExportLabels, value: string) {
 }
 
 export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportOptions): Promise<ArrayBuffer> {
-  const labels = reportExportLabels(options.locale);
+  const labels = reportExportLabels(options.locale, options.companyName);
   const colors = exportPalette();
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(labels.fileStem.slice(0, 31) || "Report");
@@ -200,7 +201,7 @@ export async function buildExcelBuffer(rows: ReportRow[], options: ReportExportO
 }
 
 export async function downloadExcel(rows: ReportRow[], options: ReportExportOptions) {
-  const labels = reportExportLabels(options.locale);
+  const labels = reportExportLabels(options.locale, options.companyName);
   const buffer = await buildExcelBuffer(rows, options);
   downloadBlob(
     new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
@@ -236,7 +237,7 @@ function drawOrderCell(
 }
 
 export async function buildPdfDocument(rows: ReportRow[], options: ReportExportOptions): Promise<jsPDF> {
-  const labels = reportExportLabels(options.locale);
+  const labels = reportExportLabels(options.locale, options.companyName);
   const colors = exportPalette();
   const fontBase64 = await loadPdfFontBase64(options.fontBytes);
   const doc = new jsPDF({ orientation: "landscape", compress: true });
@@ -328,7 +329,7 @@ export async function buildPdfBytes(rows: ReportRow[], options: ReportExportOpti
 }
 
 export async function downloadPdf(rows: ReportRow[], options: ReportExportOptions) {
-  const labels = reportExportLabels(options.locale);
+  const labels = reportExportLabels(options.locale, options.companyName);
   const doc = await buildPdfDocument(rows, options);
   doc.save(exportFilename(labels.fileStem, "pdf", options.now));
 }

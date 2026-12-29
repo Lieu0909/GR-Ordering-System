@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_GROUPS, ROUTES } from "@/constants";
+import { APP_LOGO_SRC, APP_NAME, NAV_GROUPS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { NavIcon } from "@/components/layout/NavIcon";
@@ -21,8 +21,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const { translate } = useApp();
-  const { company, hasPermission } = useAuth();
-  const shopName = company?.name || "GR Ordering";
+  const { hasPermission } = useAuth();
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
   useEffect(() => {
@@ -51,10 +50,10 @@ export function Sidebar({
       >
         <div className="sidebar-toolbar">
           <Link href={ROUTES.dashboard} className="sidebar-brand" onClick={onClose}>
-            <span className="brand-mark">鸡</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="app-logo" src={APP_LOGO_SRC} alt="" />
             <span className="sidebar-brand-copy">
-              <strong>{shopName}</strong>
-              <small>{translate("appTitle")}</small>
+              <strong>{APP_NAME}</strong>
             </span>
           </Link>
           <button
