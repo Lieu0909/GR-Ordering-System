@@ -5,6 +5,7 @@ import {
   formatUnitTotals,
   formatWeightBreakdown,
   formatWeightKg,
+  formatWeightUnitLabel,
   formatWeightValue,
   itemNameWithWeight,
   roundWeightKg,
@@ -33,11 +34,16 @@ test("piece units format in Chinese and English", () => {
   assert.equal(formatWeightValue(2, "只", "zh"), "两只");
   assert.equal(formatWeightValue(1.5, "只", "zh"), "一只半");
   assert.equal(formatWeightValue(3, "只", "zh"), "3只");
-  assert.equal(formatWeightValue(0.5, "只", "en"), "Half");
+  assert.equal(formatWeightValue(0.5, "只", "en"), "0.5 pc");
   assert.equal(formatWeightValue(1, "只", "en"), "1 pc");
   assert.equal(formatWeightValue(2, "只", "en"), "2 pcs");
+  assert.equal(formatWeightUnitLabel("只", "en"), "pc");
+  assert.equal(formatWeightUnitLabel("只", "zh"), "只");
+  assert.equal(formatWeightUnitLabel("kg", "en"), "kg");
   assert.equal(itemNameWithWeight("烧肉", 0.5, "只", "zh"), "烧肉 (半只)");
-  assert.equal(itemNameWithWeight("Roasted Pork", 0.5, "只", "en"), "Roasted Pork (Half)");
+  assert.equal(itemNameWithWeight("Roasted Pork", 0.5, "只", "en"), "Roasted Pork (0.5 pc)");
+  assert.equal(stripWeightSuffix("Roasted Pork (Half)", 0.5, "只"), "Roasted Pork");
+  assert.equal(stripWeightSuffix("Roasted Pork (0.5 pc)", 0.5, "只"), "Roasted Pork");
   assert.equal(formatOrderLine("烧肉", 1, 0.5, "只", "zh"), "• 烧肉 (半只) * 1");
 });
 

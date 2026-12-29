@@ -13,6 +13,7 @@ import type { MenuCategory, MenuItem, MenuOption } from "@/types";
 import { fileToCompressedDataUrl } from "@/utils/image";
 import { englishName, getDisplayName, hasAtLeastOneName, menuItemImageSrc } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
+import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { stripWeightSuffix } from "@/utils/weight";
 
 export type MenuItemDraft = {
@@ -138,8 +139,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
 
   const previewSrc = menuItemImageSrc(draft);
   const previewLabel = getDisplayName(draft, locale) || translate("menu.uploadPicture");
-  const fieldClass =
-    "mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-[#F37021] dark:border-neutral-700 dark:bg-black dark:text-white";
+  const fieldClass = FIELD_CLASS;
 
   return (
     <BaseModal
@@ -161,7 +161,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
       }
     >
       <div className="grid gap-4 p-3 sm:grid-cols-2">
-        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+        <label className={FIELD_LABEL_CLASS}>
           {translate("menu.chineseName")}
           <input
             className={fieldClass}
@@ -171,7 +171,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
             autoFocus
           />
         </label>
-        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+        <label className={FIELD_LABEL_CLASS}>
           {translate("menu.englishName")}
           <input
             className={fieldClass}
@@ -205,7 +205,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
         <small className="muted">{translate("menu.uploadHint")}</small>
       </label>
       <div className="grid gap-4 p-3 sm:grid-cols-2">
-        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+        <label className={FIELD_LABEL_CLASS}>
           {translate("menu.price")}
           <input
             className={fieldClass}
@@ -219,7 +219,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
             placeholder={formatMoney(0)}
           />
         </label>
-        <label className="text-sm text-neutral-700 dark:text-neutral-300">
+        <label className={FIELD_LABEL_CLASS}>
           {translate("menu.category")}
           <select
             className={fieldClass}

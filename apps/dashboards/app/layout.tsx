@@ -3,6 +3,7 @@ import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { AppProvider } from "@/context/AppContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { SHOP_NAME } from "@/constants";
+import { colorPalette, paletteCss } from "@/styles/colorPalette";
 import "@/styles/global.css";
 
 export const metadata: Metadata = {
@@ -16,12 +17,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F37021",
+  width: "device-width",
+  initialScale: 1,
+  themeColor: colorPalette.light["theme-color"],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh" data-theme="light" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: paletteCss() }} />
+      </head>
       <body>
         <ServiceWorkerRegister />
         <AppProvider>

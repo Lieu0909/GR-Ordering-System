@@ -267,7 +267,7 @@ export function MenuSetupPage() {
           }}
         />
 
-        <div className="table-wrap">
+        <div className="table-wrap desktop-only">
           <table className="food-listing-table">
             <thead>
               <tr>
@@ -387,6 +387,118 @@ export function MenuSetupPage() {
               ))}
             </tbody>
           </table>
+          {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
+        </div>
+        <div className="stack-cards mobile-only">
+          {paged.rows.map((item) => (
+            <article key={item.id} className="stack-card menu-item-card">
+              <div className="menu-item-card-top">
+                <button
+                  className="food-thumb food-thumb-upload"
+                  type="button"
+                  aria-label={translate("menu.uploadPicture")}
+                  onClick={() => {
+                    uploadItemId.current = item.id;
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  <DishVisual
+                    image={item.image}
+                    imageUrl={item.image_url}
+                    label={itemNameWithWeight(getDisplayName(item, locale), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)}
+                  />
+                </button>
+                <div className="menu-item-card-fields">
+                  <label>
+                    {translate("menu.englishName")}
+                    <InlineEditField
+                      value={englishName(item)}
+                      displayValue={
+                        englishName(item)
+                          ? itemNameWithWeight(englishName(item), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)
+                          : ""
+                      }
+                      suffix={item.weights_enabled ? formatWeightSuffix(item.weight_kg, item.weight_unit, locale) : ""}
+                      ariaLabel={translate("menu.englishName")}
+                      onSave={(next) => saveEnglishName(item, next)}
+                    />
+                  </label>
+                  <label>
+                    {translate("menu.chineseName")}
+                    <InlineEditField
+                      value={chineseName(item)}
+                      displayValue={
+                        chineseName(item)
+                          ? itemNameWithWeight(chineseName(item), item.weights_enabled ? item.weight_kg : null, item.weight_unit, locale)
+                          : ""
+                      }
+                      suffix={item.weights_enabled ? formatWeightSuffix(item.weight_kg, item.weight_unit, locale) : ""}
+                      ariaLabel={translate("menu.chineseName")}
+                      onSave={(next) => saveChineseName(item, next)}
+                    />
+                  </label>
+                </div>
+              </div>
+              <label>
+                {translate("menu.category")}
+                <select
+                  className="inline-edit-input"
+                  value={item.category_id}
+                  aria-label={translate("menu.category")}
+                  onChange={(event) => void patchItem(item, { category_id: event.target.value })}
+                >
+                  {sortedCategories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {getDisplayName(category, locale)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {translate("menu.price")}
+                <InlineEditField
+                  value={item.price.toFixed(2)}
+                  displayValue={formatMoney(item.price)}
+                  ariaLabel={translate("menu.price")}
+                  inputMode="decimal"
+                  onSave={(next) => savePrice(item, next)}
+                />
+              </label>
+              <label>
+                {translate("menu.optionalRequests")}
+                <OptionalRequestsSelect
+                  compact
+                  options={options}
+                  value={item.option_ids ?? []}
+                  onChange={(option_ids) => void patchItem(item, { option_ids })}
+                />
+              </label>
+              <label>
+                {translate("menu.weightSize")}
+                <WeightField
+                  compact
+                  enabled={Boolean(item.weights_enabled)}
+                  weightKg={item.weight_kg == null ? "" : String(item.weight_kg)}
+                  unit={item.weight_unit === "只" ? "只" : "kg"}
+                  onEnabled={(enabled) => {
+                    if (!enabled) void saveWeight(item, false, "");
+                  }}
+                  onChange={(weightKg) => void saveWeight(item, true, weightKg)}
+                  onUnitChange={(unit) => void saveWeight(item, true, item.weight_kg == null ? "" : String(item.weight_kg), unit)}
+                />
+              </label>
+              <div className="row-actions">
+                <button
+                  className="icon-btn danger"
+                  type="button"
+                  aria-label={translate("listing.delete")}
+                  onClick={() => setPending({ type: "item", id: item.id })}
+                >
+                  ×
+                </button>
+              </div>
+            </article>
+          ))}
           {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
         </div>
         <PaginationBar page={paged.page} pageSize={paged.page_size} total={paged.total} onPageChange={setPage} />
