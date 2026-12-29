@@ -9,6 +9,7 @@ import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { PaginationBar } from "@/components/common/PaginationBar";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { PageBody } from "@/components/layout/PageBody";
+import { CategoryFilterSelect } from "@/components/report/CategoryFilterSelect";
 import { OrderLinesCell } from "@/components/report/OrderLinesCell";
 import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
@@ -117,18 +118,7 @@ export function ReportPage() {
   }
 
   const categoryFilter = (
-    <select
-      value={categoryId}
-      aria-label={translate("report.category")}
-      onChange={(event) => setCategoryId(event.target.value)}
-    >
-      <option value="">{translate("report.allCategories")}</option>
-      {sortedCategories.map((category) => (
-        <option key={category.id} value={category.id}>
-          {getDisplayName(category, locale)}
-        </option>
-      ))}
-    </select>
+    <CategoryFilterSelect categories={sortedCategories} value={categoryId} onChange={setCategoryId} />
   );
 
   return (
