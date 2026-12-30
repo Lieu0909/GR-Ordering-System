@@ -12,32 +12,33 @@ npm run migrate --workspace @gr/services
 
 ## What you need first
 
-- Node.js 20
+- Node.js **22.19 or newer**. Wrangler 4.177 requires Node `>=22.19.0`. The rest of this repo still runs on Node 20, but `wrangler dev` will refuse to start on an older Node.
 - A Cloudflare account that already has Hyperdrive config `gdigital-pos-staging`
-- The Hyperdrive **ID** for that config (this ID is not a secret)
 - Repo dependencies installed from the repository root: `npm install`
 
-Find the Hyperdrive ID in the Cloudflare dashboard: **Compute → Hyperdrive → gdigital-pos-staging**. You can also run:
+After you pull this branch or `main`, run `npm install` again. Wrangler is a `@gr/services` devDependency, so an old `node_modules` folder will not have it.
+
+Confirm Node:
+
+```powershell
+node -v
+```
+
+You want `v22.19.0` or higher.
+
+The Hyperdrive ID is already in `apps/services/wrangler.jsonc`. It is `f961622b853247358326f26c8033b0f0` for config `gdigital-pos-staging`. The ID is not a secret. You can confirm it in the Cloudflare dashboard under Hyperdrive, or with:
 
 ```powershell
 npx wrangler login
 npx wrangler hyperdrive list
 ```
 
-## 1. Put the Hyperdrive ID in Wrangler
+## 1. Check the Hyperdrive ID
 
-Open `apps/services/wrangler.jsonc`.
-
-Find this line:
+Open `apps/services/wrangler.jsonc`. The Hyperdrive binding should already contain:
 
 ```jsonc
-"id": "REPLACE_WITH_HYPERDRIVE_ID"
-```
-
-Replace `REPLACE_WITH_HYPERDRIVE_ID` with the real Hyperdrive ID. Leave the quotes. Example shape (your ID will be different):
-
-```jsonc
-"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"id": "f961622b853247358326f26c8033b0f0"
 ```
 
 Do not put the database password in `wrangler.jsonc`.
@@ -64,10 +65,10 @@ Edit `apps/services/.dev.vars` and set real local values for:
 
 `npx wrangler dev` runs the Worker on your PC. It does not use the live Hyperdrive pool unless you opt into a remote binding. Set a local connection string instead.
 
-For the local Docker Postgres from `.env.example`:
+For the local Docker Postgres from `.env.example`, use **`127.0.0.1`**, not `localhost`:
 
 ```powershell
-$env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgresql://gr_ordering:gr_ordering@localhost:5434/gr_ordering"
+$env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgresql://gr_ordering:gr_ordering@127.0.0.1:5434/gr_ordering"
 ```
 
 For Supabase, use the **direct** database connection string and add SSL:
@@ -88,7 +89,7 @@ From the repository root:
 npm run cf:dev --workspace @gr/services
 ```
 
-`npm run cf:dev` bundles the `.sql` query files and applies a Worker-only packaging fix for Express 4. Prefer that script over a bare `npx wrangler dev`.
+`npm run cf:dev` bundles the `.sql` query files into `apps/services/worker/bundledQueries.generated.js` and applies a Worker-only packaging fix for Express 4. That generated file is gitignored. Prefer this script over a bare `npx wrangler dev`.
 
 If you do run Wrangler yourself from `apps/services`, run this first:
 
@@ -125,6 +126,20 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8787/v1/auth/login -Content
 
 The first request after startup also creates or updates the platform admin from those env vars, the same as `main.js`.
 
+## Troubleshooting
+
+**`Worker database connection failed: connection attempt failed`**
+
+Docker publishes Postgres only on `127.0.0.1:5434`. On Windows, `localhost` can resolve to IPv6 `::1`, which that bind does not accept. Set the connection string host to `127.0.0.1` and start `cf:dev` again in that same PowerShell window.
+
+**`wrangler` is not recognized, or Wrangler says Node is too old**
+
+Run `npm install` from the repository root after pulling. Then check `node -v`. Wrangler needs Node 22.19 or newer.
+
+**`bundledQueries.generated.js` is missing**
+
+Run `npm run cf:dev --workspace @gr/services` or `npm run cf:bundle --workspace @gr/services`. Tests and build also generate this file.
+
 ## 6. Secrets for a later deploy
 
 Do not deploy from this step unless you mean to. When you are ready, set production secrets with Wrangler. These values must **not** go in `wrangler.jsonc`:
@@ -144,8 +159,6 @@ npx wrangler secret put CORS_ORIGINS
 ```
 
 `PLATFORM_ADMIN_USERNAME` is not as sensitive as the password, but it still belongs in Worker env / secrets rather than source control.
-
-`cf:deploy` refuses to run while `REPLACE_WITH_HYPERDRIVE_ID` is still in `wrangler.jsonc`.
 
 ## What stays the same
 

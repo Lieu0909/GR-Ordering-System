@@ -9,12 +9,13 @@
     "start": "node main.js",
     "build": "node scripts/bundle-sql.js && mkdir -p dist && node --check main.js && node --check createPosApp.js && node --check worker.js && node --check enquiry-service/src/index.js && cp main.js dist/main.js && cp createPosApp.js dist/createPosApp.js && cp worker.js dist/worker.js",
     "lint": "eslint .",
-    "test": "node scripts/bundle-sql.js && node --test --test-concurrency=1 ./tests/*.js",
+    "pretest": "node scripts/bundle-sql.js",
+    "test": "node --test --test-concurrency=1 ./tests/*.js",
     "migrate": "node utils-services/src/db/migrate.js",
     "reset-db": "node utils-services/src/db/reset.js",
     "cf:bundle": "node scripts/prepare-worker.js",
     "cf:dev": "node scripts/prepare-worker.js && wrangler dev",
-    "cf:deploy": "node scripts/prepare-worker.js && node scripts/assert-hyperdrive-id.js && wrangler deploy",
+    "cf:deploy": "node scripts/prepare-worker.js && wrangler deploy",
     "clean": "rm -rf coverage dist"
   },
   "dependencies": {

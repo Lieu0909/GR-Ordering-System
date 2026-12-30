@@ -1,6 +1,10 @@
 # Copy to .dev.vars for `npm run cf:dev` / `npx wrangler dev`.
 # Wrangler loads .dev.vars from apps/services. Do not commit .dev.vars.
 # These values are for local Worker development only.
+#
+# Also set the Hyperdrive local connection string in PowerShell before cf:dev.
+# Use 127.0.0.1, not localhost. Docker Postgres is published only on 127.0.0.1:5434.
+# $env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgresql://gr_ordering:gr_ordering@127.0.0.1:5434/gr_ordering"
 
 AUTH_SECRET=change-me-local-auth-secret
 PLATFORM_ADMIN_USERNAME=platform

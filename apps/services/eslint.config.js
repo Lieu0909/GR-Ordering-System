@@ -25,6 +25,6 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "coverage/**", "dist/**", ".wrangler/**"],
+    ignores: ["node_modules/**", "coverage/**", "dist/**", ".wrangler/**", "worker/bundledQueries.generated.js"],
   },
 ];
