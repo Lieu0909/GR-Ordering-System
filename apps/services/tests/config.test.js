@@ -35,6 +35,18 @@ test("production startup fails when the platform admin password is missing", () 
   assert.throws(() => getSettings(), /Missing required secret PLATFORM_ADMIN_PASSWORD/);
 });
 
+test("Worker settings can start without DATABASE_URL", () => {
+  process.env.NODE_ENV = "development";
+  delete process.env.DATABASE_URL;
+  process.env.PLATFORM_ADMIN_USERNAME = "platform";
+  process.env.AUTH_SECRET = "local-auth-secret";
+  process.env.PLATFORM_ADMIN_PASSWORD = "local-platform-password";
+
+  const settings = getSettings(8002, { requireDatabaseUrl: false });
+  assert.equal(settings.databaseUrl, "");
+  assert.equal(settings.authSecret, "local-auth-secret");
+});
+
 test("development generates a local-only AUTH_SECRET when it is missing", () => {
   process.env.NODE_ENV = "development";
   process.env.DATABASE_URL = "postgresql://example:example@localhost:5432/example";

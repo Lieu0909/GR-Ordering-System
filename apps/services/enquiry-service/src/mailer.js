@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { isCloudflareWorker } from "../../utils-services/src/runtime.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -46,10 +47,16 @@ export function buildEnquiryEmail({ name, phone, remarks }) {
 export function createEnquiryMailer(settings, transportFactory = nodemailer.createTransport) {
   return {
     isConfigured() {
-      return isSmtpConfigured(settings);
+      // Nodemailer SMTP needs TCP sockets that Cloudflare Workers do not provide.
+      return isSmtpConfigured(settings) && !isCloudflareWorker();
     },
     async sendEnquiry(enquiry) {
-      if (!isSmtpConfigured(settings)) {
+      if (!isSmtpConfigured(settings) || isCloudflareWorker()) {
+        if (isCloudflareWorker() && isSmtpConfigured(settings)) {
+          console.warn(
+            "SMTP email is not available on Cloudflare Workers. The enquiry was stored without sending mail.",
+          );
+        }
         return { sent: false, skipped: true };
       }
       const port = Number.parseInt(String(settings.smtpPort), 10);

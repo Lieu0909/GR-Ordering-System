@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+
+  "name": "gr-ordering-api",
+  "main": "worker.js",
+  // Recent date so Node HTTP server support and process.env population are on.
+  "compatibility_date": "2026-12-30",
+  // Required for Express, pg, and node:crypto. Also enabled by default on this date.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replace REPLACE_WITH_HYPERDRIVE_ID with the id of Hyperdrive config
+      // gdigital-pos-staging. The id is not secret.
+      // Dashboard: Compute > Hyperdrive > gdigital-pos-staging
+      // CLI: npx wrangler hyperdrive list
+      "id": "REPLACE_WITH_HYPERDRIVE_ID"
+      // Local wrangler dev: set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+      // instead of putting a password in this file. See docs/cloudflare-backend.md.
+    }
+  ]
+}

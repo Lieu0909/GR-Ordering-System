@@ -85,7 +85,7 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/services` and 
 | Data | PostgreSQL with UUID primary keys |
 | Workspace | npm workspaces + Turbo |
 | Runtime | Docker Compose (company `:2000` public; admin and API internal; Postgres on localhost `:5434`) |
-| Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy |
+| Hosting | Oracle Cloud Always Free (Ampere A1) + Docker Compose + Caddy. Cloudflare Worker staging for the API is documented in [docs/cloudflare-backend.md](docs/cloudflare-backend.md) |
 
 Request flow: the browser talks only to the Next.js app. `/v1/*` is forwarded to the Express API. List and report endpoints enforce `DEFAULT_PAGE_SIZE = 20` and `MAX_PAGE_SIZE = 50`. Report queries resolve through a whitelist registry (`report_id`, `sort_by`, `sort_dir`). Writes, status changes, setting updates, and report exports append immutable `audit_logs` rows.
 
@@ -332,3 +332,5 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 ## Specification
 
 The complete Pre-Order MVP specification is in **[docs/pre-order-spec.md](docs/pre-order-spec.md)**.
+
+Cloudflare Worker staging for the Express API (Hyperdrive + Wrangler) is in **[docs/cloudflare-backend.md](docs/cloudflare-backend.md)**.

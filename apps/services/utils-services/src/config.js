@@ -49,9 +49,9 @@ function cookieSecureFlag() {
   return isProduction();
 }
 
-export function getSettings(defaultPort = 8002) {
+export function getSettings(defaultPort = 8002, { requireDatabaseUrl = true } = {}) {
   const databaseUrl = process.env.DATABASE_URL || "";
-  if (!databaseUrl) {
+  if (requireDatabaseUrl && !databaseUrl) {
     throw new Error("DATABASE_URL is required. Add DATABASE_URL to .env (see .env.example).");
   }
 
