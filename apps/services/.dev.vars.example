@@ -1,0 +1,19 @@
+# Copy to .dev.vars for `npm run cf:dev` / `npx wrangler dev`.
+# Wrangler loads .dev.vars from apps/services. Do not commit .dev.vars.
+# These values are for local Worker development only.
+
+AUTH_SECRET=change-me-local-auth-secret
+PLATFORM_ADMIN_USERNAME=platform
+PLATFORM_ADMIN_PASSWORD=change-me-platform-password
+PLATFORM_ADMIN_DISPLAY_NAME=GR POS Management
+CORS_ORIGINS=http://localhost:2000,http://127.0.0.1:2000
+# wrangler dev serves HTTP on localhost, so cookies cannot use the Secure flag.
+COOKIE_SECURE=false
+
+# Optional enquiry email. SMTP does not work on Workers yet; leave blank.
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+ENQUIRY_RECIPIENT_EMAIL=

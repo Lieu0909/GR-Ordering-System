@@ -1,0 +1,171 @@
+# Run the backend on Cloudflare Workers
+
+This guide is for Windows PowerShell. It starts the existing Express API (`@gr/services`) as a Cloudflare Worker and connects it to Supabase PostgreSQL through Hyperdrive.
+
+The Docker / local Node path is unchanged: `main.js` still uses `DATABASE_URL`, a connection pool, and migrations on startup.
+
+The Worker does **not** run migrations. Apply them yourself before the first Worker request, the same way you already did:
+
+```powershell
+npm run migrate --workspace @gr/services
+```
+
+## What you need first
+
+- Node.js 20
+- A Cloudflare account that already has Hyperdrive config `gdigital-pos-staging`
+- The Hyperdrive **ID** for that config (this ID is not a secret)
+- Repo dependencies installed from the repository root: `npm install`
+
+Find the Hyperdrive ID in the Cloudflare dashboard: **Compute → Hyperdrive → gdigital-pos-staging**. You can also run:
+
+```powershell
+npx wrangler login
+npx wrangler hyperdrive list
+```
+
+## 1. Put the Hyperdrive ID in Wrangler
+
+Open `apps/services/wrangler.jsonc`.
+
+Find this line:
+
+```jsonc
+"id": "REPLACE_WITH_HYPERDRIVE_ID"
+```
+
+Replace `REPLACE_WITH_HYPERDRIVE_ID` with the real Hyperdrive ID. Leave the quotes. Example shape (your ID will be different):
+
+```jsonc
+"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+Do not put the database password in `wrangler.jsonc`.
+
+## 2. Create local Worker secrets
+
+From the repository root:
+
+```powershell
+Copy-Item apps\services\.dev.vars.example apps\services\.dev.vars
+```
+
+Edit `apps/services/.dev.vars` and set real local values for:
+
+- `AUTH_SECRET`
+- `PLATFORM_ADMIN_USERNAME`
+- `PLATFORM_ADMIN_PASSWORD`
+
+`COOKIE_SECURE=false` is already in the example file so login cookies work on `http://localhost`.
+
+`.dev.vars` is gitignored. Do not commit it.
+
+## 3. Give wrangler dev a database URL
+
+`npx wrangler dev` runs the Worker on your PC. It does not use the live Hyperdrive pool unless you opt into a remote binding. Set a local connection string instead.
+
+For the local Docker Postgres from `.env.example`:
+
+```powershell
+$env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgresql://gr_ordering:gr_ordering@localhost:5434/gr_ordering"
+```
+
+For Supabase, use the **direct** database connection string and add SSL:
+
+```powershell
+$env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = "postgresql://USER:PASSWORD@HOST:5432/postgres?sslmode=require"
+```
+
+This environment variable lasts only for the current PowerShell window. The password stays on your machine. It is not written into git.
+
+If you skip this variable, `wrangler dev` stops and asks for a local Hyperdrive connection string.
+
+## 4. Start the Worker locally
+
+From the repository root:
+
+```powershell
+npm run cf:dev --workspace @gr/services
+```
+
+`npm run cf:dev` bundles the `.sql` query files and applies a Worker-only packaging fix for Express 4. Prefer that script over a bare `npx wrangler dev`.
+
+If you do run Wrangler yourself from `apps/services`, run this first:
+
+```powershell
+npm run cf:bundle --workspace @gr/services
+npx wrangler dev
+```
+
+Wrangler usually prints `http://localhost:8787`. Leave that window open.
+
+## 5. Test health and login
+
+Open a second PowerShell window.
+
+Health check (this also checks the database):
+
+```powershell
+Invoke-RestMethod http://localhost:8787/v1/health
+```
+
+You want `status` = `ok` and `database` = `up`.
+
+Platform admin login (use the username and password from `.dev.vars`):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8787/v1/platform/login -ContentType "application/json" -Body '{"username":"platform","password":"change-me-platform-password"}'
+```
+
+Shop login uses employee ID + password:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8787/v1/auth/login -ContentType "application/json" -Body '{"employee_id":100000,"password":"your-employee-password"}'
+```
+
+The first request after startup also creates or updates the platform admin from those env vars, the same as `main.js`.
+
+## 6. Secrets for a later deploy
+
+Do not deploy from this step unless you mean to. When you are ready, set production secrets with Wrangler. These values must **not** go in `wrangler.jsonc`:
+
+```powershell
+cd apps\services
+npx wrangler secret put AUTH_SECRET
+npx wrangler secret put PLATFORM_ADMIN_USERNAME
+npx wrangler secret put PLATFORM_ADMIN_PASSWORD
+```
+
+Optional later:
+
+```powershell
+npx wrangler secret put PLATFORM_ADMIN_DISPLAY_NAME
+npx wrangler secret put CORS_ORIGINS
+```
+
+`PLATFORM_ADMIN_USERNAME` is not as sensitive as the password, but it still belongs in Worker env / secrets rather than source control.
+
+`cf:deploy` refuses to run while `REPLACE_WITH_HYPERDRIVE_ID` is still in `wrangler.jsonc`.
+
+## What stays the same
+
+- Routes are still `/health`, `/v1/health`, `/v1/auth/login`, and the rest of the Express API.
+- SQL still lives in `.sql` files. The Worker build copies those query files into a generated bundle so the Worker does not read the disk.
+- Password hashing is still scrypt. It was not weakened for Workers.
+
+## Known limits on Workers (this step)
+
+- **Workers Paid is required for login.** Free Workers allow about 10 ms of CPU per request. scrypt password checks take much longer than that. Use the Workers Paid plan. Do not lower the hash cost.
+- **SMTP / nodemailer does not work on Workers.** Enquiries still save. Email is skipped until a later step switches to an email API.
+- **Express 4 needs a packaging fix on Workers.** `iconv-lite` marks Node stream helpers as browser-unsafe, and Wrangler then crashes at startup. `npm run cf:dev` / `cf:deploy` removes that browser stub in the local install. The Docker / Node server is unchanged.
+- **Images are still stored as data URLs or http(s) links in Postgres.** R2 comes later.
+- **The Worker has a public `workers.dev` URL after deploy.** A later step puts the dashboards on OpenNext and uses service bindings so the backend has no public URL.
+- **`wrangler dev` with a local connection string talks straight to Postgres.** Hyperdrive pooling and caching apply after deploy (or with a remote Hyperdrive binding).
+- Local Node (`npm run dev --workspace @gr/services`) and Docker Compose are still the everyday development path if you do not need to test the Worker.
+
+## What's next
+
+1. Put production secrets in with `wrangler secret put` (step above).
+2. Host the dashboards with OpenNext and call this Worker through a service binding, so the API has no public URL.
+3. Store uploaded images in R2.
+4. Send enquiry email through an email API instead of SMTP.

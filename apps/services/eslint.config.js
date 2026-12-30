@@ -15,6 +15,9 @@ export default [
         fetch: "readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",
+        Response: "readonly",
+        Request: "readonly",
+        navigator: "readonly",
       },
     },
     rules: {
@@ -22,6 +25,6 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "coverage/**", "dist/**"],
+    ignores: ["node_modules/**", "coverage/**", "dist/**", ".wrangler/**"],
   },
 ];
