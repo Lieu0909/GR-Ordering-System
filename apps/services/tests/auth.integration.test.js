@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -162,6 +163,11 @@ test("staff cannot open employees API and tenant data stays isolated", integrati
 });
 
 test("login locks after repeated failures", integration, async () => {
+  const truncateSql = await readFile(
+    new URL("../utils-services/src/db/queries/truncate_business_data.sql", import.meta.url),
+    "utf8",
+  );
+  await pool.query(truncateSql);
   const shop = await bootstrapShop(app, { name: "Lock Shop", superAdminName: "Lock Owner" });
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const failed = await request(app).post("/v1/auth/login").send({

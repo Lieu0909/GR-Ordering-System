@@ -1542,7 +1542,7 @@ th button {
   padding: 10px 20px;
   border: 0;
   border-radius: 12px;
-  color: var(--button-primary-text-color, #fff);
+  color: var(--button-primary-text-color);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
@@ -1560,36 +1560,36 @@ th button {
 }
 
 .alert-modal-btn-success {
-  background: var(--alert-button-success-color, linear-gradient(135deg, #10b981, #059669));
+  background: var(--alert-button-success-color);
   box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.45);
 }
 
 .alert-modal-btn-success:hover {
-  background: var(--alert-button-success-hover-color, linear-gradient(135deg, #10b981, #059669));
+  background: var(--alert-button-success-hover-color);
   filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
 .alert-modal-btn-error,
 .alert-modal-btn-danger {
-  background: var(--alert-button-danger-color, linear-gradient(135deg, #ef4444, #dc2626));
+  background: var(--alert-button-danger-color);
   box-shadow: 0 6px 16px -4px rgba(239, 68, 68, 0.45);
 }
 
 .alert-modal-btn-error:hover,
 .alert-modal-btn-danger:hover {
-  background: var(--alert-button-danger-hover-color, linear-gradient(135deg, #ef4444, #dc2626));
+  background: var(--alert-button-danger-hover-color);
   filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
 .alert-modal-btn-warning {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: var(--warning-color);
   box-shadow: 0 6px 16px -4px rgba(245, 158, 11, 0.45);
 }
 
 .alert-modal-btn-info {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: var(--info-color);
   box-shadow: 0 6px 16px -4px rgba(59, 130, 246, 0.45);
 }
 
