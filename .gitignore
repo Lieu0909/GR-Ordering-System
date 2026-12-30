@@ -38,6 +38,7 @@ build/
 
 # Cloudflare Wrangler
 .wrangler/
+apps/services/worker/bundledQueries.generated.js
 
 # OS / editor
 .DS_Store

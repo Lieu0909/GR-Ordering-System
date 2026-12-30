@@ -13,13 +13,11 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // Replace REPLACE_WITH_HYPERDRIVE_ID with the id of Hyperdrive config
-      // gdigital-pos-staging. The id is not secret.
-      // Dashboard: Compute > Hyperdrive > gdigital-pos-staging
-      // CLI: npx wrangler hyperdrive list
-      "id": "REPLACE_WITH_HYPERDRIVE_ID"
+      // Hyperdrive config gdigital-pos-staging. The id is not secret.
+      "id": "f961622b853247358326f26c8033b0f0"
       // Local wrangler dev: set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
-      // instead of putting a password in this file. See docs/cloudflare-backend.md.
+      // to a 127.0.0.1 URL. Do not put a database password in this file.
+      // See docs/cloudflare-backend.md.
     }
   ]
 }
