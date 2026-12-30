@@ -8,6 +8,10 @@ export function isDemoUser(user: { is_demo?: boolean } | null | undefined) {
   return Boolean(user?.is_demo);
 }
 
+export function showDemoMoreNav(user: { is_demo?: boolean } | null | undefined) {
+  return isDemoUser(user);
+}
+
 export function isDemoCreateLimitReached(
   user: { is_demo?: boolean } | null | undefined,
   count: number,

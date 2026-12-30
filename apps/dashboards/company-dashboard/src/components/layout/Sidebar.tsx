@@ -7,17 +7,20 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { NavIcon } from "@/components/layout/NavIcon";
 import { landingPath } from "@/utils/landing";
+import { showDemoMoreNav } from "@/utils/demoSession";
 
 export function Sidebar({
   open,
   collapsed,
   onClose,
   onCollapse,
+  onOpenDemoWelcome,
 }: {
   open: boolean;
   collapsed: boolean;
   onClose: () => void;
   onCollapse: () => void;
+  onOpenDemoWelcome: () => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -29,6 +32,13 @@ export function Sidebar({
       return;
     }
     onCollapse();
+  }
+
+  function handleDemoMore() {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 980px)").matches) {
+      onClose();
+    }
+    onOpenDemoWelcome();
   }
 
   return (
@@ -76,6 +86,18 @@ export function Sidebar({
               </div>
             );
           })}
+          {showDemoMoreNav(user) ? (
+            <button
+              className="nav-link sidebar-more-btn"
+              type="button"
+              onClick={handleDemoMore}
+              aria-label={translate("nav.more")}
+              title={translate("nav.more")}
+            >
+              <NavIcon name="more" />
+              <span className="sidebar-more-label">{translate("nav.more")}</span>
+            </button>
+          ) : null}
         </div>
         <div className="sidebar-footer">
           <button

@@ -99,6 +99,8 @@ export type PaletteTokens = {
   "dish-plate-color": string;
   "dish-rice-plate-color": string;
   "dish-lemon-color": string;
+  "theme-preview-dark-icon-color": string;
+  "theme-preview-dark-surface-color": string;
 };
 
 export const colorPalette: Record<ThemeName, PaletteTokens> = {
@@ -188,6 +190,8 @@ export const colorPalette: Record<ThemeName, PaletteTokens> = {
     "dish-plate-color": "#FFF7ED",
     "dish-rice-plate-color": "#FFFBEB",
     "dish-lemon-color": "#FDE047",
+    "theme-preview-dark-icon-color": "#FFFFFF",
+    "theme-preview-dark-surface-color": "#262626",
   },
   dark: {
     "background-color": "#000000",
@@ -275,6 +279,8 @@ export const colorPalette: Record<ThemeName, PaletteTokens> = {
     "dish-plate-color": "#FFF7ED",
     "dish-rice-plate-color": "#FFFBEB",
     "dish-lemon-color": "#FDE047",
+    "theme-preview-dark-icon-color": "#FFFFFF",
+    "theme-preview-dark-surface-color": "#262626",
   },
 };
 

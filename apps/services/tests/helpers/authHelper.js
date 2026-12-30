@@ -38,6 +38,7 @@ export async function bootstrapShop(app, { name = "Test Shop", superAdminName = 
       super_admin_name: superAdminName,
     });
   const credentials = created.body.credentials;
+  const password = `changed-password-${created.body.company.code}`;
   const login = await request(app).post("/v1/auth/login").set("X-Forwarded-For", ip).send({
     employee_id: credentials.employee_id,
     password: credentials.temporary_password,
@@ -48,14 +49,14 @@ export async function bootstrapShop(app, { name = "Test Shop", superAdminName = 
     .set("Cookie", invitedCookie)
     .send({
       current_password: credentials.temporary_password,
-      new_password: "changed-password-1",
+      new_password: password,
     });
   return {
     platformCookie,
     cookie: cookieHeader(changed) || invitedCookie,
     credentials,
     company: created.body.company,
-    password: "changed-password-1",
+    password,
   };
 }
 

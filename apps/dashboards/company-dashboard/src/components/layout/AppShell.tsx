@@ -12,6 +12,7 @@ import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/data/uiPrefs";
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [demoWelcomeRequest, setDemoWelcomeRequest] = useState(0);
   const { translate, loadError, reload } = useApp();
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         collapsed={sidebarCollapsed}
         onClose={() => setMenuOpen(false)}
         onCollapse={() => persistCollapsed(!sidebarCollapsed)}
+        onOpenDemoWelcome={() => setDemoWelcomeRequest((count) => count + 1)}
       />
       {sidebarCollapsed ? (
         <button
@@ -55,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {loadError ? <LoadError message={loadError} onRetry={() => void reload()} /> : children}
       </div>
       <NotificationModal />
-      <DemoExperience />
+      <DemoExperience welcomeRequest={demoWelcomeRequest} />
     </div>
   );
 }

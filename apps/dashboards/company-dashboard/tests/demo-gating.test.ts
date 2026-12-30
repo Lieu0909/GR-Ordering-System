@@ -5,6 +5,7 @@ import {
   DEMO_MENU_CREATE_LIMIT,
   isDemoCreateLimitReached,
   isDemoUser,
+  showDemoMoreNav,
   welcomeDelayRemaining,
   DEMO_WELCOME_DELAY_MS,
 } from "../src/utils/demoSession.ts";
@@ -14,6 +15,14 @@ test("demo UI is gated to is_demo employees only", () => {
   assert.equal(isDemoUser(null), false);
   assert.equal(isDemoUser({ is_demo: false }), false);
   assert.equal(isDemoUser({ is_demo: true }), true);
+});
+
+test("More navigation item shows only for demo users", () => {
+  assert.equal(showDemoMoreNav(null), false);
+  assert.equal(showDemoMoreNav({ is_demo: false }), false);
+  assert.equal(showDemoMoreNav({ is_demo: true }), true);
+  assert.equal(t("en", "nav.more"), "More");
+  assert.equal(t("zh", "nav.more"), "更多");
 });
 
 test("demo accounts can create up to 10 menu records of each kind", () => {

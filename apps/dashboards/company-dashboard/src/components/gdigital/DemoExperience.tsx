@@ -12,7 +12,7 @@ import {
   welcomeDelayRemaining,
 } from "@/utils/demoSession";
 
-export function DemoExperience() {
+export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number }) {
   const { user } = useAuth();
   const { translate } = useApp();
   const demo = isDemoUser(user);
@@ -33,9 +33,16 @@ export function DemoExperience() {
       return;
     }
     const remaining = welcomeDelayRemaining(readDemoLoginAt());
-    const timer = window.setTimeout(() => setWelcomeOpen(true), remaining);
+    const timer = window.setTimeout(() => {
+      if (!isDemoWelcomeDismissed()) setWelcomeOpen(true);
+    }, remaining);
     return () => window.clearTimeout(timer);
   }, [demo, user?.id]);
+
+  useEffect(() => {
+    if (!demo || welcomeRequest < 1) return;
+    setWelcomeOpen(true);
+  }, [demo, welcomeRequest]);
 
   if (!demo) return null;
 
@@ -68,7 +75,7 @@ export function DemoExperience() {
         </div>
       ) : null}
 
-      {fabVisible && !pageOpen ? (
+      {fabVisible && !pageOpen && !welcomeOpen ? (
         <button
           className="gdigital-fab"
           type="button"
