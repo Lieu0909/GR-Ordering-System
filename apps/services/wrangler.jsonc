@@ -7,6 +7,9 @@
   "compatibility_date": "2026-12-30",
   // Required for Express, pg, and node:crypto. Also enabled by default on this date.
   "compatibility_flags": ["nodejs_compat"],
+  // Dashboards call this Worker through a service binding. Keep it off the public internet.
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true
   },
