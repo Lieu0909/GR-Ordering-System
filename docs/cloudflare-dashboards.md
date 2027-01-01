@@ -71,6 +71,75 @@ Each script pauses at the end so you can read the result. `deploy-all.bat` pause
 
 The PowerShell commands below do the same deploys if you prefer to type them.
 
+## Deploy from GitHub
+
+Production deploys should come from GitHub, using the latest `main`. The workflow is `.github/workflows/deploy-cloudflare.yml`. A push to `main` starts it. You can also start it yourself from the Actions tab.
+
+The workflow checks lint, tests, and builds first. Tests use a temporary Postgres database on the GitHub runner, not Supabase. Then it runs migrations against Supabase, deploys `gr-ordering-api`, then `gr-admin-dashboard`, then `pos`, and checks `https://pos.gdigitalpos.workers.dev/v1/health`. It stops at the first failure. Two deploys never run at the same time.
+
+`deploy-services.bat`, `deploy-admin.bat`, `deploy-company.bat`, and `deploy-all.bat` stay available as a manual backup. Prefer the GitHub deploy so production matches `main`.
+
+### 1. Create a Cloudflare API token
+
+1. Open [https://dash.cloudflare.com](https://dash.cloudflare.com) and sign in.
+2. Click the profile icon in the top right, then **My Profile**.
+3. Open **API Tokens**.
+4. Click **Create Token**.
+5. At the bottom, choose **Create Custom Token**.
+6. Name it `gr-ordering-github-deploy`.
+7. Add these permissions:
+   - **Account** → **Workers Scripts** → **Edit**
+   - **Account** → **Account Settings** → **Read**
+   - **Account** → **Hyperdrive** → **Read**
+8. Under **Account Resources**, choose **Include** and select the account that owns the Workers.
+9. Leave R2 off for now. Add **Workers R2 Storage** → **Edit** later, when image storage moves to R2.
+10. Click **Continue to summary**, then **Create Token**.
+11. Copy the token now. Cloudflare shows it only once. Do not paste it into chat, git, or a screenshot.
+
+### 2. Copy the account ID
+
+1. In the Cloudflare dashboard, open **Workers & Pages**.
+2. The **Account ID** is on the right side of that page.
+3. Copy it. The account ID is not a password, but the GitHub workflow still reads it from a secret.
+
+### 3. Copy the Supabase Session pooler URL
+
+1. Open the Supabase project.
+2. Click **Connect**.
+3. Choose **Session pooler**, not the transaction pooler. Migrations need a session connection.
+4. Copy the URI and put the database password in place of the password placeholder.
+5. Keep this URI private. Do not add `sslrootcert` yourself. The workflow adds `sslmode=verify-full` and points at `apps/services/certs/supabase-ca.crt`.
+
+That certificate is committed because Supabase publishes it for every project and it is not a secret. Committing it means the workflow does not depend on a second secret that is easy to paste incorrectly. The database password stays only in the GitHub secret.
+
+### 4. Add the GitHub environment and secrets
+
+1. Open the GitHub repository.
+2. Go to **Settings** → **Environments**.
+3. Click **New environment**.
+4. Name it `production` and click **Configure environment**.
+5. Optional: under **Deployment protection rules**, enable **Required reviewers** and add yourself. A deploy then waits until you approve it.
+6. Under **Environment secrets**, click **Add environment secret** and add these three secrets:
+
+| Secret name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | The Cloudflare API token from step 1 |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID from step 2 |
+| `DATABASE_URL` | The Supabase Session pooler URI from step 3 |
+
+Do not put these values in the repository, in `.env` files that get committed, or in workflow logs.
+
+### 5. Watch or re-run a deploy
+
+1. Open the repository on GitHub.
+2. Click **Actions**.
+3. Open **Deploy Cloudflare**.
+4. Click the run to see each job: verify, migrate, deploy API, deploy admin, deploy company, then the health check.
+5. If a job failed, open it, read the log, fix the cause, then use **Re-run jobs** or **Re-run all jobs**.
+6. To deploy `main` again without a new commit, click **Run workflow**, choose branch `main`, and click **Run workflow**.
+
+The health check fails the run if `/v1/health` does not report `"database":"up"`.
+
 ## Deploy order
 
 Deploy the private Workers first. A service binding fails if the target Worker does not exist yet.

@@ -233,6 +233,8 @@ Start Docker Desktop before `start-local.bat`. If Docker is not running, the scr
 
 The deploy scripts are for Cloudflare, not for the local Docker stack. Double-click one, or run it from any folder. Each script changes to the repository root first. Before deploying, it checks that Node.js is 22.19 or newer and that Wrangler is logged in (`npx wrangler whoami`). If a check fails, it prints what to do and stops. Run `npm install` from the repository root after pulling, and run `npx wrangler login` once. These scripts do not contain secrets and do not set Worker secrets. Set `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, and `PLATFORM_ADMIN_PASSWORD` with `wrangler secret put`, as described in [docs/cloudflare-backend.md](docs/cloudflare-backend.md). Deploy order and the public URL are in [docs/cloudflare-dashboards.md](docs/cloudflare-dashboards.md).
 
+Production deploys should come from GitHub, not from a laptop. After the `production` environment secrets are set, a push to `main` runs `.github/workflows/deploy-cloudflare.yml`. That workflow checks the code, migrates Supabase, deploys the API, admin dashboard, and `pos` Worker, then checks `/v1/health`. The `deploy-*.bat` scripts remain a manual backup. Setup steps are in [docs/cloudflare-dashboards.md](docs/cloudflare-dashboards.md).
+
 ### Logs, stop, and reset
 
 View logs for every service, or for one service:
