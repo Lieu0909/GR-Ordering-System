@@ -226,7 +226,7 @@ export async function insertSession(db, row) {
     row.employee_pk,
     row.platform_admin_id,
     row.company_id,
-    String(row.ttl_seconds),
+    row.expires_at,
   ]);
   return result.rows[0];
 }

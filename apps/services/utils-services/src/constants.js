@@ -7,6 +7,12 @@ export {
   MAX_IMAGE_LABEL,
 } from "../../../../packages/shared/imageLimits.js";
 
+export {
+  SESSION_EXPIRED_CODE,
+  SESSION_EXPIRED_MESSAGE,
+  SESSION_TTL_SECONDS,
+} from "../../../../packages/shared/session.js";
+
 export const SHOP_NAME = "老香港油鸡";
 export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
 export const JSON_BODY_LIMIT = "8mb";

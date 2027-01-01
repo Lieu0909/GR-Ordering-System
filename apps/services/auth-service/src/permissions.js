@@ -42,9 +42,14 @@ export const GROUP_SEED = Object.freeze([
   },
 ]);
 
+export {
+  SESSION_EXPIRED_CODE,
+  SESSION_EXPIRED_MESSAGE,
+  SESSION_TTL_SECONDS,
+} from "../../utils-services/src/constants.js";
+
 export const SESSION_COOKIE = "gr_session";
 export const PLATFORM_SESSION_COOKIE = "gr_platform_session";
-export const SESSION_TTL_SECONDS = 60 * 60 * 12;
 export const LOGIN_MAX_FAILURES = 5;
 export const LOGIN_LOCK_MINUTES = 15;
 export const LOGIN_RATE_WINDOW_MINUTES = 15;

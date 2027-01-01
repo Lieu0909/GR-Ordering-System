@@ -6,6 +6,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { getPlatformMe, logoutPlatform } from "@/api/auth";
 import { useBackdropClose } from "@/hooks/useBackdropClose";
 import { t, type Locale } from "@/utils/i18n";
+import {
+  SESSION_EXPIRED_CODE,
+  SESSION_EXPIRED_EVENT,
+  loginPathWithExpiry,
+  shouldAnnounceSessionExpiry,
+} from "@/utils/sessionExpiry";
 
 const THEME_KEY = "gr.admin.theme";
 const LOCALE_KEY = "gr.admin.locale";
@@ -34,6 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [companyOpen, setCompanyOpen] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<Locale>("en");
+  const [signedIn, setSignedIn] = useState(false);
   const translate = (path: string) => t(locale, path);
   const backdropClose = useBackdropClose(() => setMenuOpen(false));
 
@@ -60,13 +67,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void getPlatformMe()
       .then(() => {
+        setSignedIn(true);
         if (pathname === "/login") router.replace("/");
       })
-      .catch(() => {
-        if (pathname !== "/login") router.replace("/login");
+      .catch((error: Error & { code?: string }) => {
+        setSignedIn(false);
+        const expired = error?.code === SESSION_EXPIRED_CODE;
+        if (pathname !== "/login") {
+          router.replace(expired ? loginPathWithExpiry("/login") : "/login");
+        } else if (expired) {
+          router.replace(loginPathWithExpiry("/login"));
+        }
       })
       .finally(() => setReady(true));
   }, [pathname, router]);
+
+  useEffect(() => {
+    function onSessionExpired(event: Event) {
+      const detail = (event as CustomEvent<{ code?: string }>).detail;
+      const expired = shouldAnnounceSessionExpiry(detail?.code, signedIn);
+      setSignedIn(false);
+      if (pathname !== "/login") {
+        router.replace(expired ? loginPathWithExpiry("/login") : "/login");
+      } else if (expired) {
+        router.replace(loginPathWithExpiry("/login"));
+      }
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, [pathname, router, signedIn]);
 
   if (!ready) return <div className="auth-screen">Loading…</div>;
   if (pathname === "/login") return <>{children}</>;

@@ -233,6 +233,7 @@
     "confirmPassword": "确认密码",
     "changePassword": "修改密码",
     "mismatch": "新密码与确认密码不一致。",
+    "sessionExpired": "登录已过期，请重新登录。",
     "noSignup": "账户由 GR POS 管理系统创建，不提供公开注册。"
   },
   "employees": {
