@@ -81,7 +81,7 @@ The monorepo reuses the `GRsphere` pattern: npm workspaces (`apps/services` and 
 | Company frontend | Next.js / React + PWA (`apps/dashboards/company-dashboard`, `:2000`), same-origin `/v1` client |
 | Admin frontend | Next.js (`apps/dashboards/admin-dashboard`) served under `/admin` on `:2000` |
 | BFF | Next.js catch-all proxy `v1/[[...path]]` → Express `:8002` |
-| Backend | Node 20 + Express 4 ESM MVC (`apps/services`) |
+| Backend | Node 22 + Express 4 ESM MVC (`apps/services`) |
 | Data | PostgreSQL with UUID primary keys |
 | Workspace | npm workspaces + Turbo |
 | Runtime | Docker Compose (company `:2000` public; admin and API internal; Postgres on localhost `:5434`) |
@@ -126,6 +126,7 @@ In pgAdmin, register a server with host `localhost`, port `5434` (or `POSTGRES_H
 ### Prerequisites
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows or macOS) **or** Docker Engine + the Compose plugin (Linux)
+- Node.js **22.19 or newer** when running the apps outside Docker (`nvm use` reads `.nvmrc`)
 - Git
 
 Confirm both tools are available:

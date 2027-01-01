@@ -163,7 +163,7 @@ grsphere-ordering/
 │   │   │   ├── constants/                  # Global frontend constants (statuses, routes, pagination)
 │   │   │   ├── utils/                      # Helper functions (currency, date, receipt formatting)
 │   │   │   └── i18n/                       # en.json, zh.json
-│   └── services/                           # Node 20 + Express 4 ESM (MVC) + PostgreSQL
+│   └── services/                           # Node 22 + Express 4 ESM (MVC) + PostgreSQL
 │       ├── main.js                         # Composition root wiring domain services into one Express process
 │       ├── createPosApp.js                 # Mounts /v1 menu, orders, settings, reports, audit-logs
 │       ├── items-service/                  # Orders, menu, optional requests, item weight/size and unit, settings

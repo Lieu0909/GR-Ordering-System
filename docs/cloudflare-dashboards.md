@@ -2,12 +2,14 @@
 
 This guide is for Windows PowerShell. It puts both Next.js dashboards on Cloudflare Workers and keeps the Express API private.
 
-- Public website: company dashboard Worker `gr-company-dashboard`
+- Public website: company dashboard Worker `pos`
 - `/admin` on that same website is forwarded to the admin Worker `gr-admin-dashboard`
 - `/v1` and `/admin/v1` are forwarded to the API Worker `gr-ordering-api` through service bindings
 - The API and admin Workers have no public URL
 
-Local Docker is unchanged. `start-local.bat` still serves the shop on port 2000 and the admin app on internal port 2001.
+Local Docker still serves the shop on port 2000 and the admin app on internal port 2001. The Docker images use Node 22 (`node:22-bookworm-slim`, Node 22.19 or newer) so the dashboard containers can load the `undici` version installed with Wrangler and OpenNext.
+
+Cloudflare commands set `DEPLOY_TARGET=cloudflare` through `scripts/with-cloudflare-target.mjs`. Docker and `next dev` leave that variable unset, so Next never loads OpenNext on the Docker/Node path. Do not set `DEPLOY_TARGET` in `.env` or Compose. The dashboard `wrangler.jsonc` files also set `DEPLOY_TARGET=cloudflare` so the deployed Workers use the API service binding.
 
 Do these steps only after the backend Worker from [cloudflare-backend.md](cloudflare-backend.md) can talk to Hyperdrive.
 
@@ -19,29 +21,27 @@ Do these steps only after the backend Worker from [cloudflare-backend.md](cloudf
 - Backend secrets already set with `wrangler secret put` (`AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, `PLATFORM_ADMIN_PASSWORD`)
 - Workers Paid. OpenNext bundles and scrypt login are a poor fit for the Free plan size and CPU limits.
 
-The public URL will look like:
+The public URL is:
 
 ```text
-https://gr-company-dashboard.<your-subdomain>.workers.dev
+https://pos.gdigitalpos.workers.dev
 ```
 
-Shop login: `https://gr-company-dashboard.<your-subdomain>.workers.dev/login`  
-Admin login: `https://gr-company-dashboard.<your-subdomain>.workers.dev/admin/login`
-
-Cloudflare shows the exact hostname after the company Worker is deployed.
+Shop login: `https://pos.gdigitalpos.workers.dev/login`  
+Admin login: `https://pos.gdigitalpos.workers.dev/admin/login`
 
 ## How the pieces connect
 
 ```text
 Browser
-  -> https://gr-company-dashboard.<subdomain>.workers.dev
-       /login, /dashboard, ...     company dashboard Worker
+  -> https://pos.gdigitalpos.workers.dev
+       /login, /dashboard, ...     company dashboard Worker (pos)
        /admin/*                    admin dashboard Worker (private)
        /v1/*                       API Worker (private)
        /admin/v1/*                 admin Worker, then API Worker (private)
 ```
 
-The browser only talks to the company Worker. Login cookies stay on that one HTTPS origin (`Path=/`, `SameSite=Lax`, `Secure` in production). The dashboards do not call the API from the browser, so CORS is not required for the deployed site.
+The browser only talks to the `pos` Worker. Login cookies stay on that one HTTPS origin (`Path=/`, `SameSite=Lax`, `Secure` in production). The dashboards do not call the API from the browser, so CORS is not required for the deployed site.
 
 `COOKIE_SECURE` on the API Worker should stay unset or `true` after deploy, because `workers.dev` is HTTPS. Use `COOKIE_SECURE=false` only for local HTTP.
 
@@ -51,7 +51,7 @@ Deploy the private Workers first. A service binding fails if the target Worker d
 
 1. Backend API
 2. Admin dashboard
-3. Company dashboard
+3. Company dashboard (`pos`)
 
 Do not deploy from this guide unless you mean to. The commands below are the real deploy commands.
 
@@ -84,14 +84,22 @@ cd ..\company-dashboard
 npm run cf:deploy
 ```
 
-Copy the `workers.dev` URL from the deploy output.
+The public Worker name is `pos`. After this deploy, the site is `https://pos.gdigitalpos.workers.dev`.
+
+### 4. Delete the old public Worker
+
+If an earlier deploy created `gr-company-dashboard`, delete it only after `https://pos.gdigitalpos.workers.dev` is live and login works:
+
+```powershell
+npx wrangler delete --name gr-company-dashboard
+```
 
 ## Test login
 
-1. Open `https://gr-company-dashboard.<your-subdomain>.workers.dev/v1/health`  
+1. Open `https://pos.gdigitalpos.workers.dev/v1/health`  
    You want `"status":"ok"` and `"database":"up"`.
-2. Open `/login` and sign in with a shop employee ID and password.
-3. Open `/admin/login` and sign in with the platform admin username and password.
+2. Open `https://pos.gdigitalpos.workers.dev/login` and sign in with a shop employee ID and password.
+3. Open `https://pos.gdigitalpos.workers.dev/admin/login` and sign in with the platform admin username and password.
 
 If login succeeds and the next page stays signed in, cookies are working on the public origin.
 
@@ -115,14 +123,14 @@ npx wrangler deployments list
 npx wrangler rollback
 ```
 
-Roll back the company Worker first if the public site is broken. Roll back admin or API only if that private Worker is the cause. Use the same commands in `apps/dashboards/admin-dashboard` or `apps/services`.
+Roll back the `pos` Worker first if the public site is broken. Roll back admin or API only if that private Worker is the cause. Use the same commands in `apps/dashboards/admin-dashboard` or `apps/services`.
 
 You can also open the Worker in the Cloudflare dashboard and roll back from Deployments.
 
 ## Known limits
 
 - **Workers Paid is expected.** Free Workers have a small compressed size limit (about 3 MB). OpenNext Next.js Workers are often larger than that. Paid raises the limit (about 10 MB). Login still needs Paid because of scrypt CPU time.
-- **The API has no public URL after this setup.** Tools that called `gr-ordering-api.<subdomain>.workers.dev` directly must go through the company site `/v1` instead.
+- **The API has no public URL after this setup.** Tools that called `gr-ordering-api.<subdomain>.workers.dev` directly must go through `https://pos.gdigitalpos.workers.dev/v1` instead.
 - **Image uploads still store data URLs or http(s) links in Postgres.** R2 is the next step. Large photos can still hit request size limits.
 - **Excel and PDF export run in the browser** (`exceljs`, `jspdf`). They do not need the Worker filesystem.
 - **SMTP email still does not send from the API Worker.** Enquiries save; mail waits for the email-API step.

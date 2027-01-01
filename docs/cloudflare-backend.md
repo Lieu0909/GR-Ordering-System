@@ -12,7 +12,7 @@ npm run migrate --workspace @gr/services
 
 ## What you need first
 
-- Node.js **22.19 or newer**. Wrangler 4.177 requires Node `>=22.19.0`. The rest of this repo still runs on Node 20, but `wrangler dev` will refuse to start on an older Node.
+- Node.js **22.19 or newer**. Wrangler 4.177 requires Node `>=22.19.0`. Docker images use Node 22 as well, because the installed Cloudflare packages hoist an `undici` release that needs Node's zstd support.
 - A Cloudflare account that already has Hyperdrive config `gdigital-pos-staging`
 - Repo dependencies installed from the repository root: `npm install`
 

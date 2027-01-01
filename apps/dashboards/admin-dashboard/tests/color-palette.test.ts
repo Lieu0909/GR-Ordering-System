@@ -35,6 +35,13 @@ test("global.css does not keep a second copy of palette hex values", async () =>
   assert.equal(HEX.test(css), false);
 });
 
+test("global.css still styles the admin shell, login, and company form", async () => {
+  const css = await readFile(resolve("src/styles/global.css"), "utf8");
+  for (const selector of [".admin-shell", ".admin-sidebar", ".auth-screen", ".logo-preview", ".metric-grid"]) {
+    assert.match(css, new RegExp(`\\${selector}\\b`));
+  }
+});
+
 test("src/components has no raw hex colors", async () => {
   const files = await walk(resolve("src/components"));
   const offenders: string[] = [];

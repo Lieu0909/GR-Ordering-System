@@ -1,7 +1,7 @@
 # ==========================================
 # 1. Dependencies
 # ==========================================
-FROM node:20-bookworm-slim AS deps
+FROM node:22-bookworm-slim AS deps
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ RUN npm ci --workspace=@gr/company-dashboard --include-workspace-root=false
 # ==========================================
 # 2. Builder
 # ==========================================
-FROM node:20-bookworm-slim AS builder
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -35,7 +35,7 @@ RUN npm run build --workspace=@gr/company-dashboard
 # ==========================================
 # 3. Production Runner
 # ==========================================
-FROM node:20-bookworm-slim AS runner
+FROM node:22-bookworm-slim AS runner
 
 WORKDIR /app
 

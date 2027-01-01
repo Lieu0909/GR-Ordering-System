@@ -1,10 +1,13 @@
 {
   "$schema": "../../../node_modules/wrangler/config-schema.json",
-  "name": "gr-company-dashboard",
+  "name": "pos",
   "main": "./cf-worker.ts",
   "compatibility_date": "2026-12-30",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": true,
+  "vars": {
+    "DEPLOY_TARGET": "cloudflare"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -15,7 +18,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "gr-company-dashboard"
+      "service": "pos"
     },
     {
       "binding": "API",
