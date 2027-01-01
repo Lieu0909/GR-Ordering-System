@@ -224,8 +224,14 @@ On Windows, double-click these files in the repository root (or run them from Ex
 
 - **`start-local.bat`** — Checks that Docker Desktop is running, copies `.env.example` to `.env` when `.env` is missing, and stops with the exact keys to add when an existing `.env` lacks `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, or `PLATFORM_ADMIN_PASSWORD`. It then runs `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait --remove-orphans`, opens [http://localhost:2000](http://localhost:2000) and [http://localhost:2000/admin/login](http://localhost:2000/admin/login), and pauses so you can read the status. The shop app starts with an empty menu so staff can add their own categories and dishes. This local stack mounts the source folders and hot-reloads dashboard and API changes. Rebuild again only after `package.json`, lockfile, or Dockerfile changes.
 - **`stop-local.bat`** — Runs `docker compose -f docker-compose.yml -f docker-compose.dev.yml down --remove-orphans`, keeps the database volume, prints a confirmation, and pauses.
+- **`deploy-services.bat`** — Deploys the API Worker `gr-ordering-api`.
+- **`deploy-admin.bat`** — Deploys the admin dashboard Worker `gr-admin-dashboard`.
+- **`deploy-company.bat`** — Deploys the public company dashboard Worker `pos`, then prints `https://pos.gdigitalpos.workers.dev` and `/admin/login`.
+- **`deploy-all.bat`** — Runs the three deploy scripts in that order and stops at the first failure.
 
 Start Docker Desktop before `start-local.bat`. If Docker is not running, the script prints a reminder and exits.
+
+The deploy scripts are for Cloudflare, not for the local Docker stack. Double-click one, or run it from any folder. Each script changes to the repository root first. Before deploying, it checks that Node.js is 22.19 or newer and that Wrangler is logged in (`npx wrangler whoami`). If a check fails, it prints what to do and stops. Run `npm install` from the repository root after pulling, and run `npx wrangler login` once. These scripts do not contain secrets and do not set Worker secrets. Set `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, and `PLATFORM_ADMIN_PASSWORD` with `wrangler secret put`, as described in [docs/cloudflare-backend.md](docs/cloudflare-backend.md). Deploy order and the public URL are in [docs/cloudflare-dashboards.md](docs/cloudflare-dashboards.md).
 
 ### Logs, stop, and reset
 
