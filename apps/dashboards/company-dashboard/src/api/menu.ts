@@ -32,7 +32,7 @@ export async function listMenu(): Promise<MenuPayload> {
   };
 }
 
-export async function createCategory(input: Omit<MenuCategory, "id">) {
+export async function createCategory(input: Omit<MenuCategory, "id" | "sort_order"> & { sort_order?: number }) {
   return hydrateMenuCategory(asStringId(await sendJson<MenuCategory>("/menu/categories", "post", input)));
 }
 
@@ -44,7 +44,12 @@ export async function deleteCategory(id: string) {
   return deleteJson<{ ok: boolean }>(`/menu/categories/${id}`);
 }
 
-export async function createMenu(input: Omit<MenuItem, "id">) {
+export async function reorderCategories(ids: string[]) {
+  const result = await sendJson<{ categories: MenuCategory[] }>("/menu/categories/reorder", "put", { ids });
+  return result.categories.map((category) => hydrateMenuCategory(asStringId(category)));
+}
+
+export async function createMenu(input: Omit<MenuItem, "id" | "sort_order"> & { sort_order?: number }) {
   const created = await sendJson<MenuItem>("/menu/items", "post", input);
   return hydrateMenuItem({ ...asStringId(created), category_id: String(created.category_id), price: Number(created.price) });
 }
@@ -52,6 +57,17 @@ export async function createMenu(input: Omit<MenuItem, "id">) {
 export async function updateMenu(id: string, input: Partial<MenuItem>) {
   const updated = await sendJson<MenuItem>(`/menu/items/${id}`, "put", input);
   return hydrateMenuItem({ ...asStringId(updated), category_id: String(updated.category_id), price: Number(updated.price) });
+}
+
+export async function reorderMenuItems(categoryId: string, ids: string[]) {
+  const result = await sendJson<{ items: MenuItem[] }>("/menu/items/reorder", "put", { category_id: categoryId, ids });
+  return result.items.map((item) =>
+    hydrateMenuItem({
+      ...asStringId(item),
+      category_id: String(item.category_id),
+      price: Number(item.price),
+    }),
+  );
 }
 
 export async function deleteMenu(id: string) {

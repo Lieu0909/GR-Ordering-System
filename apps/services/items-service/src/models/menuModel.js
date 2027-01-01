@@ -10,6 +10,16 @@ export async function countCategories(db, companyId) {
   return result.rows[0].count;
 }
 
+export async function nextCategorySortOrder(db, companyId) {
+  const result = await db.query(await readQuery("next_category_sort_order.sql"), [companyId]);
+  return Number(result.rows[0].next_sort_order);
+}
+
+export async function updateCategorySortOrder(db, id, companyId, sortOrder) {
+  const result = await db.query(await readQuery("update_category_sort_order.sql"), [id, companyId, sortOrder]);
+  return result.rows[0] ?? null;
+}
+
 export async function getCategory(db, id, companyId) {
   const result = await db.query(await readQuery("get_category.sql"), [id, companyId]);
   return result.rows[0] ?? null;
@@ -81,8 +91,24 @@ export async function insertItem(db, companyId, row) {
     row.weight_kg,
     row.weight_unit,
     row.is_active,
+    row.sort_order,
   ]);
   return result.rows[0];
+}
+
+export async function nextItemSortOrder(db, companyId, categoryId) {
+  const result = await db.query(await readQuery("next_item_sort_order.sql"), [companyId, categoryId]);
+  return Number(result.rows[0].next_sort_order);
+}
+
+export async function listItemIdsInCategory(db, companyId, categoryId) {
+  const result = await db.query(await readQuery("list_item_ids_in_category.sql"), [companyId, categoryId]);
+  return result.rows.map((row) => String(row.id));
+}
+
+export async function updateItemSortOrder(db, id, companyId, sortOrder) {
+  const result = await db.query(await readQuery("update_item_sort_order.sql"), [id, companyId, sortOrder]);
+  return result.rows[0] ?? null;
 }
 
 export async function updateItem(db, id, companyId, row) {
@@ -102,6 +128,7 @@ export async function updateItem(db, id, companyId, row) {
     row.weight_kg,
     row.weight_unit,
     row.is_active,
+    row.sort_order,
   ]);
   return result.rows[0] ?? null;
 }

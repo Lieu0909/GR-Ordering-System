@@ -56,6 +56,7 @@ export function hydrateMenuItem(item: MenuItem, fallbackOptionIds: string[] = []
         ? Number(item.weight_kg)
         : null,
     weight_unit: item.weights_enabled ? (item.weight_unit === "只" ? "只" : "kg") : null,
+    sort_order: Number(item.sort_order ?? 0),
   };
 }
 
@@ -85,5 +86,6 @@ export function hydrateMenuCategory(category: MenuCategory): MenuCategory {
     name: nameEn || nameZh || category.name?.trim() || "",
     name_en: nameEn,
     name_zh: nameZh,
+    sort_order: Number(category.sort_order ?? 0),
   };
 }

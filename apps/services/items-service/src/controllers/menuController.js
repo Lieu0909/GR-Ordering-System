@@ -13,6 +13,9 @@ export function createMenuController(menuService) {
     async updateCategory(req, res) {
       res.json(await menuService.updateCategory(req.auth.companyId, req.params.id, req.body ?? {}, requestMeta(req)));
     },
+    async reorderCategories(req, res) {
+      res.json(await menuService.reorderCategories(req.auth.companyId, req.body ?? {}, requestMeta(req)));
+    },
     async deleteCategory(req, res) {
       res.json(await menuService.deleteCategory(req.auth.companyId, req.params.id, requestMeta(req)));
     },
@@ -23,6 +26,9 @@ export function createMenuController(menuService) {
     },
     async updateItem(req, res) {
       res.json(await menuService.updateItem(req.auth.companyId, req.params.id, req.body ?? {}, requestMeta(req)));
+    },
+    async reorderItems(req, res) {
+      res.json(await menuService.reorderItems(req.auth.companyId, req.body ?? {}, requestMeta(req)));
     },
     async deleteItem(req, res) {
       res.json(await menuService.deleteItem(req.auth.companyId, req.params.id, requestMeta(req)));

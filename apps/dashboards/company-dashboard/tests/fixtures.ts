@@ -26,6 +26,7 @@ export const FIXTURE_ITEMS: MenuItem[] = [
     image: "",
     image_url: "",
     option_ids: ["11", "12", "13"],
+    sort_order: 1,
     is_active: true,
   },
   {
@@ -40,6 +41,7 @@ export const FIXTURE_ITEMS: MenuItem[] = [
     image: "",
     image_url: "",
     option_ids: [],
+    sort_order: 1,
     is_active: true,
   },
 ];
