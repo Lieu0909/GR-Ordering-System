@@ -19,7 +19,7 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { useOrderForm } from "@/hooks/useOrderForm";
 import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached, isDemoUser } from "@/utils/demoSession";
-import { sortByAlphabetOrPinyin } from "@/lib/sort";
+import { groupMenuItemsByCategorySequence } from "@/utils/categorySequence";
 import { getDisplayName } from "@/utils/menu";
 
 export function OrderFormPage({ orderId }: { orderId?: string }) {
@@ -36,14 +36,18 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
   const [userPayInvalid, setUserPayInvalid] = useState(false);
 
   const visibleItems = useMemo(() => {
-    const filtered = items.filter((item) => {
+    return items.filter((item) => {
       if (!item.is_active) return false;
       if (categoryId !== "all" && item.category_id !== categoryId) return false;
       const haystack = `${item.name_en || item.name} ${item.name_zh}`.toLowerCase();
       return haystack.includes(query.toLowerCase());
     });
-    return sortByAlphabetOrPinyin(filtered, (item) => getDisplayName(item, locale), { locale });
-  }, [items, categoryId, query, locale]);
+  }, [items, categoryId, query]);
+
+  const groupedItems = useMemo(
+    () => groupMenuItemsByCategorySequence(visibleItems, categories, locale),
+    [visibleItems, categories, locale],
+  );
 
   const quantityByItem = useMemo(() => {
     const counts = new Map<string, number>();
@@ -157,15 +161,26 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
           </div>
           <SearchField value={query} onChange={setQuery} placeholder={translate("pos.searchDishes")} />
           <CategoryPills categories={categories} activeId={categoryId} onChange={setCategoryId} />
-          <div className="dish-grid">
-            {visibleItems.map((item) => (
-              <DishCard
-                key={item.id}
-                item={item}
-                quantity={quantityByItem.get(item.id) ?? 0}
-                onAdd={(item) => form.addDish(item)}
-                onQty={setDishQuantity}
-              />
+          <div className="dish-category-groups">
+            {groupedItems.map((group) => (
+              <section key={group.category?.id ?? "uncategorized"} className="dish-category-group">
+                {categoryId === "all" ? (
+                  <h2 className="dish-category-title">
+                    {group.category ? getDisplayName(group.category, locale) : translate("menu.category")}
+                  </h2>
+                ) : null}
+                <div className="dish-grid">
+                  {group.items.map((item) => (
+                    <DishCard
+                      key={item.id}
+                      item={item}
+                      quantity={quantityByItem.get(item.id) ?? 0}
+                      onAdd={(item) => form.addDish(item)}
+                      onQty={setDishQuantity}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
           {items.length === 0 ? (

@@ -6,6 +6,7 @@ import {
   parseBoolean,
   parseId,
   parseMoney,
+  parseNonNegativeInt,
 } from "../../../utils-services/src/http.js";
 import { optionalImage } from "../../../utils-services/src/image.js";
 import { parseWeightKg, parseWeightUnit, stripWeightSuffix } from "../../../utils-services/src/weight.js";
@@ -105,9 +106,13 @@ export function createMenuService(db, auditLogService) {
     async createCategory(companyId, body, meta, isDemo = false) {
       const names = bilingualNames(body);
       assertDemoMenuCreateLimit(isDemo, await menuModel.countCategories(db, companyId), "categories");
+      const sortOrder =
+        body.sort_order === undefined || body.sort_order === null || body.sort_order === ""
+          ? await menuModel.nextCategorySortOrder(db, companyId)
+          : parseNonNegativeInt(body.sort_order, "sort_order");
       const row = await menuModel.insertCategory(db, companyId, {
         ...names,
-        sort_order: Number.parseInt(body.sort_order ?? 0, 10) || 0,
+        sort_order: sortOrder,
         is_active: parseBoolean(body.is_active, true),
       });
       const serialized = serializeCategory(row);
@@ -122,7 +127,8 @@ export function createMenuService(db, auditLogService) {
       const names = bilingualNames({ ...current, ...body, name_en: body.name_en ?? current.name_en, name_zh: body.name_zh ?? current.name_zh });
       const row = await menuModel.updateCategory(db, categoryId, companyId, {
         ...names,
-        sort_order: body.sort_order === undefined ? current.sort_order : Number.parseInt(body.sort_order, 10) || 0,
+        sort_order:
+          body.sort_order === undefined ? current.sort_order : parseNonNegativeInt(body.sort_order, "sort_order"),
         is_active: parseBoolean(body.is_active, current.is_active),
       });
       const serialized = serializeCategory(row);
@@ -136,6 +142,43 @@ export function createMenuService(db, auditLogService) {
         serialized,
       );
       return serialized;
+    },
+
+    async reorderCategories(companyId, body, meta) {
+      const ids = body?.ids;
+      if (!Array.isArray(ids) || ids.length === 0) {
+        throw httpError(400, "ids must be a non-empty array of category ids");
+      }
+      const parsedIds = ids.map((id) => parseId(id, "category id"));
+      if (new Set(parsedIds).size !== parsedIds.length) {
+        throw httpError(400, "ids must be unique");
+      }
+      const current = await menuModel.listCategories(db, companyId);
+      const currentIds = current.map((row) => String(row.id));
+      if (parsedIds.length !== currentIds.length || parsedIds.some((id) => !currentIds.includes(id))) {
+        throw httpError(400, "ids must include every category for this company");
+      }
+      const before = current.map(serializeCategory);
+      const updated = await withTransaction(db, async (client) => {
+        const rows = [];
+        for (const [index, categoryId] of parsedIds.entries()) {
+          const row = await menuModel.updateCategorySortOrder(client, categoryId, companyId, index + 1);
+          if (!row) throw httpError(404, "Category not found");
+          rows.push(row);
+        }
+        return rows;
+      });
+      const serialized = updated.map(serializeCategory);
+      await writeAudit(
+        auditLogService,
+        meta,
+        "UPDATE",
+        "menu_category",
+        companyId,
+        { categories: before },
+        { categories: serialized },
+      );
+      return { categories: serialized };
     },
 
     async deleteCategory(companyId, id, meta) {
@@ -173,6 +216,10 @@ export function createMenuService(db, auditLogService) {
       assertDemoMenuCreateLimit(isDemo, await menuModel.countItems(db, companyId), "menu items");
       const created = await withTransaction(db, async (client) => {
         await assertOptionsExist(client, companyId, optionIds);
+        const sortOrder =
+          body.sort_order === undefined || body.sort_order === null || body.sort_order === ""
+            ? await menuModel.nextItemSortOrder(client, companyId, categoryId)
+            : parseNonNegativeInt(body.sort_order, "sort_order");
         const row = await menuModel.insertItem(client, companyId, {
           category_id: categoryId,
           ...names,
@@ -185,6 +232,7 @@ export function createMenuService(db, auditLogService) {
           weight_kg: weight.weight_kg,
           weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, true),
+          sort_order: sortOrder,
         });
         await menuModel.replaceItemOptions(client, row.id, companyId, optionIds);
         return row;
@@ -216,6 +264,13 @@ export function createMenuService(db, auditLogService) {
       const optionIds = body.option_ids === undefined ? currentOptionIds : parseOptionIds(body.option_ids);
       const updated = await withTransaction(db, async (client) => {
         await assertOptionsExist(client, companyId, optionIds);
+        const categoryChanged = categoryId !== String(current.category_id);
+        const sortOrder =
+          body.sort_order !== undefined
+            ? parseNonNegativeInt(body.sort_order, "sort_order")
+            : categoryChanged
+              ? await menuModel.nextItemSortOrder(client, companyId, categoryId)
+              : Number(current.sort_order ?? 0);
         const row = await menuModel.updateItem(client, itemId, companyId, {
           category_id: categoryId,
           ...names,
@@ -229,6 +284,7 @@ export function createMenuService(db, auditLogService) {
           weight_kg: weight.weight_kg,
           weight_unit: weight.weight_unit,
           is_active: parseBoolean(body.is_active, current.is_active),
+          sort_order: sortOrder,
         });
         await menuModel.replaceItemOptions(client, itemId, companyId, optionIds);
         return row;
@@ -244,6 +300,53 @@ export function createMenuService(db, auditLogService) {
         serialized,
       );
       return serialized;
+    },
+
+    async reorderItems(companyId, body, meta) {
+      const categoryId = parseId(body?.category_id, "category id");
+      if (!(await menuModel.getCategory(db, categoryId, companyId))) {
+        throw httpError(404, "Category not found");
+      }
+      const ids = body?.ids;
+      if (!Array.isArray(ids) || ids.length === 0) {
+        throw httpError(400, "ids must be a non-empty array of item ids");
+      }
+      const parsedIds = ids.map((id) => parseId(id, "item id"));
+      if (new Set(parsedIds).size !== parsedIds.length) {
+        throw httpError(400, "ids must be unique");
+      }
+      const currentIds = await menuModel.listItemIdsInCategory(db, companyId, categoryId);
+      if (parsedIds.length !== currentIds.length || parsedIds.some((id) => !currentIds.includes(id))) {
+        throw httpError(400, "ids must include every item in this category");
+      }
+      const before = [];
+      for (const itemId of currentIds) {
+        const row = await menuModel.getItem(db, itemId, companyId);
+        if (row) before.push(serializeItem(row, await menuModel.listOptionIdsForItem(db, itemId, companyId)));
+      }
+      const updated = await withTransaction(db, async (client) => {
+        const rows = [];
+        for (const [index, itemId] of parsedIds.entries()) {
+          const row = await menuModel.updateItemSortOrder(client, itemId, companyId, index + 1);
+          if (!row) throw httpError(404, "Menu item not found");
+          rows.push(row);
+        }
+        return rows;
+      });
+      const serialized = [];
+      for (const row of updated) {
+        serialized.push(serializeItem(row, await menuModel.listOptionIdsForItem(db, row.id, companyId)));
+      }
+      await writeAudit(
+        auditLogService,
+        meta,
+        "UPDATE",
+        "menu_item",
+        categoryId,
+        { items: before },
+        { items: serialized },
+      );
+      return { items: serialized };
     },
 
     async deleteItem(companyId, id, meta) {

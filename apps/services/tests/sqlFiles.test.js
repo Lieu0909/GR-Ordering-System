@@ -21,6 +21,11 @@ test("domain services keep SQL in .sql files", async () => {
 
   assert.ok(itemQueries.includes("list_categories.sql"));
   assert.ok(itemQueries.includes("count_categories.sql"));
+  assert.ok(itemQueries.includes("next_category_sort_order.sql"));
+  assert.ok(itemQueries.includes("update_category_sort_order.sql"));
+  assert.ok(itemQueries.includes("next_item_sort_order.sql"));
+  assert.ok(itemQueries.includes("update_item_sort_order.sql"));
+  assert.ok(itemQueries.includes("list_item_ids_in_category.sql"));
   assert.ok(itemQueries.includes("count_items.sql"));
   assert.ok(itemQueries.includes("count_company_orders.sql"));
   assert.ok(itemQueries.includes("count_options.sql"));
@@ -39,4 +44,8 @@ test("domain services keep SQL in .sql files", async () => {
   const readItemQuery = createReadQuery(path.join(servicesRoot, "items-service/src/queries"));
   const sql = await readItemQuery("list_categories.sql");
   assert.match(sql, /FROM menu_categories/);
+  assert.match(sql, /ORDER BY/);
+  assert.match(sql, /sort_order ASC/);
+  const itemSql = await readItemQuery("list_items.sql");
+  assert.match(itemSql, /i\.sort_order ASC/);
 });

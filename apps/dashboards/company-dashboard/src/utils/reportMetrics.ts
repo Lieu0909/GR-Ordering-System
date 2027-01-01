@@ -1,5 +1,6 @@
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { Locale, MenuCategory, MenuItem, PreOrder } from "@/types";
+import { sortCategoriesBySequence } from "@/utils/categorySequence";
 import { getDisplayName } from "@/utils/menu";
 
 export type QuantityMetric = {
@@ -48,5 +49,11 @@ export function aggregateCategoryQuantities(
     }
   }
 
-  return sortByAlphabetOrPinyin([...counts.values()], (entry) => entry.name, { locale });
+  const sequence = new Map(sortCategoriesBySequence(categories, locale).map((category, index) => [category.id, index]));
+  return [...counts.values()].sort((left, right) => {
+    const leftIndex = sequence.get(left.id) ?? Number.MAX_SAFE_INTEGER;
+    const rightIndex = sequence.get(right.id) ?? Number.MAX_SAFE_INTEGER;
+    if (leftIndex !== rightIndex) return leftIndex - rightIndex;
+    return left.name.localeCompare(right.name);
+  });
 }

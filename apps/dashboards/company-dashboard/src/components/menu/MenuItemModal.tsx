@@ -8,8 +8,8 @@ import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect
 import { WeightField } from "@/components/menu/WeightField";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
-import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
+import { parseMenuSequence, sortCategoriesBySequence } from "@/utils/categorySequence";
 import { DISH_IMAGE_ASPECT } from "@/utils/image";
 import { englishName, getDisplayName, hasAtLeastOneName, menuItemImageSrc } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
@@ -27,6 +27,7 @@ export type MenuItemDraft = {
   weights_enabled: boolean;
   weight_kg: string;
   weight_unit: "kg" | "只";
+  sort_order: string;
 };
 
 type Props = {
@@ -50,6 +51,7 @@ function emptyDraft(categoryId: string, optionIds: string[]): MenuItemDraft {
     weights_enabled: false,
     weight_kg: "",
     weight_unit: "kg",
+    sort_order: "",
   };
 }
 
@@ -65,6 +67,7 @@ function draftFromItem(item: MenuItem, fallbackOptionIds: string[]): MenuItemDra
     weights_enabled: Boolean(item.weights_enabled),
     weight_kg: item.weight_kg == null ? "" : String(item.weight_kg),
     weight_unit: item.weight_unit === "只" ? "只" : "kg",
+    sort_order: String(item.sort_order ?? 0),
   };
 }
 
@@ -72,7 +75,7 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
   const { locale, translate } = useApp();
   const defaultOptionIds = options.filter((option) => option.is_active).map((option) => option.id);
   const sortedCategories = useMemo(
-    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    () => sortCategoriesBySequence(categories, locale),
     [categories, locale],
   );
   const [draft, setDraft] = useState<MenuItemDraft>(emptyDraft(categories[0]?.id ?? "", defaultOptionIds));
@@ -107,6 +110,10 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     }
     if (draft.weights_enabled && !(Number(draft.weight_kg) > 0)) {
       setError(translate("menu.needWeights"));
+      return;
+    }
+    if (draft.sort_order.trim() && parseMenuSequence(draft.sort_order) === null) {
+      setError(translate("menu.needSequence"));
       return;
     }
     setSaving(true);
@@ -205,6 +212,16 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
               </option>
             ))}
           </select>
+        </label>
+        <label className={FIELD_LABEL_CLASS}>
+          {translate("menu.sequence")}
+          <input
+            className={fieldClass}
+            inputMode="numeric"
+            value={draft.sort_order}
+            onChange={(event) => setDraft((current) => ({ ...current, sort_order: event.target.value }))}
+            placeholder={translate("menu.sequence")}
+          />
         </label>
       </div>
       <OptionalRequestsSelect

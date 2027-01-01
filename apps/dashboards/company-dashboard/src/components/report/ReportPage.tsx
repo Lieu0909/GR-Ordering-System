@@ -19,8 +19,8 @@ import { ReportSummaryModal, type SummaryCategory } from "@/components/report/Re
 import { DEFAULT_PAGE_SIZE, LISTING_TABS } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { OrderStatus, ReportRow, ReportSortBy, SortDir } from "@/types";
+import { sortCategoriesBySequence } from "@/utils/categorySequence";
 import { detectQuickRange, shopRangeForPreset, type QuickRange } from "@/utils/date";
 import { downloadExcel, downloadPdf } from "@/utils/exportFiles";
 import { getDisplayName } from "@/utils/menu";
@@ -54,7 +54,7 @@ export function ReportPage() {
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
 
   const sortedCategories = useMemo(
-    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    () => sortCategoriesBySequence(categories, locale),
     [categories, locale],
   );
 

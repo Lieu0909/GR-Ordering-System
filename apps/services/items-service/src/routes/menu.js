@@ -20,9 +20,11 @@ export function createMenuRouter(controller, middleware) {
 
   router.get("/", canReadMenu, asyncHandler(controller.list));
   router.post("/categories", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.createCategory));
+  router.put("/categories/reorder", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.reorderCategories));
   router.put("/categories/:id", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.updateCategory));
   router.delete("/categories/:id", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.deleteCategory));
   router.post("/items", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.createItem));
+  router.put("/items/reorder", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.reorderItems));
   router.put("/items/:id", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.updateItem));
   router.delete("/items/:id", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.deleteItem));
   router.put("/items/:id/options", middleware.requirePermission(PERMISSIONS.MANAGE_MENU), asyncHandler(controller.replaceItemOptions));

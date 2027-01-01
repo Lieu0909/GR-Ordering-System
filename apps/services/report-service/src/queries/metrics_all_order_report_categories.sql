@@ -9,3 +9,4 @@ LEFT JOIN menu_items m ON m.id = i.menu_item_id
 LEFT JOIN menu_categories c ON c.id = COALESCE(i.category_id, m.category_id)
 {{where}}
 GROUP BY 1, 2, 3
+ORDER BY MIN(COALESCE(c.sort_order, 2147483647)) ASC, 1 ASC

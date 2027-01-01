@@ -30,6 +30,7 @@ export type MenuItem = {
   weights_enabled?: boolean;
   weight_kg?: number | null;
   weight_unit?: "kg" | "只" | null;
+  sort_order: number;
   is_active: boolean;
 };
 

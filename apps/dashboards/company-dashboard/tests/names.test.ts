@@ -44,6 +44,7 @@ test("hydrate keeps a blank optional name instead of copying the other language"
     description_zh: "每日例汤。",
     price: 4,
     image: "",
+    sort_order: 1,
     is_active: true,
   });
   assert.equal(hydrated.name_en, "");

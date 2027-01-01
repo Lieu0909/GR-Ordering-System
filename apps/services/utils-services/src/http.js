@@ -46,6 +46,20 @@ export function parsePositiveInt(value, label) {
   return amount;
 }
 
+export function parseNonNegativeInt(value, label) {
+  if (typeof value === "number") {
+    if (!Number.isInteger(value) || value < 0) {
+      throw httpError(400, `${label} must be a non-negative integer`);
+    }
+    return value;
+  }
+  const raw = String(value ?? "").trim();
+  if (!/^\d+$/.test(raw)) {
+    throw httpError(400, `${label} must be a non-negative integer`);
+  }
+  return Number.parseInt(raw, 10);
+}
+
 export function parseBoolean(value, fallback) {
   if (value === undefined || value === null || value === "") return fallback;
   if (typeof value === "boolean") return value;

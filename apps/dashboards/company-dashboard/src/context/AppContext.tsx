@@ -11,7 +11,6 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { listMenu } from "@/api/menu";
-import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import { getSettings, updateSettings } from "@/api/setting";
 import { DEFAULT_SETTINGS } from "@/constants";
 import { useAuth } from "@/context/AuthContext";
@@ -24,8 +23,8 @@ import type {
   NotificationTone,
   Theme,
 } from "@/types";
+import { sortCategoriesBySequence } from "@/utils/categorySequence";
 import { t } from "@/utils/i18n";
-import { getDisplayName } from "@/utils/menu";
 
 type Notice = { tone: NotificationTone; message: string } | null;
 
@@ -100,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sortedCategories = useMemo(
-    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, settings.language), { locale: settings.language }),
+    () => sortCategoriesBySequence(categories, settings.language),
     [categories, settings.language],
   );
 

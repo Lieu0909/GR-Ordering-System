@@ -8,6 +8,8 @@ import {
   deleteCategory,
   deleteMenu,
   deleteOption,
+  reorderCategories,
+  reorderMenuItems,
   updateCategory,
   updateMenu,
   updateOption,
@@ -29,8 +31,13 @@ import { DishVisual } from "@/components/pos/DishVisual";
 import { DEFAULT_PAGE_SIZE } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
+import {
+  parseMenuSequence,
+  sortCategoriesBySequence,
+  sortMenuItemsBySequence,
+  sortMenuItemsForListing,
+} from "@/utils/categorySequence";
 import {
   assertImageFile,
   DISH_IMAGE_ASPECT,
@@ -66,7 +73,7 @@ export function MenuSetupPage() {
   const [cropSrc, setCropSrc] = useState("");
 
   const sortedCategories = useMemo(
-    () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
+    () => sortCategoriesBySequence(categories, locale),
     [categories, locale],
   );
 
@@ -82,12 +89,8 @@ export function MenuSetupPage() {
       const haystack = `${englishName(item)} ${chineseName(item)}`.toLowerCase();
       return haystack.includes(query.trim().toLowerCase());
     });
-    return sortByAlphabetOrPinyin(
-      filtered,
-      (item) => getDisplayName(item, locale),
-      { locale },
-    );
-  }, [items, categoryId, query, locale]);
+    return sortMenuItemsForListing(filtered, categories, locale);
+  }, [items, categories, categoryId, query, locale]);
 
   const paged = paginate(visibleItems, page, pageSize);
 
@@ -121,7 +124,12 @@ export function MenuSetupPage() {
       weight_kg: draft.weights_enabled ? Number(draft.weight_kg) : null,
       weight_unit: draft.weights_enabled ? draft.weight_unit : null,
       is_active: true,
+      ...(draft.sort_order.trim() ? { sort_order: Number(draft.sort_order) } : {}),
     };
+    if (draft.sort_order.trim() && parseMenuSequence(draft.sort_order) === null) {
+      setNotice({ tone: "error", message: translate("menu.needSequence") });
+      return;
+    }
     if (demoItemLimitReached) {
       setNotice({ tone: "error", message: translate("menu.demoItemLimit", { count: DEMO_MENU_CREATE_LIMIT }) });
       return;
@@ -152,6 +160,9 @@ export function MenuSetupPage() {
         weight_kg: patch.weight_kg === undefined ? item.weight_kg : patch.weight_kg,
         weight_unit: patch.weight_unit === undefined ? item.weight_unit : patch.weight_unit,
         is_active: item.is_active,
+        ...(patch.category_id && patch.category_id !== item.category_id && patch.sort_order === undefined
+          ? {}
+          : { sort_order: patch.sort_order ?? item.sort_order }),
       });
       await afterSave();
     });
@@ -191,6 +202,41 @@ export function MenuSetupPage() {
       return;
     }
     await patchItem(item, { weights_enabled: true, weight_kg: weightKg, weight_unit: unit });
+  }
+
+  async function saveSequence(item: MenuItem, next: string) {
+    const sortOrder = parseMenuSequence(next);
+    if (sortOrder === null) {
+      setNotice({ tone: "error", message: translate("menu.needSequence") });
+      return;
+    }
+    await patchItem(item, { sort_order: sortOrder });
+  }
+
+  async function moveItem(item: MenuItem, direction: -1 | 1) {
+    const categoryItems = sortMenuItemsBySequence(
+      items.filter((entry) => entry.category_id === item.category_id),
+      locale,
+    );
+    const index = categoryItems.findIndex((entry) => entry.id === item.id);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= categoryItems.length) return;
+    const ids = categoryItems.map((entry) => entry.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(nextIndex, 0, moved);
+    await withMenuError(async () => {
+      await reorderMenuItems(item.category_id, ids);
+      await afterSave();
+    });
+  }
+
+  function itemMoveState(item: MenuItem) {
+    const categoryItems = sortMenuItemsBySequence(
+      items.filter((entry) => entry.category_id === item.category_id),
+      locale,
+    );
+    const index = categoryItems.findIndex((entry) => entry.id === item.id);
+    return { canMoveUp: index > 0, canMoveDown: index >= 0 && index < categoryItems.length - 1 };
   }
 
   async function savePrice(item: MenuItem, next: string) {
@@ -310,6 +356,7 @@ export function MenuSetupPage() {
           <table className="food-listing-table">
             <thead>
               <tr>
+                <th>{translate("menu.sequence")}</th>
                 <th>{translate("menu.picture")}</th>
                 <th>{translate("menu.englishName")}</th>
                 <th>{translate("menu.chineseName")}</th>
@@ -321,8 +368,38 @@ export function MenuSetupPage() {
               </tr>
             </thead>
             <tbody>
-              {paged.rows.map((item) => (
+              {paged.rows.map((item) => {
+                const move = itemMoveState(item);
+                return (
                 <tr key={item.id}>
+                  <td>
+                    <div className="item-sequence-cell">
+                      <InlineEditField
+                        value={String(item.sort_order ?? 0)}
+                        ariaLabel={translate("menu.sequence")}
+                        inputMode="decimal"
+                        onSave={(next) => saveSequence(item, next)}
+                      />
+                      <button
+                        className="icon-btn"
+                        type="button"
+                        aria-label={translate("menu.moveItemUp")}
+                        disabled={!move.canMoveUp}
+                        onClick={() => void moveItem(item, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        className="icon-btn"
+                        type="button"
+                        aria-label={translate("menu.moveItemDown")}
+                        disabled={!move.canMoveDown}
+                        onClick={() => void moveItem(item, 1)}
+                      >
+                        ↓
+                      </button>
+                    </div>
+                  </td>
                   <td>
                     <button
                       className="food-thumb food-thumb-upload"
@@ -423,14 +500,44 @@ export function MenuSetupPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
         </div>
         <div className="stack-cards mobile-only">
-          {paged.rows.map((item) => (
+          {paged.rows.map((item) => {
+            const move = itemMoveState(item);
+            return (
             <article key={item.id} className="stack-card menu-item-card">
+              <div className="item-sequence-cell">
+                <span>{translate("menu.sequence")}</span>
+                <InlineEditField
+                  value={String(item.sort_order ?? 0)}
+                  ariaLabel={translate("menu.sequence")}
+                  inputMode="decimal"
+                  onSave={(next) => saveSequence(item, next)}
+                />
+                <button
+                  className="icon-btn"
+                  type="button"
+                  aria-label={translate("menu.moveItemUp")}
+                  disabled={!move.canMoveUp}
+                  onClick={() => void moveItem(item, -1)}
+                >
+                  ↑
+                </button>
+                <button
+                  className="icon-btn"
+                  type="button"
+                  aria-label={translate("menu.moveItemDown")}
+                  disabled={!move.canMoveDown}
+                  onClick={() => void moveItem(item, 1)}
+                >
+                  ↓
+                </button>
+              </div>
               <div className="menu-item-card-top">
                 <button
                   className="food-thumb food-thumb-upload"
@@ -537,7 +644,8 @@ export function MenuSetupPage() {
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
           {visibleItems.length === 0 ? <div className="empty-state">{emptyMessage}</div> : null}
         </div>
         <PaginationBar page={paged.page} pageSize={paged.page_size} total={paged.total} onPageChange={setPage} />
@@ -561,6 +669,7 @@ export function MenuSetupPage() {
               name: draft.name_en || draft.name_zh,
               name_en: draft.name_en,
               name_zh: draft.name_zh,
+              sort_order: draft.sort_order,
             });
             await refreshMenu();
           });
@@ -574,9 +683,15 @@ export function MenuSetupPage() {
               name: draft.name_en || draft.name_zh,
               name_en: draft.name_en,
               name_zh: draft.name_zh,
-              sort_order: categories.length + 1,
+              ...(draft.sort_order === undefined ? {} : { sort_order: draft.sort_order }),
               is_active: true,
             });
+            await refreshMenu();
+          });
+        }}
+        onReorder={async (ids) => {
+          await withMenuError(async () => {
+            await reorderCategories(ids);
             await refreshMenu();
           });
         }}

@@ -30,6 +30,7 @@ export function serializeItem(row, optionIds = []) {
     weights_enabled: Boolean(row.weights_enabled),
     weight_kg: row.weights_enabled ? weightKg : null,
     weight_unit: row.weights_enabled ? row.weight_unit || "kg" : null,
+    sort_order: Number(row.sort_order ?? 0),
     is_active: Boolean(row.is_active),
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
