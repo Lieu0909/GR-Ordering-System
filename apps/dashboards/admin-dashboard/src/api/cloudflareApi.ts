@@ -17,6 +17,10 @@ export async function fetchApi(url: string, init: RequestInit): Promise<Response
 }
 
 async function getApiBinding(): Promise<ServiceBinding | null> {
+  if (process.env.DEPLOY_TARGET !== "cloudflare") {
+    return null;
+  }
+
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext({ async: true });
