@@ -5,7 +5,8 @@
   "packageManager": "npm@10.9.9",
   "workspaces": [
     "apps/services",
-    "apps/dashboards/*"
+    "apps/dashboards/*",
+    "packages/shared"
   ],
   "scripts": {
     "dev": "turbo dev",

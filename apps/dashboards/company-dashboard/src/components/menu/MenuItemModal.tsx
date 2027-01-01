@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { OptionalRequestsSelect } from "@/components/menu/OptionalRequestsSelect";
 import { WeightField } from "@/components/menu/WeightField";
 import { BaseModal } from "@/components/modals/BaseModal";
-import { DishVisual } from "@/components/pos/DishVisual";
 import { useApp } from "@/context/AppContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
-import { fileToCompressedDataUrl } from "@/utils/image";
+import { DISH_IMAGE_ASPECT } from "@/utils/image";
 import { englishName, getDisplayName, hasAtLeastOneName, menuItemImageSrc } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
@@ -77,7 +77,6 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
   );
   const [draft, setDraft] = useState<MenuItemDraft>(emptyDraft(categories[0]?.id ?? "", defaultOptionIds));
   const [saving, setSaving] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -87,16 +86,6 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     const fallback = options.filter((option) => option.is_active).map((option) => option.id);
     setDraft(item ? draftFromItem(item, fallback) : emptyDraft(sortedCategories[0]?.id ?? categories[0]?.id ?? "", fallback));
   }, [open, item, categories, options, sortedCategories]);
-
-  async function applyFile(file: File | undefined) {
-    if (!file) return;
-    try {
-      const imageUrl = await fileToCompressedDataUrl(file);
-      setDraft((current) => ({ ...current, image_url: imageUrl }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to read image");
-    }
-  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -133,12 +122,6 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
     } finally {
       setSaving(false);
     }
-  }
-
-  function onDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setDragOver(false);
-    void applyFile(event.dataTransfer.files[0]);
   }
 
   const previewSrc = menuItemImageSrc(draft);
@@ -185,29 +168,15 @@ export function MenuItemModal({ open, item, categories, options, onClose, onSave
           />
         </label>
       </div>
-      <label
-        className={`upload-dropzone ${dragOver ? "is-dragover" : ""}`}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={onDrop}
-      >
-        <span>{translate("menu.uploadPicture")}</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          onChange={(event) => {
-            void applyFile(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <div className="upload-preview">
-          <DishVisual image={draft.image} imageUrl={previewSrc || draft.image_url} label={previewLabel} />
-        </div>
-        <small className="muted">{translate("menu.uploadHint")}</small>
-      </label>
+      <ImageUploadField
+        label={translate("menu.uploadPicture")}
+        value={previewSrc || draft.image_url}
+        previewAlt={previewLabel}
+        emptyLabel={translate("menu.uploadPicture")}
+        hint={translate("menu.uploadHint")}
+        aspect={DISH_IMAGE_ASPECT}
+        onChange={(image_url) => setDraft((current) => ({ ...current, image_url }))}
+      />
       <div className="grid gap-4 p-3 sm:grid-cols-2">
         <label className={FIELD_LABEL_CLASS}>
           {translate("menu.price")}

@@ -73,6 +73,18 @@
     "demoAccount": "Demo account",
     "markDemo": "Mark as demo",
     "unmarkDemo": "Remove demo",
-    "employeeLimitReached": "Reached employee limit. Please contact us for more capacity."
+    "employeeLimitReached": "Reached employee limit. Please contact us for more capacity.",
+    "imageHint": "JPEG, PNG, WEBP, or GIF up to 1.5 MB."
+  },
+  "image": {
+    "tooLarge": "This image is larger than 1.5 MB. Please retry with a smaller image.",
+    "invalidType": "Use a JPEG, PNG, WEBP, or GIF image.",
+    "processFailed": "Unable to read image.",
+    "cropTitle": "Crop image",
+    "cropHint": "Drag to position and use zoom to frame the image.",
+    "zoom": "Zoom",
+    "useImage": "Use image",
+    "upload": "Click anywhere to upload image",
+    "change": "Click anywhere to change image"
   }
 }

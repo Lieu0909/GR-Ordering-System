@@ -3,11 +3,13 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY packages/shared/package.json ./packages/shared/package.json
 COPY apps/services/package.json ./apps/services/package.json
 COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
 COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
 RUN npm ci --workspace=@gr/company-dashboard --include-workspace-root=false
 
+COPY packages/shared ./packages/shared
 COPY apps/dashboards/company-dashboard ./apps/dashboards/company-dashboard
 
 WORKDIR /app/apps/dashboards/company-dashboard

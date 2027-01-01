@@ -122,7 +122,7 @@
     "createItem": "Create New Item",
     "editItem": "Edit Item",
     "uploadPicture": "Upload Picture",
-    "uploadHint": "Click or drop an image. It is saved with the menu item.",
+    "uploadHint": "Click or drop an image, then crop it. It is saved with the menu item.",
     "searchItems": "Search English or Chinese name",
     "emptyItems": "No dishes match this search.",
     "emptyStart": "No categories yet. Open Categories and add your first category, then create a menu item.",
@@ -283,6 +283,17 @@
     "successTitle": "Success",
     "errorTitle": "Unable to complete",
     "infoTitle": "Notice"
+  },
+  "image": {
+    "tooLarge": "This image is larger than 1.5 MB. Please retry with a smaller image.",
+    "invalidType": "Use a JPEG, PNG, WEBP, or GIF image.",
+    "processFailed": "Unable to read image.",
+    "cropTitle": "Crop image",
+    "cropHint": "Drag to position and use zoom to frame the image.",
+    "zoom": "Zoom",
+    "useImage": "Use image",
+    "upload": "Click anywhere to upload image",
+    "change": "Click anywhere to change image"
   },
   "toast": {
     "saved": "Order saved",

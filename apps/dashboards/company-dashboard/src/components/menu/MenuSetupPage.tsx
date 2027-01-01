@@ -13,6 +13,7 @@ import {
   updateOption,
 } from "@/api/menu";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { ImageCropModal } from "@/components/common/ImageCropModal";
 import { InlineEditField } from "@/components/common/InlineEditField";
 import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
@@ -30,7 +31,12 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { sortByAlphabetOrPinyin } from "@/lib/sort";
 import type { MenuCategory, MenuItem, MenuOption } from "@/types";
-import { fileToCompressedDataUrl } from "@/utils/image";
+import {
+  assertImageFile,
+  DISH_IMAGE_ASPECT,
+  friendlyImageError,
+  IMAGE_ACCEPT,
+} from "@/utils/image";
 import { DEMO_MENU_CREATE_LIMIT, isDemoCreateLimitReached } from "@/utils/demoSession";
 import { chineseName, englishName, getDisplayName, hasAtLeastOneName } from "@/utils/menu";
 import { formatMoney, parseMoney } from "@/utils/money";
@@ -57,6 +63,7 @@ export function MenuSetupPage() {
   const pageSize = DEFAULT_PAGE_SIZE;
   const uploadItemId = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropSrc, setCropSrc] = useState("");
 
   const sortedCategories = useMemo(
     () => sortByAlphabetOrPinyin(categories, (category) => getDisplayName(category, locale), { locale }),
@@ -93,7 +100,7 @@ export function MenuSetupPage() {
     try {
       await work();
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Request failed" });
+      setNotice({ tone: "error", message: friendlyImageError(error, translate, "Request failed") });
       throw error;
     }
   }
@@ -195,12 +202,27 @@ export function MenuSetupPage() {
     await patchItem(item, { price });
   }
 
-  async function applyImage(file: File | undefined) {
-    const itemId = uploadItemId.current;
-    const item = items.find((entry) => entry.id === itemId);
-    if (!file || !item || !file.type.startsWith("image/")) return;
-    const imageUrl = await fileToCompressedDataUrl(file);
-    await patchItem(item, { image_url: imageUrl });
+  function applyImage(file: File | undefined) {
+    if (!file) return;
+    try {
+      assertImageFile(file);
+      setCropSrc((current) => {
+        if (current) URL.revokeObjectURL(current);
+        return URL.createObjectURL(file);
+      });
+    } catch (error) {
+      setNotice({
+        tone: "error",
+        message: friendlyImageError(error, translate, translate("image.processFailed")),
+      });
+    }
+  }
+
+  function closeCrop() {
+    setCropSrc((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return "";
+    });
   }
 
   const deleteBody =
@@ -276,10 +298,10 @@ export function MenuSetupPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_ACCEPT}
           hidden
           onChange={(event) => {
-            void applyImage(event.target.files?.[0]);
+            applyImage(event.target.files?.[0]);
             event.target.value = "";
           }}
         />
@@ -609,6 +631,19 @@ export function MenuSetupPage() {
           }
         }}
         onClose={() => setPending(null)}
+      />
+      <ImageCropModal
+        open={Boolean(cropSrc)}
+        imageSrc={cropSrc}
+        aspect={DISH_IMAGE_ASPECT}
+        translate={translate}
+        onCancel={closeCrop}
+        onConfirm={(imageUrl) => {
+          const itemId = uploadItemId.current;
+          const item = items.find((entry) => entry.id === itemId);
+          closeCrop();
+          if (item) void patchItem(item, { image_url: imageUrl });
+        }}
       />
     </PageBody>
   );

@@ -6,6 +6,7 @@ FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY packages/shared/package.json ./packages/shared/package.json
 COPY apps/services/package.json ./apps/services/package.json
 COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
 COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
@@ -23,6 +24,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/package.json ./
 COPY --from=deps /app/package-lock.json ./
+COPY packages/shared ./packages/shared
 COPY apps/dashboards/admin-dashboard ./apps/dashboards/admin-dashboard
 
 ENV NEXT_TELEMETRY_DISABLED=1

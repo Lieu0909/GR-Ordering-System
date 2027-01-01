@@ -19,6 +19,7 @@ import { BaseModal } from "@/components/modals/BaseModal";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
+import { friendlyImageError } from "@/utils/image";
 
 const GROUP_RANK: Record<string, number> = {
   SUPER_ADMIN: 4,
@@ -98,9 +99,7 @@ export function EmployeesPage() {
         message:
           code === "EMPLOYEE_LIMIT_REACHED"
             ? translate("employees.limitReached")
-            : error instanceof Error
-              ? error.message
-              : "Unable to create employee",
+            : friendlyImageError(error, translate, "Unable to create employee"),
       });
     } finally {
       setLoading(false);
@@ -114,7 +113,7 @@ export function EmployeesPage() {
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to update employee",
+        message: friendlyImageError(error, translate, "Unable to update employee"),
       });
       throw error;
     }

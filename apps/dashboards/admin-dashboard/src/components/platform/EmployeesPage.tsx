@@ -15,10 +15,11 @@ import {
 import { statusLabel, useAdminLocale } from "@/components/platform/AdminShell";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { t } from "@/utils/i18n";
-import { fileToDataUrl } from "@/utils/image";
+import { friendlyImageError } from "@/utils/image";
 
 const EMPTY_FORM = {
   company_id: "",
@@ -106,16 +107,6 @@ export function EmployeesPage() {
     setModalOpen(true);
   }
 
-  async function onPhoto(file?: File) {
-    if (!file) return;
-    try {
-      const profile_pic = await fileToDataUrl(file);
-      setForm((current) => ({ ...current, profile_pic }));
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Unable to read image");
-    }
-  }
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
@@ -145,9 +136,7 @@ export function EmployeesPage() {
       setFormError(
         code === "EMPLOYEE_LIMIT_REACHED"
           ? translate("platform.employeeLimitReached")
-          : err instanceof Error
-            ? err.message
-            : "Unable to save employee",
+          : friendlyImageError(err, translate, "Unable to save employee"),
       );
     } finally {
       setLoading(false);
@@ -305,23 +294,16 @@ export function EmployeesPage() {
             required
           />
         </label>
-        <label className={FIELD_LABEL_CLASS}>
-          {translate("platform.profilePic")}
-          <input
-            className={FIELD_CLASS}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={(event) => void onPhoto(event.target.files?.[0])}
-          />
-        </label>
-        <div className="logo-preview">
-          {form.profile_pic ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={form.profile_pic} alt="" />
-          ) : (
-            <span>{translate("platform.defaultAvatar")}</span>
-          )}
-        </div>
+        <ImageUploadField
+          label={translate("platform.profilePic")}
+          value={form.profile_pic}
+          previewAlt={translate("platform.profilePic")}
+          emptyLabel={translate("platform.defaultAvatar")}
+          hint={translate("platform.imageHint")}
+          rounded
+          translate={translate}
+          onChange={(profile_pic) => setForm((current) => ({ ...current, profile_pic }))}
+        />
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.group")}
           <select

@@ -31,3 +31,8 @@ setGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
 );
 setGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
 setGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+if (!globalThis.URL.createObjectURL) {
+  let count = 0;
+  globalThis.URL.createObjectURL = () => `blob:test-${++count}`;
+  globalThis.URL.revokeObjectURL = () => undefined;
+}

@@ -11,6 +11,7 @@ services:
       NODE_ENV: development
     volumes:
       - ./apps/services:/app/apps/services
+      - ./packages/shared:/app/packages/shared
       - /app/apps/services/node_modules
     command:
       [
@@ -40,6 +41,7 @@ services:
       CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./apps/dashboards/company-dashboard:/app/apps/dashboards/company-dashboard
+      - ./packages/shared:/app/packages/shared
       - /app/apps/dashboards/company-dashboard/node_modules
       - company_dashboard_next:/app/apps/dashboards/company-dashboard/.next
     command: ["npm", "run", "dev"]
@@ -71,6 +73,7 @@ services:
       CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./apps/dashboards/admin-dashboard:/app/apps/dashboards/admin-dashboard
+      - ./packages/shared:/app/packages/shared
       - /app/apps/dashboards/admin-dashboard/node_modules
       - admin_dashboard_next:/app/apps/dashboards/admin-dashboard/.next
     command: ["npm", "run", "dev"]
