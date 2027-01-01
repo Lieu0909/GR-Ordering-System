@@ -10,6 +10,7 @@ import { PageBody } from "@/components/layout/PageBody";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
+import { friendlyImageError } from "@/utils/image";
 
 export function ProfileSettingsPage() {
   const { translate, setNotice } = useApp();
@@ -33,7 +34,7 @@ export function ProfileSettingsPage() {
     } catch (error) {
       setNotice({
         tone: "error",
-        message: error instanceof Error ? error.message : "Unable to save profile",
+        message: friendlyImageError(error, translate, "Unable to save profile"),
       });
     } finally {
       setLoading(false);

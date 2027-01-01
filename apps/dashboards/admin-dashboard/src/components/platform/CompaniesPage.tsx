@@ -12,10 +12,11 @@ import {
 import { statusLabel, useAdminLocale } from "@/components/platform/AdminShell";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { BaseModal } from "@/components/modals/BaseModal";
 import { FIELD_CLASS, FIELD_LABEL_CLASS } from "@/styles/formStyles";
 import { t } from "@/utils/i18n";
-import { fileToDataUrl } from "@/utils/image";
+import { friendlyImageError } from "@/utils/image";
 
 type CompanyRow = ShopCompany & { employee_count: number };
 
@@ -58,16 +59,6 @@ export function CompaniesPage() {
     setFormError("");
   }
 
-  async function onLogo(file?: File) {
-    if (!file) return;
-    try {
-      const logo = await fileToDataUrl(file);
-      setForm((current) => ({ ...current, logo }));
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Unable to read image");
-    }
-  }
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
@@ -88,7 +79,7 @@ export function CompaniesPage() {
       closeModal();
       await reload();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Unable to save company");
+      setFormError(friendlyImageError(err, translate, "Unable to save company"));
     } finally {
       setLoading(false);
     }
@@ -224,23 +215,15 @@ export function CompaniesPage() {
             <input className={FIELD_CLASS} value={editingId} readOnly />
           </label>
         ) : null}
-        <label className={FIELD_LABEL_CLASS}>
-          {translate("platform.logo")}
-          <input
-            className={FIELD_CLASS}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={(event) => void onLogo(event.target.files?.[0])}
-          />
-        </label>
-        <div className="logo-preview">
-          {form.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={form.logo} alt="" />
-          ) : (
-            <span>{translate("platform.defaultLogo")}</span>
-          )}
-        </div>
+        <ImageUploadField
+          label={translate("platform.logo")}
+          value={form.logo}
+          previewAlt={translate("platform.logo")}
+          emptyLabel={translate("platform.defaultLogo")}
+          hint={translate("platform.imageHint")}
+          translate={translate}
+          onChange={(logo) => setForm((current) => ({ ...current, logo }))}
+        />
         <label className={FIELD_LABEL_CLASS}>
           {translate("platform.companyName")}
           <input

@@ -1,3 +1,12 @@
+export {
+  ALLOWED_IMAGE_MIME_TYPES,
+  IMAGE_TOO_LARGE_CODE,
+  IMAGE_TOO_LARGE_MESSAGE,
+  IMAGE_TYPE_INVALID_CODE,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_LABEL,
+} from "../../../../packages/shared/imageLimits.js";
+
 export const SHOP_NAME = "老香港油鸡";
 export const SHOP_TIMEZONE = "Asia/Kuala_Lumpur";
 export const JSON_BODY_LIMIT = "8mb";

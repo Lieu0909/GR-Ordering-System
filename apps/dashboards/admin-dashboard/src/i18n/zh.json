@@ -73,6 +73,18 @@
     "demoAccount": "演示账号",
     "markDemo": "设为演示账号",
     "unmarkDemo": "取消演示账号",
-    "employeeLimitReached": "已达到员工人数上限。如需增加名额，请联系我们。"
+    "employeeLimitReached": "已达到员工人数上限。如需增加名额，请联系我们。",
+    "imageHint": "请上传不超过 1.5 MB 的 JPEG、PNG、WEBP 或 GIF。"
+  },
+  "image": {
+    "tooLarge": "图片超过 1.5 MB。请改用较小的图片后重试。",
+    "invalidType": "请上传 JPEG、PNG、WEBP 或 GIF 图片。",
+    "processFailed": "无法读取图片。",
+    "cropTitle": "裁剪图片",
+    "cropHint": "拖动调整位置，并用缩放框选图片。",
+    "zoom": "缩放",
+    "useImage": "使用图片",
+    "upload": "点击任意处上传图片",
+    "change": "点击任意处更换图片"
   }
 }

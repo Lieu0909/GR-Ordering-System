@@ -3,11 +3,13 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY packages/shared/package.json ./packages/shared/package.json
 COPY apps/services/package.json ./apps/services/package.json
 COPY apps/dashboards/company-dashboard/package.json ./apps/dashboards/company-dashboard/package.json
 COPY apps/dashboards/admin-dashboard/package.json ./apps/dashboards/admin-dashboard/package.json
 RUN npm ci --omit=dev --workspace=@gr/services
 
+COPY packages/shared ./packages/shared
 COPY apps/services ./apps/services
 
 WORKDIR /app/apps/services
@@ -26,6 +28,7 @@ RUN test -f items-service/src/queries/list_categories.sql \
  && test -f auth-service/src/queries/mark_inactive_companies.sql \
  && test -f auth-service/src/queries/update_company_logo.sql \
  && test -f utils-services/src/image.js \
+ && test -f ../../packages/shared/imageLimits.js \
  && test -f enquiry-service/src/queries/insert_enquiry.sql \
  && test -f utils-services/src/db/queries/insert_audit_log.sql \
  && test -f utils-services/src/db/migrations/001_init.sql

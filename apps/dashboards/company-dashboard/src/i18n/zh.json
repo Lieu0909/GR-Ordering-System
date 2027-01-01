@@ -122,7 +122,7 @@
     "createItem": "新增菜品",
     "editItem": "编辑菜品",
     "uploadPicture": "上传图片",
-    "uploadHint": "点击或拖放图片。图片会随菜品一起保存。",
+    "uploadHint": "点击或拖放图片后进行裁剪。图片会随菜品一起保存。",
     "searchItems": "搜索英文或中文名称",
     "emptyItems": "没有符合搜索的菜品。",
     "emptyStart": "暂无分类。请先打开分类并添加第一个分类，然后再新增菜品。",
@@ -284,6 +284,17 @@
     "successTitle": "成功",
     "errorTitle": "无法完成",
     "infoTitle": "提示"
+  },
+  "image": {
+    "tooLarge": "图片超过 1.5 MB。请改用较小的图片后重试。",
+    "invalidType": "请上传 JPEG、PNG、WEBP 或 GIF 图片。",
+    "processFailed": "无法读取图片。",
+    "cropTitle": "裁剪图片",
+    "cropHint": "拖动调整位置，并用缩放框选图片。",
+    "zoom": "缩放",
+    "useImage": "使用图片",
+    "upload": "点击任意处上传图片",
+    "change": "点击任意处更换图片"
   },
   "toast": {
     "saved": "订单已保存",
