@@ -1895,6 +1895,9 @@ th button {
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
   background: var(--sidebar-color);
   border-right: 1px solid var(--border-color);
   overflow: auto;
@@ -1941,6 +1944,9 @@ th button {
   align-items: center;
   gap: 0.75rem;
   padding: 0.8rem 1rem;
+  padding-top: max(0.8rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
   background: var(--header-color);
   color: var(--header-text-color);
   border-bottom: 1px solid var(--border-color);

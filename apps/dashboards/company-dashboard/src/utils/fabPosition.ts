@@ -35,12 +35,20 @@ export function isFabDrag(deltaY: number, threshold = FAB_DRAG_THRESHOLD_PX): bo
 
 export function loadFabTop(): number | null {
   if (typeof window === "undefined" || typeof window.localStorage === "undefined") return null;
-  return parseStoredFabTop(window.localStorage.getItem(FAB_POSITION_STORAGE_KEY));
+  try {
+    return parseStoredFabTop(window.localStorage.getItem(FAB_POSITION_STORAGE_KEY));
+  } catch {
+    return null;
+  }
 }
 
 export function saveFabTop(top: number) {
   if (typeof window === "undefined" || typeof window.localStorage === "undefined") return;
-  window.localStorage.setItem(FAB_POSITION_STORAGE_KEY, String(Math.round(top)));
+  try {
+    window.localStorage.setItem(FAB_POSITION_STORAGE_KEY, String(Math.round(top)));
+  } catch {
+    // Persistence is best-effort; private mode or blocked storage should not break dragging.
+  }
 }
 
 export function readSafeAreaInsets(): { top: number; bottom: number } {

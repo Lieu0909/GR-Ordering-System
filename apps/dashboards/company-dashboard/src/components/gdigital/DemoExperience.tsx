@@ -121,14 +121,14 @@ export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number
     setFabTop(clampFabTop(dragRef.current.startTop + deltaY, height, viewportMetrics()));
   }
 
-  function endFabDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+  function endFabDrag(event: ReactPointerEvent<HTMLButtonElement>, cancelled = false) {
     if (dragRef.current.pointerId !== event.pointerId) return;
     if (dragRef.current.moved) {
-      suppressClickRef.current = true;
       const height = fabRef.current?.offsetHeight ?? 52;
       const next = clampFabTop(dragRef.current.startTop + (event.clientY - dragRef.current.startY), height, viewportMetrics());
       setFabTop(next);
       saveFabTop(next);
+      if (!cancelled) suppressClickRef.current = true;
     }
     dragRef.current.pointerId = -1;
     setDragging(false);
@@ -177,7 +177,7 @@ export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number
           onPointerDown={onFabPointerDown}
           onPointerMove={onFabPointerMove}
           onPointerUp={endFabDrag}
-          onPointerCancel={endFabDrag}
+          onPointerCancel={(event) => endFabDrag(event, true)}
           onClick={onFabClick}
         >
           {translate("gdigital.openPage")}

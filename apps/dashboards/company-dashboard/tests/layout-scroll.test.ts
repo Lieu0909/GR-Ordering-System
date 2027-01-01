@@ -64,6 +64,12 @@ test("order listing and report keep a table on small screens", async () => {
   assert.match(css, /\.panel\.is-empty \.table-wrap \{[\s\S]*min-height:\s*auto/);
 });
 
+test("editing an order keeps the loaded payment status when self confirm is off", async () => {
+  const source = await read("src/components/pos/OrderFormPage.tsx");
+  assert.match(source, /orderId\s*\?\s*form\.draft\.payment_status/);
+  assert.match(source, /default_payment_status === "PAID"/);
+});
+
 test("default payment status strings exist in English and Chinese", () => {
   assert.equal(t("en", "settings.defaultPayment"), "Default Payment Status");
   assert.equal(t("zh", "settings.defaultPayment"), "默认付款状态");
