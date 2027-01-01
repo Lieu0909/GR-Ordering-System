@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, type FormEvent, type ReactNode } from "react";
+import { ModalBackdrop } from "@/components/modals/ModalBackdrop";
 import { useApp } from "@/context/AppContext";
 
 export type ModalSize = "sm" | "md" | "lg";
@@ -85,10 +86,9 @@ export function BaseModal({
   const panelClass = `flex w-full ${SIZE_CLASS[size]} max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border border-modal-border bg-modal-surface p-5 shadow-2xl`;
 
   return (
-    <div
+    <ModalBackdrop
       className="fixed inset-0 z-40 grid place-items-center bg-[var(--overlay-color)] p-4 backdrop-blur-xs"
-      role="presentation"
-      onClick={onClose}
+      onClose={onClose}
     >
       {asForm ? (
         <form
@@ -112,6 +112,6 @@ export function BaseModal({
           {body}
         </div>
       )}
-    </div>
+    </ModalBackdrop>
   );
 }

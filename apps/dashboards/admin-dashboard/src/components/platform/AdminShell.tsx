@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getPlatformMe, logoutPlatform } from "@/api/auth";
+import { useBackdropClose } from "@/hooks/useBackdropClose";
 import { t, type Locale } from "@/utils/i18n";
 
 const THEME_KEY = "gr.admin.theme";
@@ -34,6 +35,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [locale, setLocale] = useState<Locale>("en");
   const translate = (path: string) => t(locale, path);
+  const backdropClose = useBackdropClose(() => setMenuOpen(false));
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem(THEME_KEY);
@@ -129,7 +131,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
         {menuOpen ? (
-          <button className="admin-backdrop" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+          <button className="admin-backdrop" type="button" aria-label="Close menu" {...backdropClose} />
         ) : null}
         <div className="admin-main">
           <header className="admin-header">

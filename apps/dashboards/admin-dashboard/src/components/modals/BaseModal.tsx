@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, type FormEvent, type ReactNode } from "react";
+import { ModalBackdrop } from "@/components/modals/ModalBackdrop";
 
 type Props = {
   open: boolean;
@@ -55,7 +56,7 @@ export function BaseModal({
   );
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal-backdrop" onClose={onClose}>
       {asForm ? (
         <form
           className="modal-card admin-modal admin-form"
@@ -78,6 +79,6 @@ export function BaseModal({
           {body}
         </div>
       )}
-    </div>
+    </ModalBackdrop>
   );
 }
