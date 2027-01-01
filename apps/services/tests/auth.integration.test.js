@@ -93,12 +93,12 @@ test("platform creates a company and super admin with a one-time password", inte
     .send({ name: "Harbour Kitchen", description: "Second shop", super_admin_name: "Grace" });
   assert.equal(created.status, 201);
   assert.equal(created.body.company.code % 1000, 0);
-  assert.equal(created.body.credentials.employee_id, 1001);
+  assert.equal(created.body.credentials.employee_id, created.body.company.code + 1);
   assert.ok(created.body.credentials.temporary_password);
   assert.equal(created.body.super_admin.status, "INVITED");
 
   const shopLogin = await request(app).post("/v1/auth/login").send({
-    employee_id: 1001,
+    employee_id: created.body.credentials.employee_id,
     password: created.body.credentials.temporary_password,
   });
   assert.equal(shopLogin.status, 200);
@@ -135,10 +135,10 @@ test("staff cannot open employees API and tenant data stays isolated", integrati
     .set("Cookie", shop.cookie)
     .send({ name: "Staff A", group_code: "STAFF" });
   assert.equal(createdStaff.status, 201);
-  assert.equal(createdStaff.body.credentials.employee_id, 1002);
+  assert.equal(createdStaff.body.credentials.employee_id, shop.company.code + 2);
 
   const staffLogin = await request(app).post("/v1/auth/login").send({
-    employee_id: 1002,
+    employee_id: createdStaff.body.credentials.employee_id,
     password: createdStaff.body.credentials.temporary_password,
   });
   const staffCookie = cookieHeader(staffLogin);
@@ -171,13 +171,13 @@ test("login locks after repeated failures", integration, async () => {
   const shop = await bootstrapShop(app, { name: "Lock Shop", superAdminName: "Lock Owner" });
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const failed = await request(app).post("/v1/auth/login").send({
-      employee_id: 1001,
+      employee_id: shop.credentials.employee_id,
       password: "wrong-password",
     });
     assert.equal(failed.status, 401);
   }
   const locked = await request(app).post("/v1/auth/login").send({
-    employee_id: 1001,
+    employee_id: shop.credentials.employee_id,
     password: shop.password,
   });
   assert.equal(locked.status, 423);

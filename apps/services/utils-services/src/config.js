@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { assertEmployeeCap, MAX_EMPLOYEES_PER_COMPANY } from "./constants.js";
 
 function readInt(name, fallback) {
   return Number.parseInt(process.env[name] ?? String(fallback), 10);
@@ -55,7 +56,10 @@ export function getSettings(defaultPort = 8002, { requireDatabaseUrl = true } = 
     throw new Error("DATABASE_URL is required. Add DATABASE_URL to .env (see .env.example).");
   }
 
+  const maxEmployeesPerCompany = assertEmployeeCap(MAX_EMPLOYEES_PER_COMPANY);
+
   return {
+    maxEmployeesPerCompany,
     port: readInt("PORT", defaultPort),
     databaseUrl,
     corsOrigins:

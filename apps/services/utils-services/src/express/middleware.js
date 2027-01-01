@@ -4,10 +4,11 @@ export function asyncHandler(handler) {
   };
 }
 
-export function httpError(status, detail) {
+export function httpError(status, detail, code) {
   const error = new Error(detail);
   error.status = status;
   error.detail = detail;
+  if (code) error.code = code;
   return error;
 }
 
@@ -37,5 +38,9 @@ export function ExpressErrorHandler(error, _req, res, _next) {
     console.error(error);
   }
 
-  res.status(status).json({ detail });
+  const payload = { detail };
+  if (status < 500 && error.code && error.code !== "23505" && error.code !== "22P02") {
+    payload.code = error.code;
+  }
+  res.status(status).json(payload);
 }

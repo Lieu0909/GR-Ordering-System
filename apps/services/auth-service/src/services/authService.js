@@ -14,7 +14,6 @@ import {
   ALL_PERMISSIONS,
   COMPANY_CODE_STEP,
   FIRST_COMPANY_CODE,
-  FIRST_EMPLOYEE_ID,
   GROUP_CODES,
   GROUP_SEED,
   LOGIN_LOCK_MINUTES,
@@ -29,7 +28,14 @@ import {
 import { withTransaction } from "../../../utils-services/src/db/transaction.js";
 import { httpError, optionalText, parseId, requiredText } from "../../../utils-services/src/http.js";
 import { optionalImage } from "../image.js";
-import { SHOP_TIMEZONE } from "../../../utils-services/src/constants.js";
+import {
+  assertEmployeeCap,
+  EMPLOYEE_ID_BLOCK_SIZE,
+  EMPLOYEE_LIMIT_MESSAGE,
+  EMPLOYEE_LIMIT_REACHED,
+  MAX_EMPLOYEES_PER_COMPANY,
+  SHOP_TIMEZONE,
+} from "../../../utils-services/src/constants.js";
 
 function isLocked(lockedUntil) {
   return lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -171,7 +177,60 @@ async function createInvitedEmployee(db, { companyId, employeeId, name, profileP
   return { employee, temporaryPassword };
 }
 
+function employeeLimitError() {
+  return httpError(409, EMPLOYEE_LIMIT_MESSAGE, EMPLOYEE_LIMIT_REACHED);
+}
+
+function rejectEmployeeIdChange(body) {
+  if (body && Object.prototype.hasOwnProperty.call(body, "employee_id")) {
+    throw httpError(400, "Employee ID cannot be set or changed");
+  }
+}
+
+function assertEmployeeIdInBlock(employeeId, companyCode) {
+  const id = Number(employeeId);
+  const code = Number(companyCode);
+  if (!Number.isInteger(id) || id < code + 1 || id > code + EMPLOYEE_ID_BLOCK_SIZE - 1) {
+    throw httpError(400, "Employee ID is outside this company's ID block");
+  }
+}
+
 export function createAuthService(db, settings, auditLogService) {
+  const employeeCap = assertEmployeeCap(settings?.maxEmployeesPerCompany ?? MAX_EMPLOYEES_PER_COMPANY);
+
+  async function allocateEmployeeId(client, companyId) {
+    const company = await authModel.lockCompany(client, companyId);
+    if (!company) throw httpError(404, "Company not found");
+    const companyCode = Number(company.code);
+    if (companyCode < 1000 || companyCode % 1000 !== 0) {
+      throw httpError(500, "Unable to allocate employee ID");
+    }
+    const count = await authModel.countCompanyEmployees(client, companyId);
+    if (count >= employeeCap) throw employeeLimitError();
+    const employeeId = await authModel.nextEmployeeId(client, companyId);
+    if (employeeId > companyCode + EMPLOYEE_ID_BLOCK_SIZE - 1) throw employeeLimitError();
+    assertEmployeeIdInBlock(employeeId, companyCode);
+    return { company, employeeId };
+  }
+
+  async function insertAllocatedEmployee(client, row) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const allocated = await allocateEmployeeId(client, row.companyId);
+      await client.query("SAVEPOINT employee_id_alloc");
+      try {
+        const created = await createInvitedEmployee(client, {
+          ...row,
+          employeeId: allocated.employeeId,
+        });
+        await client.query("RELEASE SAVEPOINT employee_id_alloc");
+        return { ...created, employeeId: allocated.employeeId, company: allocated.company };
+      } catch (error) {
+        await client.query("ROLLBACK TO SAVEPOINT employee_id_alloc");
+        if (error?.code !== "23505" || attempt === 2) throw error;
+      }
+    }
+    throw httpError(409, "Unable to allocate employee ID");
+  }
   async function audit(meta, action, entityType, entityId, afterData, companyId = null) {
     if (!auditLogService) return;
     await auditLogService.write({
@@ -554,6 +613,7 @@ export function createAuthService(db, settings, auditLogService) {
       const uen = optionalText(body.uen);
       const superAdminName = optionalText(body.super_admin_name);
       const superAdminPic = optionalImage(body.super_admin_profile_pic, "super_admin_profile_pic");
+      rejectEmployeeIdChange(body);
 
       const created = await withTransaction(db, async (client) => {
         const nextCode = await authModel.nextCompanyCode(client);
@@ -566,30 +626,29 @@ export function createAuthService(db, settings, auditLogService) {
         await authModel.insertCompanySettings(client, company.id);
         await authModel.insertCompanyReceiptSequence(client, company.id);
         if (!superAdminName) {
-          return { company, employee: null, temporaryPassword: null };
+          return { company, employee: null, temporaryPassword: null, employeeId: null };
         }
-        const { employee, temporaryPassword } = await createInvitedEmployee(client, {
+        const invited = await insertAllocatedEmployee(client, {
           companyId: company.id,
-          employeeId: FIRST_EMPLOYEE_ID,
           name: superAdminName,
           profilePic: superAdminPic,
           groupId: groups[GROUP_CODES.SUPER_ADMIN].id,
         });
-        return { company, employee, temporaryPassword };
+        return { company, employee: invited.employee, temporaryPassword: invited.temporaryPassword, employeeId: invited.employeeId };
       });
 
       await audit(meta, "CREATE", "company", created.company.id, serializeCompany(created.company), created.company.id);
       const payload = { company: serializeCompany(created.company) };
       if (created.employee) {
         payload.super_admin = {
-          employee_id: FIRST_EMPLOYEE_ID,
+          employee_id: created.employeeId,
           name: created.employee.name,
           group: GROUP_CODES.SUPER_ADMIN,
           status: "INVITED",
         };
         payload.credentials = {
           company_code: Number(created.company.code),
-          employee_id: FIRST_EMPLOYEE_ID,
+          employee_id: created.employeeId,
           temporary_password: created.temporaryPassword,
         };
       }
@@ -625,26 +684,28 @@ export function createAuthService(db, settings, auditLogService) {
         groups = await authModel.listCompanyGroups(db, company.id);
       }
       const superAdminGroup = groups.find((group) => group.code === GROUP_CODES.SUPER_ADMIN);
-      const { employee, temporaryPassword } = await createInvitedEmployee(db, {
-        companyId: company.id,
-        employeeId: FIRST_EMPLOYEE_ID,
-        name: requiredText(body.super_admin_name, "super_admin_name"),
-        profilePic: optionalImage(body.super_admin_profile_pic, "super_admin_profile_pic"),
-        groupId: superAdminGroup.id,
-      });
-      await audit(meta, "CREATE", "employee", employee.id, { employee_id: FIRST_EMPLOYEE_ID }, company.id);
+      rejectEmployeeIdChange(body);
+      const invited = await withTransaction(db, async (client) =>
+        insertAllocatedEmployee(client, {
+          companyId: company.id,
+          name: requiredText(body.super_admin_name, "super_admin_name"),
+          profilePic: optionalImage(body.super_admin_profile_pic, "super_admin_profile_pic"),
+          groupId: superAdminGroup.id,
+        }),
+      );
+      await audit(meta, "CREATE", "employee", invited.employee.id, { employee_id: invited.employeeId }, company.id);
       return {
         company: serializeCompany(company),
         super_admin: {
-          employee_id: FIRST_EMPLOYEE_ID,
-          name: employee.name,
+          employee_id: invited.employeeId,
+          name: invited.employee.name,
           group: GROUP_CODES.SUPER_ADMIN,
           status: "INVITED",
         },
         credentials: {
           company_code: Number(company.code),
-          employee_id: FIRST_EMPLOYEE_ID,
-          temporary_password: temporaryPassword,
+          employee_id: invited.employeeId,
+          temporary_password: invited.temporaryPassword,
         },
       };
     },
@@ -671,6 +732,7 @@ export function createAuthService(db, settings, auditLogService) {
 
     async createEmployee(companyId, body, meta, actor) {
       rejectCompanyDemoFlag(body);
+      rejectEmployeeIdChange(body);
       const name = requiredText(body.name, "name");
       const profilePic = optionalImage(body.profile_pic, "profile_pic");
       const groupCode = requiredText(body.group_code, "group_code");
@@ -680,26 +742,27 @@ export function createAuthService(db, settings, auditLogService) {
       if (actor) assertCanAssignGroup(actor.groupCode, groupCode);
       const group = await authModel.getGroupByCode(db, companyId, groupCode);
       if (!group) throw httpError(400, "Group is not configured for this company");
-      const employeeId = await authModel.nextEmployeeId(db, companyId);
-      const { employee, temporaryPassword } = await createInvitedEmployee(db, {
-        companyId,
-        employeeId,
-        name,
-        profilePic,
-        groupId: group.id,
-      });
-      await audit(meta, "CREATE", "employee", employee.id, { employee_id: employeeId, group_code: groupCode }, companyId);
+      const invited = await withTransaction(db, async (client) =>
+        insertAllocatedEmployee(client, {
+          companyId,
+          name,
+          profilePic,
+          groupId: group.id,
+        }),
+      );
+      await audit(meta, "CREATE", "employee", invited.employee.id, { employee_id: invited.employeeId, group_code: groupCode }, companyId);
       return {
-        employee: serializeEmployee({ ...employee, group_code: groupCode }),
+        employee: serializeEmployee({ ...invited.employee, group_code: groupCode }),
         credentials: {
-          employee_id: employeeId,
-          temporary_password: temporaryPassword,
+          employee_id: invited.employeeId,
+          temporary_password: invited.temporaryPassword,
         },
       };
     },
 
     async updateEmployee(companyId, employeePk, body, meta, actor) {
       rejectCompanyDemoFlag(body);
+      rejectEmployeeIdChange(body);
       const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
       if (!current || String(current.company_id) !== String(companyId)) {
         throw httpError(404, "Employee not found");
@@ -741,6 +804,7 @@ export function createAuthService(db, settings, auditLogService) {
     },
 
     async createPlatformEmployee(body, meta) {
+      rejectEmployeeIdChange(body);
       const companyId = parseId(body.company_id, "company id");
       const company = await authModel.getCompanyById(db, companyId);
       if (!company) throw httpError(404, "Company not found");
@@ -751,31 +815,45 @@ export function createAuthService(db, settings, auditLogService) {
       if (!EMPLOYEE_STATUSES.includes(status)) throw httpError(400, "Invalid status");
       const group = await authModel.getGroupByCode(db, company.id, groupCode);
       if (!group) throw httpError(400, "Group is not configured for this company");
-      const employeeId = await authModel.nextEmployeeId(db, company.id);
       const temporaryPassword = generateTemporaryPassword();
       const passwordHash = await hashPassword(temporaryPassword);
-      const employee = await authModel.insertEmployee(db, {
-        company_id: company.id,
-        employee_id: employeeId,
-        name,
-        profile_pic: profilePic,
-        group_id: group.id,
-        status,
-        password_hash: passwordHash,
-        must_change_password: true,
+      const created = await withTransaction(db, async (client) => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const allocated = await allocateEmployeeId(client, company.id);
+          await client.query("SAVEPOINT employee_id_alloc");
+          try {
+            const employee = await authModel.insertEmployee(client, {
+              company_id: company.id,
+              employee_id: allocated.employeeId,
+              name,
+              profile_pic: profilePic,
+              group_id: group.id,
+              status,
+              password_hash: passwordHash,
+              must_change_password: true,
+            });
+            await client.query("RELEASE SAVEPOINT employee_id_alloc");
+            return { employee, employeeId: allocated.employeeId };
+          } catch (error) {
+            await client.query("ROLLBACK TO SAVEPOINT employee_id_alloc");
+            if (error?.code !== "23505" || attempt === 2) throw error;
+          }
+        }
+        throw httpError(409, "Unable to allocate employee ID");
       });
-      await audit(meta, "CREATE", "employee", employee.id, { employee_id: employeeId, group_code: groupCode, status }, company.id);
+      await audit(meta, "CREATE", "employee", created.employee.id, { employee_id: created.employeeId, group_code: groupCode, status }, company.id);
       return {
-        employee: serializeEmployee({ ...employee, group_code: groupCode, company_code: company.code, company_name: company.name }),
+        employee: serializeEmployee({ ...created.employee, group_code: groupCode, company_code: company.code, company_name: company.name }),
         credentials: {
           company_code: Number(company.code),
-          employee_id: employeeId,
+          employee_id: created.employeeId,
           temporary_password: temporaryPassword,
         },
       };
     },
 
     async updatePlatformEmployee(employeePk, body, meta) {
+      rejectEmployeeIdChange(body);
       const current = await authModel.findEmployeeByPk(db, parseId(employeePk, "employee id"));
       if (!current) throw httpError(404, "Employee not found");
       const name = body.name === undefined ? current.name : requiredText(body.name, "name");

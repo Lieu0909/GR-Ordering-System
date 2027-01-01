@@ -92,7 +92,16 @@ export function EmployeesPage() {
       setAddOpen(false);
       await reload();
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Unable to create employee" });
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      setNotice({
+        tone: "error",
+        message:
+          code === "EMPLOYEE_LIMIT_REACHED"
+            ? translate("employees.limitReached")
+            : error instanceof Error
+              ? error.message
+              : "Unable to create employee",
+      });
     } finally {
       setLoading(false);
     }

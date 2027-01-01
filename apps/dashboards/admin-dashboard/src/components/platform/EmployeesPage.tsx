@@ -141,7 +141,14 @@ export function EmployeesPage() {
       closeModal();
       await reload();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Unable to save employee");
+      const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";
+      setFormError(
+        code === "EMPLOYEE_LIMIT_REACHED"
+          ? translate("platform.employeeLimitReached")
+          : err instanceof Error
+            ? err.message
+            : "Unable to save employee",
+      );
     } finally {
       setLoading(false);
     }

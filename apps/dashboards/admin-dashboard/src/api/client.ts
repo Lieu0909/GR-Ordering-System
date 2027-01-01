@@ -40,13 +40,17 @@ export function api(path: string) {
 }
 
 export async function readApi<T>(response: Response): Promise<T> {
-  const payload = (await response.json().catch(() => null)) as { detail?: unknown } | T | null;
+  const payload = (await response.json().catch(() => null)) as { detail?: unknown; code?: unknown } | T | null;
   if (!response.ok) {
     const detail =
       payload && typeof payload === "object" && "detail" in payload && payload.detail
         ? String(payload.detail)
         : `Request failed (${response.status}).`;
-    throw new Error(detail);
+    const error = new Error(detail) as Error & { code?: string };
+    if (payload && typeof payload === "object" && "code" in payload && payload.code) {
+      error.code = String(payload.code);
+    }
+    throw error;
   }
   return payload as T;
 }
