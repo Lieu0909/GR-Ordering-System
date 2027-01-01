@@ -47,6 +47,8 @@ test("modals keep header and actions visible while the body scrolls", async () =
   assert.match(alertModal, /alert-modal-scroll/);
   assert.match(css, /\.alert-modal-scroll \{[\s\S]*overflow-y:\s*auto/);
   assert.match(css, /\.alert-modal-actions \{[\s\S]*flex:\s*0 0 auto/);
+  assert.match(css, /\.image-crop-card \{[\s\S]*overflow-y:\s*auto/);
+  assert.match(css, /\.image-crop-card \{[\s\S]*max-height:/);
 });
 
 test("order listing and report keep a table on small screens", async () => {

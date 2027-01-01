@@ -11,6 +11,7 @@ test("admin shell body and modals stay scrollable", async () => {
   assert.match(css, /\.admin-modal \{[\s\S]*overflow:\s*hidden/);
   assert.match(css, /\.admin-modal-body \{[\s\S]*overflow-y:\s*auto/);
   assert.match(css, /\.admin-modal-actions \{[\s\S]*flex:\s*0 0 auto/);
+  assert.match(css, /\.image-crop-card \{[\s\S]*overflow-y:\s*auto/);
   assert.match(modal, /admin-modal-body/);
   assert.match(modal, /admin-modal-actions/);
 });
