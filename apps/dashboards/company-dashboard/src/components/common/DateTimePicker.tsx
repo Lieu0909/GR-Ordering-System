@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
 import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { useApp } from "@/context/AppContext";
+import { useBackdropClose } from "@/hooks/useBackdropClose";
 import {
   calendarMonthCells,
   composeDateTimeLocalValue,
@@ -47,6 +48,7 @@ export function DateTimePicker({ value, onChange, label, id, disabled, shortcut 
   const [draftHour, setDraftHour] = useState(parsed?.hour ?? now.hour);
   const [draftMinute, setDraftMinute] = useState(parsed?.minute ?? now.minute);
   const [coords, setCoords] = useState({ top: 0, left: 0, width: 320 });
+  const backdropClose = useBackdropClose(() => setOpen(false));
 
   const weekStartsOn = locale === "zh" ? 1 : 0;
   const cells = useMemo(() => calendarMonthCells(viewYear, viewMonth, weekStartsOn), [viewYear, viewMonth, weekStartsOn]);
@@ -140,7 +142,7 @@ export function DateTimePicker({ value, onChange, label, id, disabled, shortcut 
     open && typeof document !== "undefined"
       ? createPortal(
           <div className={`datetime-popover-layer ${mobile ? "is-mobile" : ""}`}>
-            <button className="datetime-popover-backdrop" type="button" aria-label={translate("modal.close")} onClick={() => setOpen(false)} />
+            <button className="datetime-popover-backdrop" type="button" aria-label={translate("modal.close")} {...backdropClose} />
             <div
               ref={popoverRef}
               className={`datetime-popover ${mobile ? "is-sheet" : ""}`}

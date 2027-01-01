@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 
+import { ModalBackdrop } from "@/components/modals/ModalBackdrop";
 import { useApp } from "@/context/AppContext";
 
 export type AlertTone = "success" | "error" | "warning" | "info";
@@ -111,11 +112,7 @@ export function AlertModal({
   if (!open) return null;
 
   return (
-    <div
-      className="alert-modal-backdrop"
-      role="presentation"
-      onClick={onClose}
-    >
+    <ModalBackdrop className="alert-modal-backdrop" onClose={onClose}>
       <div
         className="alert-modal-card"
         data-tone={tone}
@@ -158,6 +155,6 @@ export function AlertModal({
           </div>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }

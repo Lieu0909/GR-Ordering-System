@@ -6,6 +6,7 @@ import { APP_LOGO_SRC, APP_NAME, NAV_GROUPS, ROUTES } from "@/constants";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { NavIcon } from "@/components/layout/NavIcon";
+import { useBackdropClose } from "@/hooks/useBackdropClose";
 import { landingPath } from "@/utils/landing";
 import { showDemoMoreNav } from "@/utils/demoSession";
 
@@ -26,6 +27,7 @@ export function Sidebar({
   const router = useRouter();
   const { translate } = useApp();
   const { hasPermission, user, logout } = useAuth();
+  const backdropClose = useBackdropClose(onClose);
   function handleCollapse() {
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 980px)").matches) {
       onClose();
@@ -43,7 +45,7 @@ export function Sidebar({
 
   return (
     <>
-      <div className={`sidebar-backdrop ${open ? "is-open" : ""}`} onClick={onClose} />
+      <div className={`sidebar-backdrop ${open ? "is-open" : ""}`} {...backdropClose} />
       <aside
         className={`sidebar ${open ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
         aria-hidden={false}
