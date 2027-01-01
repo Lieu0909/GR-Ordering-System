@@ -170,12 +170,23 @@ export function CompaniesPage() {
                           onClick={() => {
                             const adminName = window.prompt(translate("platform.superAdminName")) || "";
                             if (!adminName) return;
-                            void createCompanySuperAdmin(company.id, { super_admin_name: adminName }).then((created) => {
-                              setCredentials(
-                                `${translate("platform.companyCode")} ${created.credentials.company_code} · ${translate("platform.employeeId")} ${created.credentials.employee_id} · ${translate("platform.tempPassword")} ${created.credentials.temporary_password}`,
-                              );
-                              return reload();
-                            });
+                            void createCompanySuperAdmin(company.id, { super_admin_name: adminName })
+                              .then((created) => {
+                                setCredentials(
+                                  `${translate("platform.companyCode")} ${created.credentials.company_code} · ${translate("platform.employeeId")} ${created.credentials.employee_id} · ${translate("platform.tempPassword")} ${created.credentials.temporary_password}`,
+                                );
+                                return reload();
+                              })
+                              .catch((err) => {
+                                const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";
+                                setError(
+                                  code === "EMPLOYEE_LIMIT_REACHED"
+                                    ? translate("platform.employeeLimitReached")
+                                    : err instanceof Error
+                                      ? err.message
+                                      : "Unable to create Super Admin",
+                                );
+                              });
                           }}
                         >
                           {translate("platform.createSuperAdmin")}

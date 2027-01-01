@@ -72,6 +72,7 @@
     "tempPassword": "临时密码",
     "demoAccount": "演示账号",
     "markDemo": "设为演示账号",
-    "unmarkDemo": "取消演示账号"
+    "unmarkDemo": "取消演示账号",
+    "employeeLimitReached": "已达到员工人数上限。如需增加名额，请联系我们。"
   }
 }

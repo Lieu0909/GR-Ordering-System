@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getSettings } from "../utils-services/src/config.js";
+import { assertEmployeeCap } from "../utils-services/src/constants.js";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -59,4 +60,10 @@ test("development generates a local-only AUTH_SECRET when it is missing", () => 
   assert.ok(settings.authSecret.length >= 32);
   assert.equal(typeof settings.platformAdminPassword, "string");
   assert.ok(settings.platformAdminPassword.length >= 32);
+  assert.equal(settings.maxEmployeesPerCompany, 1000);
+});
+
+test("employee cap must stay within the ID block size", () => {
+  assert.equal(assertEmployeeCap(50), 50);
+  assert.throws(() => assertEmployeeCap(1001), /MAX_EMPLOYEES_PER_COMPANY/);
 });

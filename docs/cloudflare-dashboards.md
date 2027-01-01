@@ -83,6 +83,8 @@ Do not deploy from this guide unless you mean to. The commands below are the rea
 
 ### 1. Deploy the backend
 
+Before `deploy-services.bat`, run the database migration on Supabase. Employee IDs that were outside the company block are renumbered, and those employees must log in with the new ID. See [cloudflare-backend.md](cloudflare-backend.md).
+
 Follow [cloudflare-backend.md](cloudflare-backend.md) for Hyperdrive and secrets. Then:
 
 ```powershell

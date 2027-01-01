@@ -43,3 +43,23 @@ export const LANGUAGE = Object.freeze({
 export const REPORT_ID = Object.freeze({
   GET_ALL_ORDER_REPORT: "GET_ALL_ORDER_REPORT",
 });
+
+// Company codes stay on 1000 boundaries. Employee IDs use code+1 .. code+999.
+// The reserved company code itself is not an employee ID.
+export const EMPLOYEE_ID_BLOCK_SIZE = 1000;
+
+// Per-company employee cap. Lowering this blocks new employees only.
+// It must stay less than or equal to EMPLOYEE_ID_BLOCK_SIZE.
+export const MAX_EMPLOYEES_PER_COMPANY = 1000;
+
+export const EMPLOYEE_LIMIT_REACHED = "EMPLOYEE_LIMIT_REACHED";
+export const EMPLOYEE_LIMIT_MESSAGE = "Reached employee limit. Please contact us for more capacity.";
+
+export function assertEmployeeCap(cap = MAX_EMPLOYEES_PER_COMPANY) {
+  if (!Number.isInteger(cap) || cap < 1 || cap > EMPLOYEE_ID_BLOCK_SIZE) {
+    throw new Error(
+      `MAX_EMPLOYEES_PER_COMPANY must be an integer from 1 to ${EMPLOYEE_ID_BLOCK_SIZE}.`,
+    );
+  }
+  return cap;
+}

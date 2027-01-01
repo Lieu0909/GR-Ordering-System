@@ -247,7 +247,8 @@
     "tempPassword": "Temporary password",
     "tempPasswordHint": "Save this password now. It is shown only once.",
     "grantAdminEmployees": "Grant MANAGE_EMPLOYEES to ADMIN",
-    "empty": "No employees yet."
+    "empty": "No employees yet.",
+    "limitReached": "Reached employee limit. Please contact us for more capacity."
   },
   "dashboard": {
     "title": "Dashboard",

@@ -130,6 +130,11 @@ export async function revokeGroupPermission(db, groupId, permission) {
   await db.query(await readQuery("revoke_group_permission.sql"), [groupId, permission]);
 }
 
+export async function lockCompany(db, companyId) {
+  const result = await db.query(await readQuery("lock_company.sql"), [companyId]);
+  return result.rows[0] ?? null;
+}
+
 export async function nextEmployeeId(db, companyId) {
   const result = await db.query(await readQuery("next_employee_id.sql"), [companyId]);
   return Number(result.rows[0].employee_id);

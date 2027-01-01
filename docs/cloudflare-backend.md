@@ -10,6 +10,19 @@ The Worker does **not** run migrations. Apply them yourself before the first Wor
 npm run migrate --workspace @gr/services
 ```
 
+Employee IDs now belong to the company code block. Company 1000 uses 1001-1999, company 2000 uses 2001-2999, and so on. Migration `013_employee_id_blocks.sql` renumbers any existing employee whose ID is outside that block. The employee UUID stays the same, so sessions and other records stay linked, but that person must log in with the **new** employee ID.
+
+Find the new IDs with:
+
+```sql
+SELECT c.code AS company_code, e.name, e.employee_id
+FROM employees e
+JOIN companies c ON c.id = e.company_id
+ORDER BY c.code, e.employee_id;
+```
+
+Run the migration against Supabase **before** deploying the backend. Set `DATABASE_URL` to the Supabase connection string, then run `npm run migrate --workspace @gr/services`. After that, deploy with `deploy-services.bat`. The Cloudflare Worker does not run migrations itself.
+
 ## What you need first
 
 - Node.js **22.19 or newer**. Wrangler 4.177 requires Node `>=22.19.0`. Docker images use Node 22 as well, because the installed Cloudflare packages hoist an `undici` release that needs Node's zstd support.

@@ -248,7 +248,8 @@
     "tempPassword": "临时密码",
     "tempPasswordHint": "请立即保存此密码，它只会显示一次。",
     "grantAdminEmployees": "授予 ADMIN 员工管理权限",
-    "empty": "暂无员工。"
+    "empty": "暂无员工。",
+    "limitReached": "已达到员工人数上限。如需增加名额，请联系我们。"
   },
   "dashboard": {
     "title": "仪表板",

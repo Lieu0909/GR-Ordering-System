@@ -72,6 +72,7 @@
     "tempPassword": "Temporary password",
     "demoAccount": "Demo account",
     "markDemo": "Mark as demo",
-    "unmarkDemo": "Remove demo"
+    "unmarkDemo": "Remove demo",
+    "employeeLimitReached": "Reached employee limit. Please contact us for more capacity."
   }
 }
