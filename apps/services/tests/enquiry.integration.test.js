@@ -9,6 +9,7 @@ import { createAuditLogService } from "../utils-services/src/auditLogService.js"
 import { migrate } from "../utils-services/src/db/migrate.js";
 import { createPool } from "../utils-services/src/db/pool.js";
 import { bootstrapShop, TEST_SETTINGS } from "./helpers/authHelper.js";
+import { databaseUnavailableReason, skipOrFailDatabase } from "./helpers/testDatabase.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 dotenv.config({ path: path.join(repoRoot, ".env") });
@@ -18,7 +19,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
 
 async function connectTestDatabase() {
   if (!databaseUrl) {
-    return { pool: null, skipReason: "TEST_DATABASE_URL or DATABASE_URL is not set" };
+    return skipOrFailDatabase("TEST_DATABASE_URL or DATABASE_URL is not set");
   }
   let pool;
   try {
@@ -28,7 +29,7 @@ async function connectTestDatabase() {
     return { pool, skipReason: null };
   } catch (error) {
     if (pool) await pool.end().catch(() => undefined);
-    return { pool: null, skipReason: `PostgreSQL is unavailable (${error instanceof Error ? error.message : "failed"})` };
+    return skipOrFailDatabase(databaseUnavailableReason(error));
   }
 }
 
