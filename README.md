@@ -333,4 +333,4 @@ Use this checklist to continue the MVP after the docs land. Mark items done as t
 
 The complete Pre-Order MVP specification is in **[docs/pre-order-spec.md](docs/pre-order-spec.md)**.
 
-Cloudflare Worker staging for the Express API (Hyperdrive + Wrangler) is in **[docs/cloudflare-backend.md](docs/cloudflare-backend.md)**.
+Cloudflare Worker staging for the Express API (Hyperdrive + Wrangler) is in **[docs/cloudflare-backend.md](docs/cloudflare-backend.md)**. Dashboard Workers (OpenNext + service bindings) are in **[docs/cloudflare-dashboards.md](docs/cloudflare-dashboards.md)**.

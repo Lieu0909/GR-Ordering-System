@@ -1,0 +1,5 @@
+# Copy to .dev.vars for OpenNext preview. Do not commit .dev.vars.
+NEXTJS_ENV=development
+# Used only when the API service binding is unavailable, for example next dev.
+POS_API_URL=http://127.0.0.1:8002
+ADMIN_APP_URL=http://127.0.0.1:2001

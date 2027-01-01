@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const adminAppUrl = (process.env.ADMIN_APP_URL ?? "http://127.0.0.1:2001").replace(/\/$/, "");
 
@@ -28,3 +29,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+initOpenNextCloudflareForDev();

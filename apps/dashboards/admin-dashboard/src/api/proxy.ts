@@ -1,3 +1,5 @@
+import { fetchApi } from "./cloudflareApi";
+
 const POS_API_URL = process.env.POS_API_URL ?? "http://127.0.0.1:8002";
 
 export function upstreamPath(path?: string[]) {
@@ -38,7 +40,7 @@ export async function forwardToApi(incoming: Request, path?: string[]) {
 
   let upstreamResponse: Response;
   try {
-    upstreamResponse = await fetch(`${base}${apiPath}${search}`, {
+    upstreamResponse = await fetchApi(`${base}${apiPath}${search}`, {
       method,
       headers,
       body: sendBody ? await incoming.arrayBuffer() : undefined,

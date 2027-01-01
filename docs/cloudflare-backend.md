@@ -172,13 +172,13 @@ npx wrangler secret put CORS_ORIGINS
 - **SMTP / nodemailer does not work on Workers.** Enquiries still save. Email is skipped until a later step switches to an email API.
 - **Express 4 needs a packaging fix on Workers.** `iconv-lite` marks Node stream helpers as browser-unsafe, and Wrangler then crashes at startup. `npm run cf:dev` / `cf:deploy` removes that browser stub in the local install. The Docker / Node server is unchanged.
 - **Images are still stored as data URLs or http(s) links in Postgres.** R2 comes later.
-- **The Worker has a public `workers.dev` URL after deploy.** A later step puts the dashboards on OpenNext and uses service bindings so the backend has no public URL.
+- **After the dashboard step, this API Worker has no public URL.** `wrangler.jsonc` sets `workers_dev` to `false`. The company dashboard reaches it through a service binding. Local `wrangler dev` is unchanged.
 - **`wrangler dev` with a local connection string talks straight to Postgres.** Hyperdrive pooling and caching apply after deploy (or with a remote Hyperdrive binding).
 - Local Node (`npm run dev --workspace @gr/services`) and Docker Compose are still the everyday development path if you do not need to test the Worker.
 
 ## What's next
 
 1. Put production secrets in with `wrangler secret put` (step above).
-2. Host the dashboards with OpenNext and call this Worker through a service binding, so the API has no public URL.
+2. Host the dashboards with OpenNext. See [cloudflare-dashboards.md](cloudflare-dashboards.md). Deploy the API first, then admin, then the company dashboard.
 3. Store uploaded images in R2.
 4. Send enquiry email through an email API instead of SMTP.
