@@ -1,20 +1,30 @@
 import { httpError } from "../../utils-services/src/express/middleware.js";
+import { clearPlatformSessionCookie, clearShopSessionCookie } from "./cookies.js";
+import { SESSION_EXPIRED_CODE } from "./permissions.js";
 
-export function createAuthMiddleware(authService) {
-  async function attachShopAuth(req, _res, next) {
+export function createAuthMiddleware(authService, settings = {}) {
+  const cookieClearOptions = { secure: Boolean(settings.cookieSecure) };
+
+  async function attachShopAuth(req, res, next) {
     try {
       req.auth = await authService.resolveShopSession(req);
       next();
     } catch (error) {
+      if (error?.code === SESSION_EXPIRED_CODE) {
+        res.setHeader("Set-Cookie", clearShopSessionCookie(cookieClearOptions));
+      }
       next(error);
     }
   }
 
-  async function attachPlatformAuth(req, _res, next) {
+  async function attachPlatformAuth(req, res, next) {
     try {
       req.platformAuth = await authService.resolvePlatformSession(req);
       next();
     } catch (error) {
+      if (error?.code === SESSION_EXPIRED_CODE) {
+        res.setHeader("Set-Cookie", clearPlatformSessionCookie(cookieClearOptions));
+      }
       next(error);
     }
   }

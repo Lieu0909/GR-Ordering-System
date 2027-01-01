@@ -32,18 +32,24 @@ export function generateTemporaryPassword() {
   return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
 }
 
-function cookieFlags({ secure, maxAge }) {
+function cookieFlags({ secure, maxAge, expires }) {
   const parts = ["Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${maxAge}`];
+  if (expires) parts.push(`Expires=${expires.toUTCString()}`);
   if (secure) parts.push("Secure");
   return parts.join("; ");
 }
 
-export function serializeSessionCookie(name, token, { secure = true, maxAge = SESSION_TTL_SECONDS } = {}) {
-  return `${name}=${encodeURIComponent(token)}; ${cookieFlags({ secure, maxAge })}`;
+export function serializeSessionCookie(
+  name,
+  token,
+  { secure = true, maxAge = SESSION_TTL_SECONDS, now = Date.now() } = {},
+) {
+  const expires = new Date(now + maxAge * 1000);
+  return `${name}=${encodeURIComponent(token)}; ${cookieFlags({ secure, maxAge, expires })}`;
 }
 
 export function serializeClearedCookie(name, { secure = true } = {}) {
-  return `${name}=; ${cookieFlags({ secure, maxAge: 0 })}`;
+  return `${name}=; ${cookieFlags({ secure, maxAge: 0, expires: new Date(0) })}`;
 }
 
 export function shopSessionCookie(token, options) {

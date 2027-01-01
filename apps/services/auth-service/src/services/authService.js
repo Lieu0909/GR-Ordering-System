@@ -23,6 +23,8 @@ import {
   PERMISSIONS,
   PLATFORM_SESSION_COOKIE,
   SESSION_COOKIE,
+  SESSION_EXPIRED_CODE,
+  SESSION_EXPIRED_MESSAGE,
   SESSION_TTL_SECONDS,
 } from "../permissions.js";
 import { withTransaction } from "../../../utils-services/src/db/transaction.js";
@@ -41,8 +43,24 @@ function isLocked(lockedUntil) {
   return lockedUntil && new Date(lockedUntil).getTime() > Date.now();
 }
 
-function cookieOptions(settings) {
-  return { secure: Boolean(settings.cookieSecure) };
+function cookieOptions(settings, now = Date.now()) {
+  return { secure: Boolean(settings.cookieSecure), now };
+}
+
+function clockNow(settings) {
+  return typeof settings?.now === "function" ? settings.now() : Date.now();
+}
+
+function sessionExpiredError() {
+  return httpError(401, SESSION_EXPIRED_MESSAGE, SESSION_EXPIRED_CODE);
+}
+
+function sessionExpiresAt(now) {
+  return new Date(now + SESSION_TTL_SECONDS * 1000);
+}
+
+function isSessionExpired(session, now) {
+  return !session?.expires_at || new Date(session.expires_at).getTime() <= now;
 }
 
 function serializeCompany(row) {
@@ -264,6 +282,10 @@ export function createAuthService(db, settings, auditLogService) {
       if (!token) return null;
       const session = await authModel.findSession(db, hashSessionToken(token));
       if (!session || session.actor_type !== "EMPLOYEE") return null;
+      if (isSessionExpired(session, clockNow(settings))) {
+        await authModel.deleteSession(db, hashSessionToken(token));
+        throw sessionExpiredError();
+      }
       const employee = await authModel.findEmployeeByPk(db, session.employee_pk);
       if (!canEmployeeSignIn(employee)) {
         return null;
@@ -293,6 +315,10 @@ export function createAuthService(db, settings, auditLogService) {
       if (!token) return null;
       const session = await authModel.findSession(db, hashSessionToken(token));
       if (!session || session.actor_type !== "PLATFORM") return null;
+      if (isSessionExpired(session, clockNow(settings))) {
+        await authModel.deleteSession(db, hashSessionToken(token));
+        throw sessionExpiredError();
+      }
       const admin = await authModel.findPlatformAdminById(db, session.platform_admin_id);
       if (!admin || !admin.is_active) return null;
       return {
@@ -368,15 +394,16 @@ export function createAuthService(db, settings, auditLogService) {
       });
 
       const token = createSessionToken();
+      const issuedAt = clockNow(settings);
       await authModel.insertSession(db, {
         token_hash: hashSessionToken(token),
         actor_type: "EMPLOYEE",
         employee_pk: employee.id,
         platform_admin_id: null,
         company_id: employee.company_id,
-        ttl_seconds: SESSION_TTL_SECONDS,
+        expires_at: sessionExpiresAt(issuedAt),
       });
-      res.setHeader("Set-Cookie", shopSessionCookie(token, cookieOptions(settings)));
+      res.setHeader("Set-Cookie", shopSessionCookie(token, cookieOptions(settings, issuedAt)));
 
       const permissions = await permissionsForEmployee(db, employee);
       await audit(
@@ -506,15 +533,16 @@ export function createAuthService(db, settings, auditLogService) {
         succeeded: true,
       });
       const token = createSessionToken();
+      const issuedAt = clockNow(settings);
       await authModel.insertSession(db, {
         token_hash: hashSessionToken(token),
         actor_type: "PLATFORM",
         employee_pk: null,
         platform_admin_id: admin.id,
         company_id: null,
-        ttl_seconds: SESSION_TTL_SECONDS,
+        expires_at: sessionExpiresAt(issuedAt),
       });
-      res.setHeader("Set-Cookie", platformSessionCookie(token, cookieOptions(settings)));
+      res.setHeader("Set-Cookie", platformSessionCookie(token, cookieOptions(settings, issuedAt)));
       await audit({ ...meta, actor: `platform:${admin.username}` }, "LOGIN", "platform_admin", admin.id, {
         username: admin.username,
       });

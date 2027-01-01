@@ -1,3 +1,5 @@
+import { notifyUnauthorized } from "@/utils/sessionExpiry";
+
 const API_BASE = "/admin/v1";
 
 function urlFor(path: string, params?: Record<string, string>) {
@@ -39,16 +41,20 @@ export function api(path: string) {
   };
 }
 
-export async function readApi<T>(response: Response): Promise<T> {
+export async function readApi<T>(response: Response, path?: string): Promise<T> {
   const payload = (await response.json().catch(() => null)) as { detail?: unknown; code?: unknown } | T | null;
   if (!response.ok) {
     const detail =
       payload && typeof payload === "object" && "detail" in payload && payload.detail
         ? String(payload.detail)
         : `Request failed (${response.status}).`;
-    const error = new Error(detail) as Error & { code?: string };
+    const error = new Error(detail) as Error & { code?: string; status?: number };
+    error.status = response.status;
     if (payload && typeof payload === "object" && "code" in payload && payload.code) {
       error.code = String(payload.code);
+    }
+    if (response.status === 401) {
+      notifyUnauthorized(path, error);
     }
     throw error;
   }

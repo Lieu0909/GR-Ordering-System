@@ -232,7 +232,8 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
     "changePassword": "Change password",
-    "mismatch": "New password and confirmation do not match."
+    "mismatch": "New password and confirmation do not match.",
+    "sessionExpired": "Your session has expired. Please log in again."
   },
   "employees": {
     "add": "Add employee",

@@ -101,5 +101,5 @@ export async function setAdminEmployeePermission(granted: boolean) {
 export async function tryGetShopMe() {
   const response = await api("/auth/me").get();
   if (response.status === 401) return null;
-  return readApi<ShopSession>(response);
+  return readApi<ShopSession>(response, "/auth/me");
 }

@@ -25,7 +25,7 @@ export function createV1Router({
 }) {
   const v1 = Router();
   const authService = createAuthService(db, settings || {}, auditLogService);
-  const middleware = createAuthMiddleware(authService);
+  const middleware = createAuthMiddleware(authService, settings || {});
   const authController = createAuthController(authService);
 
   v1.get(

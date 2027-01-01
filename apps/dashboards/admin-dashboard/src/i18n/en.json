@@ -6,7 +6,8 @@
   },
   "auth": {
     "password": "Password",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "sessionExpired": "Your session has expired. Please log in again."
   },
   "nav": {
     "dashboard": "Dashboard",

@@ -11,10 +11,11 @@ import { useAuth } from "@/context/AuthContext";
 import { t } from "@/utils/i18n";
 import { landingPath } from "@/utils/landing";
 import { APP_LOGO_SRC, APP_NAME } from "@/constants";
+import { hasSessionExpiredReason } from "@/utils/sessionExpiry";
 
 export function LoginPage() {
   const router = useRouter();
-  const { refresh } = useAuth();
+  const { refresh, sessionExpired } = useAuth();
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,6 +25,12 @@ export function LoginPage() {
   useEffect(() => {
     document.documentElement.lang = "en";
   }, []);
+
+  useEffect(() => {
+    if (sessionExpired || (typeof window !== "undefined" && hasSessionExpiredReason(window.location.search))) {
+      setError(t("en", "auth.sessionExpired"));
+    }
+  }, [sessionExpired]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
