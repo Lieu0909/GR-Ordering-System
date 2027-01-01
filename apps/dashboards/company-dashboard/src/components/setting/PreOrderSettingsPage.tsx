@@ -12,6 +12,7 @@ export function PreOrderSettingsPage() {
     patch: {
       receipt_id_mode?: "AUTO" | "MANUAL";
       self_payment_confirm?: boolean;
+      default_payment_status?: "PAID" | "UNPAID";
     }
   ) {
     try {
@@ -216,6 +217,80 @@ export function PreOrderSettingsPage() {
 
           </div>
         </section>
+
+        {!settings.self_payment_confirm ? (
+          <>
+            <div className="profile-settings-divider" />
+
+            <section className="profile-settings-section">
+              <div className="profile-settings-section-heading">
+                <h3>{translate("settings.defaultPayment")}</h3>
+                <p>{translate("settings.defaultPaymentHint")}</p>
+              </div>
+
+              <div className="general-settings-options">
+                <button
+                  type="button"
+                  className={`general-settings-option ${
+                    settings.default_payment_status === "PAID" ? "is-selected" : ""
+                  }`}
+                  onClick={() => void update({ default_payment_status: "PAID" })}
+                  aria-pressed={settings.default_payment_status === "PAID"}
+                >
+                  <div className="general-settings-option-icon language-preview">
+                    <svg viewBox="0 0 24 24" fill="none" width="24" height="24">
+                      <path
+                        d="m5 12 4 4L19 6"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <div className="general-settings-option-text">
+                    <strong>{translate("settings.defaultPaid")}</strong>
+                    <span>{translate("modal.paid")}</span>
+                  </div>
+
+                  <span className="general-settings-check">
+                    {settings.default_payment_status === "PAID" ? "✓" : ""}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`general-settings-option ${
+                    settings.default_payment_status !== "PAID" ? "is-selected" : ""
+                  }`}
+                  onClick={() => void update({ default_payment_status: "UNPAID" })}
+                  aria-pressed={settings.default_payment_status !== "PAID"}
+                >
+                  <div className="general-settings-option-icon language-preview">
+                    <svg viewBox="0 0 24 24" fill="none" width="24" height="24">
+                      <path
+                        d="M12 8v5m0 3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </div>
+
+                  <div className="general-settings-option-text">
+                    <strong>{translate("settings.defaultUnpaid")}</strong>
+                    <span>{translate("modal.unpaid")}</span>
+                  </div>
+
+                  <span className="general-settings-check">
+                    {settings.default_payment_status !== "PAID" ? "✓" : ""}
+                  </span>
+                </button>
+              </div>
+            </section>
+          </>
+        ) : null}
 
       </section>
     </PageBody>

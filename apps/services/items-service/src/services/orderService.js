@@ -218,7 +218,10 @@ export function createOrderService(db, auditLogService) {
         const sumTotal = roundMoney(lines.reduce((total, line) => total + line.line_total, 0));
         const userPay = parseMoney(body.user_pay, "user_pay", { allowNull: true });
         const status = optionalText(body.status) || "PRE_ORDER";
-        const paymentStatus = optionalText(body.payment_status) || "UNPAID";
+        const paymentSettings = await orderModel.getOrderPaymentSettings(client, companyId);
+        const paymentStatus = paymentSettings.self_payment_confirm
+          ? optionalText(body.payment_status) || "UNPAID"
+          : paymentSettings.default_payment_status;
         assertStatus(status);
         assertPayment(paymentStatus);
         const payment = paymentFields(userPay, sumTotal, paymentStatus);

@@ -136,16 +136,18 @@ export function AlertModal({
         <AlertIcon tone={tone} />
 
         {/* Centered content */}
-        <div className="alert-modal-content">
-          <h2 id={titleId} className="alert-modal-title">
-            {title}
-          </h2>
+        <div className="alert-modal-scroll">
+          <div className="alert-modal-content">
+            <h2 id={titleId} className="alert-modal-title">
+              {title}
+            </h2>
 
-          {body && (
-            <p id={bodyId} className="alert-modal-body">
-              {body}
-            </p>
-          )}
+            {body && (
+              <p id={bodyId} className="alert-modal-body">
+                {body}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Footer actions */}

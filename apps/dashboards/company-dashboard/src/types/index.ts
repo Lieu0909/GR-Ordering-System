@@ -77,6 +77,7 @@ export type AppSettings = {
   language: Locale;
   receipt_id_mode: ReceiptIdMode;
   self_payment_confirm: boolean;
+  default_payment_status: PaymentStatus;
 };
 
 export type Paginated<T> = {

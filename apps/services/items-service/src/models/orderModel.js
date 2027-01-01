@@ -138,3 +138,12 @@ export async function getReceiptIdMode(db, companyId) {
   const result = await db.query(await readQuery("select_receipt_id_mode.sql"), [companyId]);
   return result.rows[0]?.receipt_id_mode ?? "AUTO";
 }
+
+export async function getOrderPaymentSettings(db, companyId) {
+  const result = await db.query(await readQuery("get_order_payment_settings.sql"), [companyId]);
+  const row = result.rows[0];
+  return {
+    self_payment_confirm: row ? Boolean(row.self_payment_confirm) : true,
+    default_payment_status: row?.default_payment_status === "PAID" ? "PAID" : "UNPAID",
+  };
+}

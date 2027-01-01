@@ -40,6 +40,7 @@ export const LANGUAGE = {
 
 export const STORAGE_KEYS = {
   sidebarCollapsed: "gr.sidebarCollapsed",
+  gdigitalFabTop: "gr.gdigitalFabTop",
 } as const;
 
 export const PERMISSIONS = {
@@ -100,4 +101,5 @@ export const DEFAULT_SETTINGS = {
   language: LANGUAGE.ZH,
   receipt_id_mode: RECEIPT_ID_MODE.AUTO,
   self_payment_confirm: true,
+  default_payment_status: PAYMENT_STATUS.UNPAID,
 } as const;

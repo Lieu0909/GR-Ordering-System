@@ -12,6 +12,7 @@ export async function updateSettings(db, companyId, row) {
     row.language,
     row.receipt_id_mode,
     row.self_payment_confirm,
+    row.default_payment_status,
   ]);
   return result.rows[0];
 }

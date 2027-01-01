@@ -225,7 +225,18 @@ export function OrderFormPage({ orderId }: { orderId?: string }) {
               ]
             : undefined
         }
-        onConfirm={settings.self_payment_confirm ? undefined : () => finishSave(form.draft.payment_status)}
+        onConfirm={
+          settings.self_payment_confirm
+            ? undefined
+            : () =>
+                finishSave(
+                  orderId
+                    ? form.draft.payment_status
+                    : settings.default_payment_status === "PAID"
+                      ? "PAID"
+                      : "UNPAID",
+                )
+        }
         onClose={() => setConfirmOpen(false)}
       />
     </PageBody>

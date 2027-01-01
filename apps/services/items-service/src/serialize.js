@@ -94,5 +94,6 @@ export function serializeSettings(row) {
     language: row.language,
     receipt_id_mode: row.receipt_id_mode,
     self_payment_confirm: Boolean(row.self_payment_confirm),
+    default_payment_status: row.default_payment_status === "PAID" ? "PAID" : "UNPAID",
   };
 }

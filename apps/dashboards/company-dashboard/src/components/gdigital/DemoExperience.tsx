@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { GDigitalPage } from "@/components/gdigital/GDigitalPage";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
@@ -11,6 +11,23 @@ import {
   readDemoLoginAt,
   welcomeDelayRemaining,
 } from "@/utils/demoSession";
+import {
+  clampFabTop,
+  defaultFabTop,
+  isFabDrag,
+  loadFabTop,
+  readSafeAreaInsets,
+  saveFabTop,
+} from "@/utils/fabPosition";
+
+function viewportMetrics() {
+  const insets = readSafeAreaInsets();
+  return {
+    height: window.innerHeight,
+    insetTop: insets.top,
+    insetBottom: insets.bottom,
+  };
+}
 
 export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number }) {
   const { user } = useAuth();
@@ -19,6 +36,16 @@ export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [fabVisible, setFabVisible] = useState(false);
   const [pageOpen, setPageOpen] = useState(false);
+  const [fabTop, setFabTop] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
+  const dragRef = useRef({
+    pointerId: -1,
+    startY: 0,
+    startTop: 0,
+    moved: false,
+  });
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     if (!demo) {
@@ -44,12 +71,78 @@ export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number
     setWelcomeOpen(true);
   }, [demo, welcomeRequest]);
 
+  useEffect(() => {
+    if (!fabVisible) return;
+    const place = () => {
+      const height = fabRef.current?.offsetHeight ?? 52;
+      const viewport = viewportMetrics();
+      const stored = loadFabTop();
+      setFabTop(clampFabTop(stored ?? defaultFabTop(height, viewport), height, viewport));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [fabVisible]);
+
   if (!demo) return null;
 
   function closeWelcome() {
     dismissDemoWelcome();
     setWelcomeOpen(false);
     setFabVisible(true);
+  }
+
+  function currentFabTop() {
+    const height = fabRef.current?.offsetHeight ?? 52;
+    const viewport = viewportMetrics();
+    return clampFabTop(fabTop ?? defaultFabTop(height, viewport), height, viewport);
+  }
+
+  function onFabPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    const top = currentFabTop();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTop: top,
+      moved: false,
+    };
+    suppressClickRef.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onFabPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (dragRef.current.pointerId !== event.pointerId) return;
+    const deltaY = event.clientY - dragRef.current.startY;
+    if (!dragRef.current.moved && !isFabDrag(deltaY)) return;
+    dragRef.current.moved = true;
+    setDragging(true);
+    const height = fabRef.current?.offsetHeight ?? 52;
+    setFabTop(clampFabTop(dragRef.current.startTop + deltaY, height, viewportMetrics()));
+  }
+
+  function endFabDrag(event: ReactPointerEvent<HTMLButtonElement>, cancelled = false) {
+    if (dragRef.current.pointerId !== event.pointerId) return;
+    if (dragRef.current.moved) {
+      const height = fabRef.current?.offsetHeight ?? 52;
+      const next = clampFabTop(dragRef.current.startTop + (event.clientY - dragRef.current.startY), height, viewportMetrics());
+      setFabTop(next);
+      saveFabTop(next);
+      if (!cancelled) suppressClickRef.current = true;
+    }
+    dragRef.current.pointerId = -1;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function onFabClick() {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    setPageOpen(true);
   }
 
   return (
@@ -77,9 +170,15 @@ export function DemoExperience({ welcomeRequest = 0 }: { welcomeRequest?: number
 
       {fabVisible && !pageOpen && !welcomeOpen ? (
         <button
-          className="gdigital-fab"
+          ref={fabRef}
+          className={`gdigital-fab ${dragging ? "is-dragging" : ""} ${fabTop != null ? "is-placed" : ""}`}
           type="button"
-          onClick={() => setPageOpen(true)}
+          style={fabTop != null ? { top: fabTop, bottom: "auto" } : undefined}
+          onPointerDown={onFabPointerDown}
+          onPointerMove={onFabPointerMove}
+          onPointerUp={endFabDrag}
+          onPointerCancel={(event) => endFabDrag(event, true)}
+          onClick={onFabClick}
         >
           {translate("gdigital.openPage")}
         </button>

@@ -56,7 +56,7 @@ export function BaseModal({
 
   const body = (
     <>
-      <header className="flex items-start justify-between gap-3">
+      <header className="modal-head flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} className="m-0 text-lg font-semibold text-text">
             {title}
@@ -74,16 +74,16 @@ export function BaseModal({
           ×
         </button>
       </header>
-      <div className="modal-body max-h-[70vh] space-y-4 overflow-y-auto overflow-x-visible p-3">{children}</div>
+      <div className="modal-body space-y-4 p-3">{children}</div>
       {footer ? (
-        <footer className="flex flex-col-reverse gap-2.5 border-t border-modal-border pt-4 sm:flex-row sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">
+        <footer className="modal-footer flex flex-col-reverse gap-2.5 border-t border-modal-border pt-4 sm:flex-row sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">
           {footer}
         </footer>
       ) : null}
     </>
   );
 
-  const panelClass = `flex w-full ${SIZE_CLASS[size]} max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border border-modal-border bg-modal-surface p-5 shadow-2xl`;
+  const panelClass = `modal-panel flex w-full ${SIZE_CLASS[size]} flex-col overflow-hidden rounded-2xl border border-modal-border bg-modal-surface p-5 shadow-2xl`;
 
   return (
     <ModalBackdrop

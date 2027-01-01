@@ -39,7 +39,7 @@ Primary navigation covers Pre-Order (listing, form, report, menu) and Setting (G
 - Free-text remarks
 - Payment: auto-calculated **Sum Total**, **User Pay** input, auto-calculated **Pay Back to User** (change)
 - Duplicate Receipt ID / duplicate submission guard on save
-- **Self Payment Confirm** toggle: when enabled, save prompts for **Paid** or **Unpaid**; when disabled, save confirms without payment status
+- **Self Payment Confirm** toggle: when enabled, save prompts for **Paid** or **Unpaid**; when disabled, save uses the shop **Default Payment Status** (`Paid` or `Unpaid`)
 
 ### Pre-Order Menu
 
@@ -52,7 +52,7 @@ CRUD for:
 ### Settings
 
 - **General:** Light / Dark theme; Chinese (`zh`) / English (`en`)
-- **Pre-Order:** Receipt ID mode (Auto Generate vs Manual Input); Self Payment Confirm enabled / disabled
+- **Pre-Order:** Receipt ID mode (Auto Generate vs Manual Input); Self Payment Confirm enabled / disabled; Default Payment Status (`Paid` / `Unpaid`) when Self Payment Confirm is disabled
 
 ### Pre-Order Report
 
