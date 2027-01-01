@@ -45,6 +45,32 @@ The browser only talks to the `pos` Worker. Login cookies stay on that one HTTPS
 
 `COOKIE_SECURE` on the API Worker should stay unset or `true` after deploy, because `workers.dev` is HTTPS. Use `COOKIE_SECURE=false` only for local HTTP.
 
+## Windows deploy scripts
+
+On Windows you can double-click these files in the repository root. They also work if you run them from another folder, because each script first changes to the folder that contains the script.
+
+1. `deploy-services.bat` deploys `apps/services` with `npm run cf:deploy`.
+2. `deploy-admin.bat` deploys `apps/dashboards/admin-dashboard` with `npm run cf:deploy`.
+3. `deploy-company.bat` deploys `apps/dashboards/company-dashboard` with `npm run cf:deploy`. That Worker is the public site `pos`.
+4. `deploy-all.bat` runs those three scripts in the same order and stops at the first failure.
+
+Before a deploy, the script checks Node.js 22.19 or newer and runs `npx wrangler whoami`. If Node is too old, or Wrangler is missing or not logged in, the script prints the next step and stops. Run `npm install` from the repository root after pulling. Run `npx wrangler login` once.
+
+The dashboard `cf:deploy` scripts already set `DEPLOY_TARGET=cloudflare`, so the batch files do not set it again. The API deploy does not use that variable.
+
+These scripts do not contain secrets and do not upload secrets. Keep using `wrangler secret put` for `AUTH_SECRET`, `PLATFORM_ADMIN_USERNAME`, and `PLATFORM_ADMIN_PASSWORD`.
+
+After a successful company deploy, the script prints:
+
+```text
+https://pos.gdigitalpos.workers.dev
+https://pos.gdigitalpos.workers.dev/admin/login
+```
+
+Each script pauses at the end so you can read the result. `deploy-all.bat` pauses once, after the last step or after the step that failed.
+
+The PowerShell commands below do the same deploys if you prefer to type them.
+
 ## Deploy order
 
 Deploy the private Workers first. A service binding fails if the target Worker does not exist yet.
