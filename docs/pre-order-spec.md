@@ -35,7 +35,7 @@
     - **Auto Generate:** System auto-generates starting from `100000` in format `O100000-<YYYYMMDD>`, `O100001-<YYYYMMDD>`, etc. Mobile field is not required in auto-generate mode.
     - **Manual Input:** User manually enters Receipt ID.
 - **Pick Up Date & Time (`取餐日期与时间`):** a single custom `DateTimePicker`
-  - The picker is a shared popover with a calendar grid, hour and minute selects, and Today / Clear / Done actions. Empty fields show a translated placeholder instead of the native `mm/dd/yyyy` mask. On narrow screens it opens as a bottom sheet. Light Mode is white and Dark Mode is black, with Hermès orange accents. The value stays `YYYY-MM-DDTHH:mm` so UTC `pickup_at` storage is unchanged.
+  - The picker is a shared popover with a calendar grid, hour and minute selects, and Today / Not yet (`暂无`) / Done actions. The Not yet action still clears the field; the wording stays neutral because pickup may not be confirmed. Empty fields show a translated placeholder instead of the native `mm/dd/yyyy` mask. On narrow screens it opens as a bottom sheet. Light Mode is white and Dark Mode is black, with Hermès orange accents. The value stays `YYYY-MM-DDTHH:mm` so UTC `pickup_at` storage is unchanged.
   - The picker shows the staff member's local date and time.
   - On save, the local value is converted to UTC and stored as `pickup_at` (`TIMESTAMPTZ` / ISO-8601 ending in `Z`, for example `"2026-12-28T03:30:00.000Z"`).
   - On edit, stored UTC `pickup_at` is converted back to the local timezone for the DateTimePicker.

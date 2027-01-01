@@ -20,6 +20,7 @@ import {
   utcIsoToLocalDateTimeInput,
 } from "../src/utils/date.ts";
 import { formatReceiptId } from "../src/utils/receipt.ts";
+import { t } from "../src/utils/i18n.ts";
 
 test("local DateTimePicker values convert to UTC ISO strings ending in Z", () => {
   const local = "2026-12-28T11:30";
@@ -101,6 +102,11 @@ test("custom DateTimePicker values stay in the local YYYY-MM-DDTHH:mm contract",
   assert.equal(hour12ToHour24("12", "PM"), "12");
   assert.equal(hour12ToHour24("9", "PM"), "21");
   assert.match(newYearEveDateTimeLocal(new Date("2026-12-29T13:30:00+08:00")), /^2027-02-05T\d{2}:\d{2}$/);
+});
+
+test("datetime clear action uses a neutral not-yet label", () => {
+  assert.equal(t("zh", "datetime.clear"), "暂无");
+  assert.equal(t("en", "datetime.clear"), "Not yet");
 });
 
 test("calendar month cells pad the selected week start", () => {
