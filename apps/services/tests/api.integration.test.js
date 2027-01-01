@@ -10,6 +10,7 @@ import { migrate } from "../utils-services/src/db/migrate.js";
 import { createPool } from "../utils-services/src/db/pool.js";
 import { resetBusinessData } from "../utils-services/src/db/reset.js";
 import { authed, bootstrapShop, TEST_SETTINGS } from "./helpers/authHelper.js";
+import { databaseUnavailableReason, skipOrFailDatabase } from "./helpers/testDatabase.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 dotenv.config({ path: path.join(repoRoot, ".env") });
@@ -21,7 +22,7 @@ async function connectTestDatabase() {
   if (!databaseUrl) {
     const skipReason = "TEST_DATABASE_URL or DATABASE_URL is not set";
     console.log(`Skipping API integration tests: ${skipReason}`);
-    return { pool: null, skipReason };
+    return skipOrFailDatabase(skipReason);
   }
 
   let pool;
@@ -35,9 +36,9 @@ async function connectTestDatabase() {
     if (pool) {
       await pool.end().catch(() => undefined);
     }
-    const skipReason = `PostgreSQL is unavailable (${error instanceof Error ? error.message : "connection failed"})`;
+    const skipReason = databaseUnavailableReason(error);
     console.log(`Skipping API integration tests: ${skipReason}`);
-    return { pool: null, skipReason };
+    return skipOrFailDatabase(skipReason);
   }
 }
 
