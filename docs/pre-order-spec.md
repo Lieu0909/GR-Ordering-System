@@ -57,7 +57,7 @@
   - **Duplicate Order Guard:** Validate no duplicate Receipt ID / duplicate submission during save (DB unique constraint + idempotency check).
   - **Confirmation Modal:**
     - If `Self Payment Confirm` is **Enabled** in Settings → prompt user to confirm whether the buyer has `Paid` or `Unpaid`.
-    - If `Self Payment Confirm` is **Disabled** → user simply clicks confirm without selecting payment status.
+    - If `Self Payment Confirm` is **Disabled** → user simply clicks confirm; the order uses the shop **Default Payment Status** (`Paid` or `Unpaid`, default `Unpaid`).
 
 ### 2.3 Pre-Order Menu Setup (`/pre-order/menu`)
 - Page heading: **Pre-Order Menu** (`预订菜单`).
@@ -106,6 +106,7 @@
 - **Setting > Pre-Order (`/setting/pre-order`):**
   - **Receipt ID Mode:** `Auto Generate Receipt Id` (`O100000-<date>`, `O100001-<date>`, ...; no mobile required) vs. `Manual Input Receipt Id`
   - **Self Payment Confirm:** `Enabled` / `Disabled` toggle (controls whether Save prompts for `Paid` / `Unpaid`)
+  - **Default Payment Status:** `Paid` / `Unpaid` (used for new orders when Self Payment Confirm is disabled; default `Unpaid`)
 
 ### 2.6 Modal Structure & Button Hierarchy
 Shared `BaseModal` layout for every dashboard modal:

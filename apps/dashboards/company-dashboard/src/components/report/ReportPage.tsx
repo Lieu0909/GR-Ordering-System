@@ -305,8 +305,8 @@ export function ReportPage() {
             </ButtonSecondary>
           </div>
         ) : null}
-        <div className="table-wrap desktop-only">
-          <table>
+        <div className="table-wrap report-table-wrap">
+          <table className="report-table">
             <thead>
               <tr>
                 <th>
@@ -363,28 +363,6 @@ export function ReportPage() {
               ))}
             </tbody>
           </table>
-        </div>
-        <div className="stack-cards mobile-only">
-          {rows.map((row) => (
-            <article key={row.id} className="stack-card">
-              <strong>{row.receipt_id}</strong>
-              <p>
-                {row.pickup_date} {row.pickup_time}
-              </p>
-              <OrderLinesCell
-                lines={row.items}
-                expanded={expandedIds.includes(row.id)}
-                onToggle={() =>
-                  setExpandedIds((current) =>
-                    current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id],
-                  )
-                }
-              />
-              <p>{formatMoney(row.sum_total)}</p>
-              <StatusBadge value={row.payment_status} />
-              <StatusBadge value={row.status} />
-            </article>
-          ))}
         </div>
         {!error && rows.length === 0 ? <div className="empty-state">{translate("report.empty")}</div> : null}
         <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />

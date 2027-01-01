@@ -1,4 +1,4 @@
-import { LANGUAGE, RECEIPT_ID_MODE, THEME } from "../../../utils-services/src/constants.js";
+import { LANGUAGE, PAYMENT_STATUS, RECEIPT_ID_MODE, THEME } from "../../../utils-services/src/constants.js";
 import { httpError, parseBoolean } from "../../../utils-services/src/http.js";
 import * as settingModel from "../models/settingModel.js";
 import { serializeSettings } from "../serialize.js";
@@ -6,6 +6,7 @@ import { serializeSettings } from "../serialize.js";
 const THEMES = Object.values(THEME);
 const LANGUAGES = Object.values(LANGUAGE);
 const RECEIPT_MODES = Object.values(RECEIPT_ID_MODE);
+const PAYMENT_STATUSES = Object.values(PAYMENT_STATUS);
 
 export function createSettingService(db, auditLogService) {
   return {
@@ -26,10 +27,17 @@ export function createSettingService(db, auditLogService) {
           body.self_payment_confirm === undefined
             ? current.self_payment_confirm
             : parseBoolean(body.self_payment_confirm, current.self_payment_confirm),
+        default_payment_status:
+          body.default_payment_status === undefined
+            ? current.default_payment_status
+            : String(body.default_payment_status),
       };
       if (!THEMES.includes(next.theme)) throw httpError(400, "Invalid theme");
       if (!LANGUAGES.includes(next.language)) throw httpError(400, "Invalid language");
       if (!RECEIPT_MODES.includes(next.receipt_id_mode)) throw httpError(400, "Invalid receipt ID mode");
+      if (!PAYMENT_STATUSES.includes(next.default_payment_status)) {
+        throw httpError(400, "Invalid default payment status");
+      }
       const saved = serializeSettings(await settingModel.updateSettings(db, companyId, next));
       await auditLogService.write({
         ...meta,

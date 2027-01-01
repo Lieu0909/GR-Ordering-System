@@ -46,7 +46,11 @@ export function Header({ sidebarCollapsed, onMenu }: Props) {
         aria-label={menuLabel}
         title={menuLabel}
       >
-        ☰
+        <span className="menu-btn-bars" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
       </button>
       <CompanyBrand name={companyName} logo={company?.logo} />
       <div className="header-actions">

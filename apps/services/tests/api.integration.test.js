@@ -339,3 +339,41 @@ test("invalid input returns 4xx", integration, async () => {
   const badReport = await api.get("/v1/reports").query({ report_id: "DROP TABLE" });
   assert.equal(badReport.status, 400);
 });
+
+test("disabled self payment confirm applies the company default payment status", integration, async () => {
+  const shop = await bootstrapShop(app, { name: "Default Pay Shop", superAdminName: "Pay Owner" });
+  const shopApi = authed(app, shop.cookie);
+
+  const initial = await shopApi.get("/v1/settings");
+  assert.equal(initial.status, 200);
+  assert.equal(initial.body.self_payment_confirm, true);
+  assert.equal(initial.body.default_payment_status, "UNPAID");
+
+  const invalid = await shopApi.put("/v1/settings").send({ default_payment_status: "MAYBE" });
+  assert.equal(invalid.status, 400);
+
+  const saved = await shopApi.put("/v1/settings").send({
+    self_payment_confirm: false,
+    default_payment_status: "PAID",
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.self_payment_confirm, false);
+  assert.equal(saved.body.default_payment_status, "PAID");
+
+  const category = await shopApi.post("/v1/menu/categories").send({ name_en: "Rice", name_zh: "饭" });
+  const item = await shopApi.post("/v1/menu/items").send({
+    category_id: category.body.id,
+    name_en: "Chicken Rice",
+    name_zh: "鸡饭",
+    price: 12,
+  });
+  const created = await shopApi.post("/v1/orders").send({
+    receipt_id: "O100000-20261230",
+    pickup_at: "2026-12-30T04:00:00.000Z",
+    user_pay: 12,
+    payment_status: "UNPAID",
+    items: [{ menu_item_id: item.body.id, quantity: 1 }],
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.payment_status, "PAID");
+});

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { countCompanyOrders, deleteOrder, listOrder, updateOrderStatus } from "@/api/order";
 import { ButtonPrimary } from "@/components/buttons/ButtonPrimary";
-import { ButtonSecondary } from "@/components/buttons/ButtonSecondary";
 import { LoadError } from "@/components/common/LoadError";
 import { PageTitle } from "@/components/common/PageTitle";
 import { PaginationBar } from "@/components/common/PaginationBar";
@@ -152,7 +151,7 @@ export function OrderListingPage() {
         />
         <SearchField value={query} onChange={setQuery} placeholder={translate("listing.search")} />
         {error ? <LoadError message={error} onRetry={() => void load()} /> : null}
-        <div className="table-wrap desktop-only">
+        <div className="table-wrap listing-table-wrap">
           <table className="listing-table">
             <thead>
               <tr>
@@ -204,31 +203,6 @@ export function OrderListingPage() {
               ))}
             </tbody>
           </table>
-        </div>
-        <div className="stack-cards mobile-only">
-          {rows.map((order) => (
-            <article key={order.id} className="stack-card">
-              <strong>{order.receipt_id}</strong>
-              <p>{formatUtcToShopDateTime(order.pickup_at)}</p>
-              <OrderLinesCell
-                lines={orderLines(order)}
-                expanded={expandedIds.includes(order.id)}
-                onToggle={() =>
-                  setExpandedIds((current) =>
-                    current.includes(order.id) ? current.filter((id) => id !== order.id) : [...current, order.id],
-                  )
-                }
-              />
-              <p>{formatMoney(order.sum_total)}</p>
-              <StatusBadge value={order.status} />
-              <div className="row-actions">
-                <Link href={`/pre-order/${order.id}/edit`}>{translate("listing.edit")}</Link>
-                <ButtonSecondary type="button" onClick={() => setPendingDelete(order.id)}>
-                  {translate("listing.delete")}
-                </ButtonSecondary>
-              </div>
-            </article>
-          ))}
         </div>
         {!error && rows.length === 0 ? <div className="empty-state">{translate("listing.empty")}</div> : null}
         <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
