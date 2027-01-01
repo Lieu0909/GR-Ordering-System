@@ -21,7 +21,7 @@ JOIN companies c ON c.id = e.company_id
 ORDER BY c.code, e.employee_id;
 ```
 
-Run the migration against Supabase **before** deploying the backend. Set `DATABASE_URL` to the Supabase connection string, then run `npm run migrate --workspace @gr/services`. After that, deploy with `deploy-services.bat`. The Cloudflare Worker does not run migrations itself.
+Run the migration against Supabase **before** deploying the backend. The GitHub deploy workflow does this automatically with the `DATABASE_URL` secret. For a manual backup, set `DATABASE_URL` to the Supabase Session pooler connection string, then run `npm run migrate --workspace @gr/services`. After that, deploy with `deploy-services.bat`. The Cloudflare Worker does not run migrations itself. GitHub setup is in [cloudflare-dashboards.md](cloudflare-dashboards.md).
 
 ## What you need first
 

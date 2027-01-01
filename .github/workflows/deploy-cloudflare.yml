@@ -1,0 +1,136 @@
+name: Deploy Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gr_ordering
+          POSTGRES_PASSWORD: gr_ordering
+          POSTGRES_DB: gr_ordering_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gr_ordering -d gr_ordering_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway database for tests. Never point tests at the Supabase secret.
+      TEST_DATABASE_URL: postgresql://gr_ordering:gr_ordering@127.0.0.1:5432/gr_ordering_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Require Node 22.22 or newer
+        run: node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 22)) { console.error("Node 22.22 or newer is required, found " + process.version); process.exit(1); } console.log(process.version);'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Prepare Supabase TLS
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/ci-database-url.mjs
+      - name: Run migrations
+        run: npm run migrate --workspace @gr/services
+
+  deploy-api:
+    if: github.ref == 'refs/heads/main'
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Deploy gr-ordering-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run cf:deploy --workspace @gr/services
+
+  deploy-admin:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Deploy gr-admin-dashboard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run cf:deploy --workspace @gr/admin-dashboard
+
+  deploy-company:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy-admin
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Deploy pos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run cf:deploy --workspace @gr/company-dashboard
+
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy-company
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check public health
+        run: |
+          body="$(curl -fsS https://pos.gdigitalpos.workers.dev/v1/health)"
+          echo "$body"
+          node -e 'const body = JSON.parse(process.argv[1]); if (body.database !== "up") { console.error("Database is not up"); process.exit(1); }' "$body"
